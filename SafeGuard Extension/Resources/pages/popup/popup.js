@@ -1,4 +1,4 @@
-import { loadPrivacy, savePrivacy, matchingSite, normalizeHost, USER_AGENTS } from '../../privacy-core.js';
+import { loadPrivacy, savePrivacy, matchingSite, normalizeHost, withProfile, withSwitch, IDENTITIES, USER_AGENTS } from '../../privacy-core.js';
 
 const ZAPPER_STORAGE_PREFIX = 'safeguard.zapperRules.v1:';
 const ZAPPER_META_PREFIX = 'safeguard.zapperMeta.v1:';
@@ -3975,55 +3975,93 @@ function setupAppLinks() {
     void showActiveDownloads();
 }
 
-// Privacy: page protections with per-site exceptions, and the browser a site is
-// shown. The settings stay in the extension; privacy-core.js installs them.
+// Privacy: a profile of protections for every site, per-site exceptions, kept
+// logins and the browser a site is shown. The settings stay in the extension;
+// privacy-core.js installs them.
+const PRIVACY_SWITCHES = [
+    ['httpsOnly', 'popup_privacy_https', 'HTTPS only'],
+    ['warnings', 'popup_privacy_warnings', 'Warn about fake and unsafe pages'],
+    ['webrtc', 'popup_privacy_webrtc', 'Hide IP address from WebRTC'],
+    ['fingerprint', 'popup_privacy_fingerprint', 'Blur the fingerprint'],
+    ['referer', 'popup_privacy_referer', 'No Referer to other sites'],
+    ['notifications', 'popup_privacy_notifications', 'No notification requests'],
+    ['cookies', 'popup_privacy_cookies', 'Delete cookies of closed sites'],
+];
+
 async function setupPrivacySection() {
     const el = (id) => document.getElementById(id);
+    const profileSelect = el('privacy-profile');
     const siteToggle = el('privacy-site-toggle');
+    const keepRow = el('privacy-keep-row');
+    const keepToggle = el('privacy-keep-cookies');
     const agentSelect = el('privacy-ua');
-    const switches = { webrtc: el('privacy-webrtc'), fingerprint: el('privacy-fingerprint'), referer: el('privacy-referer') };
+    const identitySelect = el('privacy-identity');
+    const switchesBox = el('privacy-switches');
     const summary = el('privacy-summary');
-    if (!siteToggle || !agentSelect) return;
+    if (!profileSelect || !siteToggle || !agentSelect || !identitySelect || !switchesBox) return;
 
     let settings = await loadPrivacy();
     const activeTab = await getActiveTab().catch(() => null);
     let site = '';
+    let pageURL = null;
     try {
-        const url = new URL(activeTab && activeTab.url ? activeTab.url : '');
-        if (url.protocol === 'http:' || url.protocol === 'https:') site = normalizeHost(url.hostname);
+        pageURL = new URL(activeTab && activeTab.url ? activeTab.url : '');
+        if (pageURL.protocol === 'http:' || pageURL.protocol === 'https:') site = normalizeHost(pageURL.hostname);
     } catch (_) { /* No web page in the tab. */ }
     for (const row of document.querySelectorAll('.privacy-site-row')) row.hidden = !site;
 
-    agentSelect.replaceChildren();
-    const safari = document.createElement('option');
-    safari.value = '';
-    safari.textContent = t('popup_privacy_ua_safari', undefined, 'Safari (as is)');
-    agentSelect.append(safari);
-    for (const [key, agent] of Object.entries(USER_AGENTS)) {
-        const option = document.createElement('option');
-        option.value = key;
-        option.textContent = agent.name;
-        agentSelect.append(option);
+    const option = (value, text) => {
+        const item = document.createElement('option');
+        item.value = value;
+        item.textContent = text;
+        return item;
+    };
+    agentSelect.replaceChildren(option('', t('popup_privacy_ua_safari', undefined, 'Safari (as is)')),
+        ...Object.entries(USER_AGENTS).map(([key, agent]) => option(key, agent.name)));
+    identitySelect.replaceChildren(option('', t('popup_privacy_identity_real', undefined, 'As is')),
+        ...Object.entries(IDENTITIES).map(([key, identity]) => option(key, t(`identity_${key.replace('-', '_')}`, undefined, identity.name))));
+
+    const switches = {};
+    switchesBox.replaceChildren();
+    for (const [key, labelKey, fallback] of PRIVACY_SWITCHES) {
+        const row = document.createElement('div');
+        row.className = 'toggle-row';
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.id = `privacy-${key}-title`;
+        label.textContent = t(labelKey, undefined, fallback);
+        const wrap = document.createElement('label');
+        wrap.className = 'switch';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('aria-labelledby', label.id);
+        const slider = document.createElement('span');
+        slider.className = 'slider';
+        slider.setAttribute('aria-hidden', 'true');
+        wrap.append(input, slider);
+        row.append(label, wrap);
+        switchesBox.append(row);
+        switches[key] = input;
     }
 
     const render = () => {
-        const anyOn = settings.webrtc || settings.fingerprint || settings.referer;
-        siteToggle.checked = anyOn && !matchingSite(site, settings.exceptions);
-        siteToggle.disabled = !anyOn;
+        profileSelect.value = settings.profile;
+        const excepted = Boolean(matchingSite(site, settings.exceptions));
+        siteToggle.checked = !excepted;
+        if (keepRow) keepRow.hidden = !site || !settings.cookies;
+        if (keepToggle) keepToggle.checked = Boolean(matchingSite(site, settings.keepCookies));
         const agentSite = matchingSite(site, Object.keys(settings.userAgents));
         agentSelect.value = agentSite ? settings.userAgents[agentSite] : '';
-        let count = 0;
+        identitySelect.value = settings.identity || '';
+        let count = settings.identity ? 1 : 0;
         for (const [key, input] of Object.entries(switches)) {
-            if (!input) continue;
             input.checked = settings[key] === true;
             if (input.checked) count += 1;
         }
-        if (summary) summary.textContent = `${count}/3`;
+        if (summary) summary.textContent = `${count}/${PRIVACY_SWITCHES.length + 1}`;
     };
 
-    const commit = async (change, reload) => {
-        const next = JSON.parse(JSON.stringify(settings));
-        change(next);
+    const commit = async (next, reload) => {
         try {
             settings = await savePrivacy(next);
             setError('');
@@ -4034,21 +4072,47 @@ async function setupPrivacySection() {
         render();
         if (reload && activeTab && typeof activeTab.id === 'number') await reloadActiveTab(activeTab.id);
     };
+    const copy = () => JSON.parse(JSON.stringify(settings));
 
-    siteToggle.addEventListener('change', () => commit((next) => {
+    profileSelect.addEventListener('change', () => commit(withProfile(copy(), profileSelect.value), Boolean(site)));
+    identitySelect.addEventListener('change', () => commit(withSwitch(copy(), 'identity', identitySelect.value), Boolean(site)));
+    for (const [key, input] of Object.entries(switches)) {
+        input.addEventListener('change', () => commit(withSwitch(copy(), key, input.checked), Boolean(site) && key !== 'cookies'));
+    }
+    siteToggle.addEventListener('change', async () => {
+        const next = copy();
         const listed = matchingSite(site, next.exceptions);
         if (siteToggle.checked) next.exceptions = next.exceptions.filter((entry) => entry !== listed);
         else if (!listed) next.exceptions.push(site);
-    }, true));
-    agentSelect.addEventListener('change', () => commit((next) => {
+        await commit(next, false);
+        // A site that failed over HTTPS shows an error page, which no script
+        // can reach: open it over HTTP now that it is an exception.
+        if (!siteToggle.checked && settings.httpsOnly && pageURL && pageURL.protocol === 'https:' && activeTab) {
+            const reachable = await browser.scripting.executeScript({ target: { tabId: activeTab.id }, func: () => true })
+                .then(() => true, () => false);
+            if (!reachable) {
+                await browser.tabs.update(activeTab.id, { url: pageURL.href.replace(/^https:/, 'http:') });
+                return;
+            }
+        }
+        if (activeTab && typeof activeTab.id === 'number') await reloadActiveTab(activeTab.id);
+    });
+    if (keepToggle) {
+        keepToggle.addEventListener('change', () => {
+            const next = copy();
+            const listed = matchingSite(site, next.keepCookies);
+            if (keepToggle.checked) { if (!listed) next.keepCookies.push(site); }
+            else next.keepCookies = next.keepCookies.filter((entry) => entry !== listed);
+            void commit(next, false);
+        });
+    }
+    agentSelect.addEventListener('change', () => {
+        const next = copy();
         const listed = matchingSite(site, Object.keys(next.userAgents));
         if (listed) delete next.userAgents[listed];
         if (agentSelect.value) next.userAgents[site] = agentSelect.value;
-    }, true));
-    for (const [key, input] of Object.entries(switches)) {
-        if (!input) continue;
-        input.addEventListener('change', () => commit((next) => { next[key] = input.checked; }, Boolean(site)));
-    }
+        void commit(next, true);
+    });
     render();
 }
 

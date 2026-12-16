@@ -141,5 +141,28 @@
       }
       return result;
     });
+
+    // Text metrics: fonts are told apart by the width of a measured string.
+    const hashText = (text) => {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+      return h >>> 0;
+    };
+    wrap(context2D, "measureText", (original) => (self, args) => {
+      const metrics = Reflect.apply(original, self, args);
+      try {
+        const width = metrics.width;
+        const noise = ((mix(hashText(String(args[0]) + "|" + self.font)) & 1023) / 1024 - 0.5) * 0.02;
+        Object.defineProperty(metrics, "width", { value: width + noise, configurable: true, enumerable: true });
+      } catch (_error) {}
+      return metrics;
+    });
+
+    // The number of cores: every Mac says 8.
+    const cores = Object.getOwnPropertyDescriptor(Navigator.prototype, "hardwareConcurrency");
+    if (cores && cores.get) {
+      const fake = Object.getOwnPropertyDescriptor({ get hardwareConcurrency() { return 8; } }, "hardwareConcurrency").get;
+      Object.defineProperty(Navigator.prototype, "hardwareConcurrency", Object.assign({}, cores, { get: mask(fake, cores.get) }));
+    }
   } catch (_error) {}
 })();

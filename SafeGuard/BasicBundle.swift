@@ -405,6 +405,10 @@ enum BasicBundle: Hashable, Identifiable, Sendable {
             return NSLocalizedString("Blocks phishing pages.", comment: "Concise bundle list note")
         case "Dandelion Sprout's Anti-Malware List":
             return NSLocalizedString("Blocks malware redirects and scams.", comment: "Concise bundle list note")
+        case "Malicious URL Blocklist":
+            return NSLocalizedString("Blocks links that spread malware.", comment: "Concise bundle list note")
+        case "NoCoin Filter List":
+            return NSLocalizedString("Blocks in-browser crypto miners.", comment: "Concise bundle list note")
         case "uBlock filters – Cookie Notices", "uBlock filters – Annoyances":
             return NSLocalizedString("Works alongside AdGuard or EasyList.", comment: "Concise bundle list note")
         case "AdGuard Other Annoyances":

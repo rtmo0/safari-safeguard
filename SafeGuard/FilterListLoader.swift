@@ -31,6 +31,8 @@ class FilterListLoader {
         "AdGuard URL Tracking Protection Filter",
         "Actually Legitimate URL Shortener Tool",
         "Safe Guard Ad and Tracking Hosts",
+        "Phishing URL Blocklist",
+        "Malicious URL Blocklist",
     ]
 
     /// Defaults Safe Guard Blocker 4.0 changed after its first builds, applied once to
@@ -700,6 +702,16 @@ class FilterListLoader {
                         "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Dandelion%20Sprout's%20Anti-Malware%20List.txt"
                 )!, category: FilterListCategory.security,
                 description: "Blocks malware domains, malware redirects, unwanted-software nags, and some scams."),
+            FilterList(
+                id: UUID(), name: "Malicious URL Blocklist",
+                url: URL(string: "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-ag-online.txt")!,
+                category: FilterListCategory.security,
+                description: "Blocks links that spread malware, from abuse.ch URLhaus."),
+            FilterList(
+                id: UUID(), name: "NoCoin Filter List",
+                url: URL(string: "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/nocoin.txt")!,
+                category: FilterListCategory.security,
+                description: "Blocks scripts that mine cryptocurrency in the browser."),
             FilterList(
                 id: UUID(), name: "Peter Lowe's Blocklist",
                 url: URL(

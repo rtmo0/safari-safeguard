@@ -13,6 +13,8 @@ export const PRIVACY_STORAGE_KEY = 'safeguard.privacy.v1';
 const RULE_BASE = 1710000;
 const RULE_LIMIT = 1711000;
 const REFERER_RULE_ID = RULE_BASE;
+const HTTPS_RULE_ID = RULE_BASE + 1;
+const LANGUAGE_RULE_ID = RULE_BASE + 2;
 const UA_RULE_FIRST = RULE_BASE + 100;
 const SCRIPT_PREFIX = 'safeguard-privacy-';
 
@@ -50,13 +52,78 @@ export const USER_AGENTS = {
     },
 };
 
+// Countries a profile can pass for: time zone, languages and a city for
+// geolocation. Pick the one your proxy or VPN exits in, so the page sees one
+// consistent person. identity-<id>.js carries the same values to the page.
+export const IDENTITIES = {
+    'us-east': { name: 'США — Нью‑Йорк', tz: 'America/New_York', langs: ['en-US', 'en'], lat: 40.7128, lon: -74.006 },
+    'us-west': { name: 'США — Лос‑Анджелес', tz: 'America/Los_Angeles', langs: ['en-US', 'en'], lat: 34.0522, lon: -118.2437 },
+    'ca': { name: 'Канада — Торонто', tz: 'America/Toronto', langs: ['en-CA', 'en'], lat: 43.6532, lon: -79.3832 },
+    'uk': { name: 'Великобритания — Лондон', tz: 'Europe/London', langs: ['en-GB', 'en'], lat: 51.5074, lon: -0.1278 },
+    'de': { name: 'Германия — Берлин', tz: 'Europe/Berlin', langs: ['de-DE', 'de', 'en'], lat: 52.52, lon: 13.405 },
+    'nl': { name: 'Нидерланды — Амстердам', tz: 'Europe/Amsterdam', langs: ['nl-NL', 'nl', 'en'], lat: 52.3676, lon: 4.9041 },
+    'fr': { name: 'Франция — Париж', tz: 'Europe/Paris', langs: ['fr-FR', 'fr', 'en'], lat: 48.8566, lon: 2.3522 },
+    'ch': { name: 'Швейцария — Цюрих', tz: 'Europe/Zurich', langs: ['de-CH', 'de', 'en'], lat: 47.3769, lon: 8.5417 },
+    'se': { name: 'Швеция — Стокгольм', tz: 'Europe/Stockholm', langs: ['sv-SE', 'sv', 'en'], lat: 59.3293, lon: 18.0686 },
+    'fi': { name: 'Финляндия — Хельсинки', tz: 'Europe/Helsinki', langs: ['fi-FI', 'fi', 'en'], lat: 60.1699, lon: 24.9384 },
+    'pl': { name: 'Польша — Варшава', tz: 'Europe/Warsaw', langs: ['pl-PL', 'pl', 'en'], lat: 52.2297, lon: 21.0122 },
+    'es': { name: 'Испания — Мадрид', tz: 'Europe/Madrid', langs: ['es-ES', 'es', 'en'], lat: 40.4168, lon: -3.7038 },
+    'it': { name: 'Италия — Рим', tz: 'Europe/Rome', langs: ['it-IT', 'it', 'en'], lat: 41.9028, lon: 12.4964 },
+    'rs': { name: 'Сербия — Белград', tz: 'Europe/Belgrade', langs: ['sr-RS', 'sr', 'en'], lat: 44.7866, lon: 20.4489 },
+    'tr': { name: 'Турция — Стамбул', tz: 'Europe/Istanbul', langs: ['tr-TR', 'tr', 'en'], lat: 41.0082, lon: 28.9784 },
+    'ge': { name: 'Грузия — Тбилиси', tz: 'Asia/Tbilisi', langs: ['ka-GE', 'ka', 'en'], lat: 41.7151, lon: 44.8271 },
+    'am': { name: 'Армения — Ереван', tz: 'Asia/Yerevan', langs: ['hy-AM', 'hy', 'ru'], lat: 40.1792, lon: 44.4991 },
+    'kz': { name: 'Казахстан — Алматы', tz: 'Asia/Almaty', langs: ['ru-KZ', 'ru', 'kk'], lat: 43.2389, lon: 76.8897 },
+    'ru': { name: 'Россия — Москва', tz: 'Europe/Moscow', langs: ['ru-RU', 'ru', 'en'], lat: 55.7558, lon: 37.6173 },
+    'ae': { name: 'ОАЭ — Дубай', tz: 'Asia/Dubai', langs: ['en-AE', 'en', 'ar'], lat: 25.2048, lon: 55.2708 },
+    'sg': { name: 'Сингапур', tz: 'Asia/Singapore', langs: ['en-SG', 'en'], lat: 1.3521, lon: 103.8198 },
+    'jp': { name: 'Япония — Токио', tz: 'Asia/Tokyo', langs: ['ja-JP', 'ja', 'en'], lat: 35.6762, lon: 139.6503 },
+};
+
+// What a profile switches on everywhere. Per-site choices (exceptions,
+// browsers, kept logins) stay the same in every profile.
+const GLOBAL_KEYS = ['webrtc', 'fingerprint', 'referer', 'httpsOnly', 'warnings', 'cookies', 'notifications', 'identity'];
+
+export const PROFILES = {
+    normal: { webrtc: false, fingerprint: false, referer: false, httpsOnly: false, warnings: true, cookies: false, notifications: false, identity: '' },
+    private: { webrtc: true, fingerprint: true, referer: true, httpsOnly: true, warnings: true, cookies: false, notifications: true, identity: '' },
+    max: { webrtc: true, fingerprint: true, referer: true, httpsOnly: true, warnings: true, cookies: true, notifications: true, identity: null },
+};
+
 export const DEFAULT_PRIVACY = Object.freeze({
+    profile: 'normal',   // normal, private, max or custom
+    custom: null,        // the switches as last set by hand
     webrtc: false,       // keep the IP address out of WebRTC (calls go through relays only)
-    fingerprint: false,  // noise in canvas, audio and WebGL readouts
+    fingerprint: false,  // noise in canvas, audio, WebGL and text metrics
     referer: false,      // no Referer on requests to other sites
-    exceptions: [],      // sites where the page protections are off
+    httpsOnly: false,    // open sites over HTTPS
+    warnings: true,      // warn about look-alike addresses and passwords without encryption
+    cookies: false,      // delete the cookies of sites with no tab open
+    notifications: false,// sites cannot ask to send notifications
+    identity: '',        // key of IDENTITIES: time zone, language, location
+    exceptions: [],      // sites where the protections are off
     userAgents: {},      // site -> key of USER_AGENTS
+    keepCookies: [],     // sites whose cookies stay (logins)
 });
+
+/// The settings with a profile's switches; "max" keeps the chosen country.
+export function withProfile(settings, profile) {
+    const next = { ...settings, profile };
+    const preset = profile === 'custom' ? settings.custom : PROFILES[profile];
+    if (preset) {
+        for (const key of GLOBAL_KEYS) {
+            if (preset[key] !== null && preset[key] !== undefined) next[key] = preset[key];
+        }
+    }
+    return next;
+}
+
+/// A switch changed by hand: the profile becomes "custom" and remembers it.
+export function withSwitch(settings, key, value) {
+    const next = { ...settings, [key]: value, profile: 'custom' };
+    next.custom = Object.fromEntries(GLOBAL_KEYS.map(name => [name, next[name]]));
+    return next;
+}
 
 export function normalizeHost(host) {
     if (typeof host !== 'string') return '';
@@ -65,10 +132,11 @@ export function normalizeHost(host) {
     return clean.startsWith('www.') ? clean.slice(4) : clean;
 }
 
+const siteList = (list) => [...new Set((Array.isArray(list) ? list : []).map(normalizeHost).filter(Boolean))].sort();
+
 function sanitize(raw) {
     const value = raw && typeof raw === 'object' ? raw : {};
-    const exceptions = [...new Set((Array.isArray(value.exceptions) ? value.exceptions : [])
-        .map(normalizeHost).filter(Boolean))].sort();
+    const exceptions = siteList(value.exceptions);
     const userAgents = {};
     if (value.userAgents && typeof value.userAgents === 'object') {
         for (const [host, key] of Object.entries(value.userAgents)) {
@@ -76,12 +144,23 @@ function sanitize(raw) {
             if (site && USER_AGENTS[key]) userAgents[site] = key;
         }
     }
+    const custom = value.custom && typeof value.custom === 'object'
+        ? Object.fromEntries(GLOBAL_KEYS.map(key => [key, value.custom[key]]))
+        : null;
     return {
+        profile: ['normal', 'private', 'max', 'custom'].includes(value.profile) ? value.profile : 'normal',
+        custom,
         webrtc: value.webrtc === true,
         fingerprint: value.fingerprint === true,
         referer: value.referer === true,
+        httpsOnly: value.httpsOnly === true,
+        warnings: value.warnings !== false,
+        cookies: value.cookies === true,
+        notifications: value.notifications === true,
+        identity: IDENTITIES[value.identity] ? value.identity : '',
         exceptions,
         userAgents,
+        keepCookies: siteList(value.keepCookies),
     };
 }
 
@@ -128,6 +207,15 @@ function scriptSpecs(settings) {
         specs.push({ id: `${SCRIPT_PREFIX}fingerprint`, js: ['privacy-fingerprint.js'], matches: ['<all_urls>'],
             excludeMatches: excluded, allFrames: true, runAt: 'document_start', world: 'MAIN' });
     }
+    if (settings.notifications) {
+        specs.push({ id: `${SCRIPT_PREFIX}notifications`, js: ['privacy-notifications.js'], matches: ['<all_urls>'],
+            excludeMatches: excluded, allFrames: true, runAt: 'document_start', world: 'MAIN' });
+    }
+    if (settings.identity) {
+        // The country's values first, then the script that applies them.
+        specs.push({ id: `${SCRIPT_PREFIX}identity-${settings.identity}`, js: [`identity-${settings.identity}.js`, 'privacy-identity.js'],
+            matches: ['<all_urls>'], excludeMatches: excluded, allFrames: true, runAt: 'document_start', world: 'MAIN' });
+    }
     // One script per browser, on the sites shown that browser.
     const byAgent = {};
     for (const [site, key] of Object.entries(settings.userAgents)) {
@@ -142,17 +230,39 @@ function scriptSpecs(settings) {
 
 function ruleSpecs(settings) {
     const rules = [];
+    const excepted = settings.exceptions.length ? settings.exceptions : undefined;
     if (settings.referer) {
-        // Only requests to other sites: a site still sees where on itself a visitor came from.
+        // Only requests to other sites, links followed included: a site still
+        // sees where on itself a visitor came from.
         rules.push({
             id: REFERER_RULE_ID,
             priority: 2,
             action: { type: 'modifyHeaders', requestHeaders: [{ header: 'Referer', operation: 'remove' }] },
+            condition: { domainType: 'thirdParty', excludedInitiatorDomains: excepted, resourceTypes: ALL_RESOURCE_TYPES },
+        });
+    }
+    if (settings.httpsOnly) {
+        // Named sites only: addresses by IP and local names stay as typed.
+        rules.push({
+            id: HTTPS_RULE_ID,
+            priority: 2,
+            action: { type: 'upgradeScheme' },
             condition: {
-                domainType: 'thirdParty',
-                excludedInitiatorDomains: settings.exceptions.length ? settings.exceptions : undefined,
-                resourceTypes: ALL_RESOURCE_TYPES.filter(type => type !== 'main_frame'),
+                regexFilter: '^http://([a-z0-9-]+\\.)+[a-z][a-z0-9-]+(:[0-9]+)?(/|$)',
+                excludedRequestDomains: ['localhost', 'local', 'lan', 'home.arpa', 'internal', 'test', 'neverssl.com']
+                    .concat(settings.exceptions),
+                resourceTypes: ['main_frame', 'sub_frame'],
             },
+        });
+    }
+    if (settings.identity) {
+        const langs = IDENTITIES[settings.identity].langs;
+        const value = langs.map((lang, index) => index === 0 ? lang : `${lang};q=${(1 - index / 10).toFixed(1)}`).join(',');
+        rules.push({
+            id: LANGUAGE_RULE_ID,
+            priority: 2,
+            action: { type: 'modifyHeaders', requestHeaders: [{ header: 'Accept-Language', operation: 'set', value }] },
+            condition: { excludedRequestDomains: excepted, excludedInitiatorDomains: excepted, resourceTypes: ALL_RESOURCE_TYPES },
         });
     }
     let id = UA_RULE_FIRST;
@@ -165,7 +275,9 @@ function ruleSpecs(settings) {
             condition: { initiatorDomains: [site], resourceTypes: ALL_RESOURCE_TYPES } });
     }
     for (const rule of rules) {
-        if (rule.condition.excludedInitiatorDomains === undefined) delete rule.condition.excludedInitiatorDomains;
+        for (const key of Object.keys(rule.condition)) {
+            if (rule.condition[key] === undefined) delete rule.condition[key];
+        }
     }
     return rules;
 }
@@ -222,4 +334,40 @@ function normalizeCondition(condition) {
         sorted[key] = Array.isArray(value) ? [...value].sort() : value;
     }
     return sorted;
+}
+
+/// The site a cookie or a page belongs to: its registrable domain, roughly.
+export function siteOf(host) {
+    const clean = normalizeHost(String(host || '').replace(/^\./, ''));
+    if (!clean) return '';
+    const labels = clean.split('.');
+    const lastTwo = labels.slice(-2).join('.');
+    const twoLevel = /^(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/.test(lastTwo) || ['msk.ru', 'spb.ru'].includes(lastTwo);
+    return labels.slice(twoLevel ? -3 : -2).join('.');
+}
+
+/// Deletes the cookies of every site with no tab open, except kept ones.
+export async function sweepCookies() {
+    const settings = await loadPrivacy();
+    if (!settings.cookies || !browserAPI.cookies || typeof browserAPI.cookies.getAll !== 'function') return 0;
+    const tabs = await browserAPI.tabs.query({}).catch(() => []);
+    const open = new Set();
+    for (const tab of tabs || []) {
+        try {
+            const url = new URL(tab.url || '');
+            if (url.protocol === 'http:' || url.protocol === 'https:') open.add(siteOf(url.hostname));
+        } catch (_) { /* Not a web page. */ }
+    }
+    const kept = settings.keepCookies.concat(settings.exceptions);
+    let removed = 0;
+    for (const cookie of await browserAPI.cookies.getAll({}).catch(() => []) || []) {
+        const domain = String(cookie.domain || '').replace(/^\./, '');
+        const site = siteOf(domain);
+        if (!site || open.has(site) || matchingSite(domain, kept)) continue;
+        const url = `${cookie.secure ? 'https' : 'http'}://${domain}${cookie.path || '/'}`;
+        const details = { url, name: cookie.name };
+        if (cookie.storeId) details.storeId = cookie.storeId;
+        if (await browserAPI.cookies.remove(details).catch(() => null)) removed += 1;
+    }
+    return removed;
 }

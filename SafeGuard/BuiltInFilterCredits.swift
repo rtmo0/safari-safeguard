@@ -49,6 +49,8 @@ enum BuiltInFilterCredits {
         "EasyList – Notifications": easyList,
         "Safe Guard Ad and Tracking Hosts": credit("SafeGuard", "https://github.com/rtmo0/safari-safeguard"),
         "Phishing URL Blocklist": credit("curbengh", "https://gitlab.com/malware-filter/phishing-filter"),
+        "Malicious URL Blocklist": credit("curbengh, abuse.ch", "https://gitlab.com/malware-filter/urlhaus-filter"),
+        "NoCoin Filter List": credit("hoshsadiq", "https://github.com/hoshsadiq/adblock-nocoin-list"),
         "Actually Legitimate URL Shortener Tool": credit("iam-py-test, DandelionSprout", "https://github.com/DandelionSprout/adfilt"),
         "Dandelion Sprout's Anti-Malware List": dandelionSprout,
         "Dandelion Sprout's Nordic Filters": dandelionSprout,

@@ -895,5 +895,176 @@
   "popup_error_privacy": {
     "message": "Could not change privacy settings.",
     "description": "Error when saving privacy settings fails."
+  },
+  "security_leave": {
+    "message": "Leave"
+  },
+  "security_trust": {
+    "message": "Trust This Site"
+  },
+  "security_mixed": {
+    "message": "This address mixes Latin and Cyrillic letters to look like another site."
+  },
+  "security_contains": {
+    "message": "This is not $NAME$: the address only contains its name. $NAME$ lives at $DOMAIN$.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "domain": {
+        "content": "$2"
+      }
+    }
+  },
+  "security_lookalike": {
+    "message": "This address imitates $NAME$ ($DOMAIN$). It is a different site.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "domain": {
+        "content": "$2"
+      }
+    }
+  },
+  "security_http_password": {
+    "message": "This page has no encryption: a password typed here can be read on the way."
+  },
+  "security_open_https": {
+    "message": "Open over HTTPS"
+  },
+  "popup_privacy_warnings": {
+    "message": "Warn about fake and unsafe pages"
+  },
+  "popup_privacy_https": {
+    "message": "HTTPS only"
+  },
+  "popup_privacy_profile": {
+    "message": "Profile",
+    "description": "Picker of privacy profiles."
+  },
+  "popup_profile_normal": {
+    "message": "Normal",
+    "description": "Profile: no extra protections."
+  },
+  "popup_profile_private": {
+    "message": "Private",
+    "description": "Profile: page protections on."
+  },
+  "popup_profile_max": {
+    "message": "Maximum",
+    "description": "Profile: everything on."
+  },
+  "popup_profile_custom": {
+    "message": "Custom",
+    "description": "Profile: switches set by hand."
+  },
+  "popup_privacy_keep": {
+    "message": "Stay signed in on this site",
+    "description": "Switch: keep this site's cookies when cookies of closed sites are deleted."
+  },
+  "popup_privacy_identity": {
+    "message": "Country and time zone",
+    "description": "Picker: the time zone, language and location pages see."
+  },
+  "popup_privacy_identity_real": {
+    "message": "As is",
+    "description": "Picker option: real time zone and language."
+  },
+  "popup_privacy_notifications": {
+    "message": "No notification requests",
+    "description": "Switch: sites cannot ask to send notifications."
+  },
+  "popup_privacy_cookies": {
+    "message": "Delete cookies of closed sites",
+    "description": "Switch: cookies of sites with no tab open are deleted."
+  },
+  "identity_us_east": {
+    "message": "USA — New York",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_us_west": {
+    "message": "USA — Los Angeles",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_ca": {
+    "message": "Canada — Toronto",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_uk": {
+    "message": "UK — London",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_de": {
+    "message": "Germany — Berlin",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_nl": {
+    "message": "Netherlands — Amsterdam",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_fr": {
+    "message": "France — Paris",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_ch": {
+    "message": "Switzerland — Zurich",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_se": {
+    "message": "Sweden — Stockholm",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_fi": {
+    "message": "Finland — Helsinki",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_pl": {
+    "message": "Poland — Warsaw",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_es": {
+    "message": "Spain — Madrid",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_it": {
+    "message": "Italy — Rome",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_rs": {
+    "message": "Serbia — Belgrade",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_tr": {
+    "message": "Turkey — Istanbul",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_ge": {
+    "message": "Georgia — Tbilisi",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_am": {
+    "message": "Armenia — Yerevan",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_kz": {
+    "message": "Kazakhstan — Almaty",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_ru": {
+    "message": "Russia — Moscow",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_ae": {
+    "message": "UAE — Dubai",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_sg": {
+    "message": "Singapore",
+    "description": "Country in the privacy country picker."
+  },
+  "identity_jp": {
+    "message": "Japan — Tokyo",
+    "description": "Country in the privacy country picker."
   }
 }
