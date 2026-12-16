@@ -22,7 +22,7 @@ extension Notification.Name {
     /// Scoped update checks (#657): filters only or userscripts only.
     static let safeguardCheckFilterUpdatesRequest = Notification.Name("safeguardCheckFilterUpdatesRequest")
     static let safeguardCheckScriptUpdatesRequest = Notification.Name("safeguardCheckScriptUpdatesRequest")
-    /// macOS menu bar items (#999). The tab request carries the tab index.
+    /// macOS menu commands (#999). The tab request carries the tab index.
     static let safeguardSelectTabRequest = Notification.Name("safeguardSelectTabRequest")
     static let safeguardScrollFiltersToTopRequest = Notification.Name("safeguardScrollFiltersToTopRequest")
     static let safeguardUpdateRequest = Notification.Name("safeguardUpdateRequest")
@@ -207,8 +207,8 @@ fileprivate func scheduleMessage(from status: SharedAutoUpdateManager.AutoUpdate
 
 extension AppDelegate: NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        // Safe Guard keeps running in the menu bar with its windows closed; a
-        // headless run quits itself when done.
+        // Safe Guard keeps running with its windows closed: downloads and
+        // Safari's links need it. A headless run quits itself when done.
         false
     }
 
@@ -307,6 +307,12 @@ extension AppDelegate: NSApplicationDelegate {
             return
         }
         Task { await ConcurrentLogManager.shared.logLaunch() }
+        if filterManager == nil { filterManager = AppFilterManager.app }
+        AppWindows.trackWindows()
+        // A link from Safari starts the app with no window; updates are checked all the same.
+        AppUpdater.shared.startIfNeeded()
+        let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
+        LaunchWindow.launched(isDefault: isDefaultLaunch)
         let mainWindowFrameRestorer = MainWindowFrameRestorer()
         mainWindowFrameRestorer.install(application: NSApp)
         self.mainWindowFrameRestorer = mainWindowFrameRestorer
@@ -457,15 +463,26 @@ extension AppDelegate: NSApplicationDelegate {
         }
     }
 
+    /// Finder, the Dock or Spotlight opening the app again while it runs.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { AppWindows.main() }
+        return false
+    }
+
+    /// Every safeguard:// link lands here (SwiftUI's scenes take none), from
+    /// the Safari popup, the extension and filter subscription pages.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first(where: { url in
-            guard let scheme = url.scheme?.lowercased() else { return false }
-            return scheme == "safeguard" || FilterListSubscriptionLink.parse(url) != nil
-        }) else { return }
-        // The popup's Update Filters button wakes the app only so it can run
-        // the queued update; pulling focus away from Safari for that is what
-        // users complain about. Everything else still brings the app forward.
-        if url.scheme?.lowercased() == "safeguard", url.host == "update-filters" { return }
+        for url in urls { handle(url) }
+    }
+
+    @MainActor
+    private func handle(_ url: URL) {
+        if let subscription = FilterListSubscriptionLink.parse(url) {
+            AppFilterManager.app.pendingFilterSubscription = subscription
+            AppWindows.main()
+            return
+        }
+        guard url.scheme?.lowercased() == "safeguard" else { return }
         // Downloads asked for from Safari's popup run in the background; the
         // notification at the end is the only interruption.
         if let media = MediaDownloadLink.parse(url) {
@@ -476,7 +493,32 @@ extension AppDelegate: NSApplicationDelegate {
             MediaDownloadManager.shared.cancel(id: jobID)
             return
         }
-        NSApp.activate(ignoringOtherApps: true)
+        switch url.host?.lowercased() {
+        case "update-filters":
+            // The popup wakes the app only so it can run the queued update;
+            // pulling focus away from Safari for that is what users complain about.
+            return
+        case "pause", "resume":
+            // From the popup's switch; Safari stays in front.
+            let paused = url.host?.lowercased() == "pause"
+            Task { @MainActor in
+                await SafeGuardLaunchSetup.run()
+                let manager = AppFilterManager.app
+                await manager.waitUntilReady()
+                guard BlockingPauseStore.isPaused() != paused || manager.isBlockingPaused != paused else { return }
+                _ = await manager.setBlockingPaused(paused)
+            }
+        case "settings":
+            AppWindows.settings(pane: url.pathComponents.dropFirst().first)
+        case "site-overrides":
+            let host = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "host" })?.value
+            AppWindows.siteOverrides(host: host)
+        case "downloads":
+            AppWindows.downloads()
+        default:
+            AppWindows.main()
+        }
     }
 
 }

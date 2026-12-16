@@ -3598,7 +3598,7 @@ async function refreshUi(options = {}) {
 
     if (hostEl) hostEl.textContent = host || 'SafeGuard';
     const noSite = !pageSupport.supported;
-    for (const id of ['blocker-group', 'blocker-section']) {
+    for (const id of ['blocker-group', 'blocker-section', 'site-filters-section', 'zapper-section']) {
         const el = document.getElementById(id);
         if (el) el.hidden = noSite;
     }
@@ -3748,6 +3748,8 @@ async function refreshUi(options = {}) {
         siteToggle.disabled = blockingPaused || siteWhitelisted || allSiteComponentsDisabled === null;
     }
     if (pausedPrompt) pausedPrompt.hidden = !blockingPaused || resuming;
+    const pauseButton = document.getElementById('pause-blocking');
+    if (pauseButton && !pauseInFlight) pauseButton.hidden = blockingPaused || resuming;
     if (resumeButton) {
         const resumeLabel = t('popup_button_resume_blocking', undefined, 'Resume Blocking');
         resumeButton.title = resumeLabel;
@@ -3897,7 +3899,81 @@ function followActiveTab() {
     });
 }
 
-// The popup is one short list: the site switch and, on a video page, the
+// Safe Guard has no menu bar item: the popup is how it is reached. These open
+// the app's windows and pause blocking everywhere.
+let pauseInFlight = false;
+
+async function openAppWindow(destination) {
+    const response = await sendNativeMessage({ action: 'openApp', destination }).catch(() => null);
+    if (response && response.ok === true) {
+        window.close();
+        return;
+    }
+    await openSafeGuardApp(destination === 'open' ? 'open' : destination);
+}
+
+async function pauseAllBlocking() {
+    const button = document.getElementById('pause-blocking');
+    if (!button || pauseInFlight) return;
+    pauseInFlight = true;
+    button.disabled = true;
+    setError('');
+    setStatus(t('popup_status_pausing', undefined, 'Pausing…'), 'neutral');
+    try {
+        const response = await sendNativeMessage({ action: 'pauseBlocking' });
+        if (!response || response.ok !== true) {
+            throw new Error((response && response.error) || 'Pause failed');
+        }
+        // The app may have to start first; give it a while to commit.
+        for (let attempt = 0; attempt < 40; attempt += 1) {
+            await sleep(500);
+            const state = await sendNativeMessage({ action: 'getBlockingPausedState' }).catch(() => null);
+            if (state && state.paused === true) break;
+        }
+    } catch (error) {
+        console.error('[SafeGuard] Failed to pause blocking:', error);
+        setError(t('popup_error_pause_blocking', undefined, 'Could not pause blocking.'));
+    } finally {
+        pauseInFlight = false;
+        button.disabled = false;
+        await refreshUi().catch(() => {});
+    }
+}
+
+async function showActiveDownloads() {
+    const badge = document.getElementById('downloads-active');
+    if (!badge) return;
+    let jobs = [];
+    try {
+        const response = await browser.runtime.sendNativeMessage('application.id', { action: 'getMediaDownloads' });
+        jobs = Array.isArray(response?.jobs) ? response.jobs : [];
+    } catch (_) { /* The app may not be running: nothing is downloading. */ }
+    const active = jobs.filter((job) => MEDIA_ACTIVE_STATES.has(job.state)).length;
+    badge.textContent = String(active);
+    badge.hidden = active === 0;
+}
+
+function setupAppLinks() {
+    const pauseButton = document.getElementById('pause-blocking');
+    if (pauseButton) {
+        const label = t('popup_button_pause_blocking', undefined, 'Pause Blocking Everywhere');
+        pauseButton.title = label;
+        pauseButton.setAttribute('aria-label', label);
+        pauseButton.hidden = false;
+        pauseButton.addEventListener('click', () => { void pauseAllBlocking(); });
+    }
+    const links = { 'open-downloads': 'downloads', 'open-filters': 'open', 'open-settings': 'settings' };
+    for (const [id, destination] of Object.entries(links)) {
+        const button = document.getElementById(id);
+        if (!button) continue;
+        button.addEventListener('click', () => {
+            openAppWindow(destination).catch((error) => console.error('[SafeGuard] Could not open Safe Guard:', error));
+        });
+    }
+    void showActiveDownloads();
+}
+
+// The popup is one short list: the site, its filters and, on a video page, the
 // download buttons. The sections the design dropped carry the class "gone".
 function setupPanes() {
     const bar = document.getElementById('pane-tabs');
@@ -3923,6 +3999,7 @@ document.addEventListener('DOMContentLoaded', () => {
     localizeStaticPopupText();
     setupPanes();
     setupListeners();
+    setupAppLinks();
     setupMediaSection().catch((error) => console.error('[SafeGuard] Media section failed:', error));
     setupBlockedCount().catch(() => {});
     followActiveTab();

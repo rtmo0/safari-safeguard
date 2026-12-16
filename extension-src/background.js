@@ -1830,7 +1830,7 @@
   const POPUP_ALLOWED_ACTIONS = new Set([
     "downloadMedia", "cancelMediaDownload", "getMediaDownloads",
     "logExtensionDiagnostic", "syncZapperRules", "getZapperRules",
-    "getPopupState", "getBlockingPausedState", "getResumeRequestStatus", "resumeBlocking", "openApp",
+    "getPopupState", "getBlockingPausedState", "getResumeRequestStatus", "resumeBlocking", "pauseBlocking", "openApp",
     "getSiteDisabledState", "setSiteDisabledState", "setSiteZapperDisabled",
     "getSiteFilterDisabledState", "setSiteFilterDisabledState", "setUserScriptsSiteDisabled", "setAllSiteComponentsDisabled",
     "getSiteFilterLists", "setSiteFilterCategoryState", "setSiteFilterListState",

@@ -20,11 +20,14 @@
                     </div>
                     <div id="blocked-count" class="subtitle" hidden></div>
                 </div>
-                <button id="update-filters" class="icon-button gone" type="button" hidden>
+                <button id="update-filters" class="icon-button" type="button" hidden>
                     <svg class="icon-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71"/><path d="M13.25 2.5v2.75H10.5"/></svg>
                     <svg class="icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.75"/></svg>
                 </button>
-                <button id="open-app" class="icon-button gone" type="button">
+                <button id="pause-blocking" class="icon-button" type="button" hidden>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.5 5.75v4.5M9.5 5.75v4.5"/></svg>
+                </button>
+                <button id="open-app" class="icon-button" type="button">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.25" y="2.25" width="11.5" height="11.5" rx="3"/><path d="M6.2 9.8 9.8 6.2M6.4 6.2h3.4v3.4"/></svg>
                 </button>
             </header>
@@ -78,7 +81,7 @@
                 <div id="media-status" class="hint media-hint" role="status" aria-live="polite" hidden></div>
             </div>
         </div>
-        <div class="section gone">
+        <div id="site-filters-section" class="section">
             <div id="filter-lists-section">
                 <div class="disclosure-row">
                     <button id="filter-lists-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="filter-lists-panel">
@@ -145,7 +148,7 @@
             </div>
         </div>
 
-        <div class="section gone">
+        <div id="zapper-section" class="section">
             <div class="row">
                 <div id="zapper-title" class="label section-label">
                     <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" pathLength="36" stroke-dasharray="2 1"/><path d="M6 6 10 10M10 6 6 10"/></svg>
@@ -337,7 +340,22 @@
         </details>
 
         </div>
-        <div class="popup-actions gone">
+        <nav class="popup-links" aria-label="Safe Guard">
+            <button id="open-downloads" class="popup-link" type="button">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v6M5.5 8.5 8 11l2.5-2.5"/></svg>
+                <span data-i18n="popup_link_downloads">Downloads</span>
+                <span id="downloads-active" class="popup-link-badge" hidden></span>
+            </button>
+            <button id="open-filters" class="popup-link" type="button">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13.2 3.6V7.6C13.2 10.6 11 13 8 14.2 5 13 2.8 10.6 2.8 7.6V3.6Z"/></svg>
+                <span data-i18n="popup_link_filters">Filters</span>
+            </button>
+            <button id="open-settings" class="popup-link" type="button">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.25"/><path d="M8 1.75v1.5M8 12.75v1.5M14.25 8h-1.5M3.25 8h-1.5M12.4 3.6l-1.06 1.06M4.66 11.34 3.6 12.4M12.4 12.4l-1.06-1.06M4.66 4.66 3.6 3.6"/></svg>
+                <span data-i18n="popup_link_settings">Settings</span>
+            </button>
+        </nav>
+        <div class="popup-actions">
             <div id="filter-update-status" class="filter-update-status" role="status" aria-live="polite" hidden></div>
         </div>
 

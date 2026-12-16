@@ -816,5 +816,29 @@
   },
   "popup_media_btn_cancel_hint": {
     "message": "Нажмите, чтобы отменить."
+  },
+  "popup_link_downloads": {
+    "message": "Загрузки",
+    "description": "Popup footer button that opens the Downloads window."
+  },
+  "popup_link_filters": {
+    "message": "Фильтры",
+    "description": "Popup footer button that opens the app's filter lists window."
+  },
+  "popup_link_settings": {
+    "message": "Настройки",
+    "description": "Popup footer button that opens the app's Settings window."
+  },
+  "popup_button_pause_blocking": {
+    "message": "Приостановить защиту везде",
+    "description": "Popup header button that pauses all blocking."
+  },
+  "popup_status_pausing": {
+    "message": "Приостановка…",
+    "description": "Status while blocking is being paused."
+  },
+  "popup_error_pause_blocking": {
+    "message": "Не удалось приостановить защиту.",
+    "description": "Error when pausing fails."
   }
 }

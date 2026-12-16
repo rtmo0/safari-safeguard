@@ -26,7 +26,7 @@ struct FeatureOpeners {
     }
 
     /// Brings a window SwiftUI just opened to the front and into the window
-    /// column: from the menu bar Safe Guard is not always the active app, so the
+    /// column: Safe Guard is not always the active app (it is reached from Safari), so the
     /// window may not become key on its own.
     @MainActor private static func present(_ matches: @escaping (NSWindow) -> Bool) {
         NSApp.activate()

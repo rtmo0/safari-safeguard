@@ -290,6 +290,9 @@ public enum WebExtensionRequestHandler {
             case "resumeBlocking":
                 handleResumeBlocking(context: context)
                 return
+            case "pauseBlocking":
+                handlePauseBlocking(context: context)
+                return
             case "openApp":
                 handleOpenApp(message: message!, context: context)
                 return
@@ -910,9 +913,8 @@ public enum WebExtensionRequestHandler {
 
     private static func blockingPausedStatePayload() -> [String: Any] {
         let components = BlockingPauseStore.pausedComponents()
-        let resumeAvailable = NSRunningApplication.runningApplications(
-            withBundleIdentifier: "com.rtmo0.SafeGuard"
-        ).contains { !$0.isTerminated }
+        // Resume wakes the app with a link when it is not running, so it is always offered.
+        let resumeAvailable = true
         let needsAppUpgrade = !SharedAutoUpdateManager.appHasAppliedCurrentVersion()
             && !ContentBlockerService.hasPublishedFilterEngine(groupIdentifier: GroupIdentifier.shared.value)
         return [
@@ -983,7 +985,10 @@ public enum WebExtensionRequestHandler {
             // messaging host; the popup must keep the paused state and offer an explicit
             // Open Safe Guard action instead of foregrounding the app as a side effect.
             BlockingPauseStore.requestResume()
-            wake = (false, false, false, nil)
+            // A quit app misses that notification; the link starts it in
+            // the background, and it resumes on its own.
+            let woke = wakeAppQuietly(host: "resume")
+            wake = (true, true, woke, nil)
         } else {
             wake = (true, false, true, nil)
         }
@@ -998,6 +1003,22 @@ public enum WebExtensionRequestHandler {
             "wakeAttempted": wake.attempted,
             "wakeSucceeded": wake.succeeded
         ])
+    }
+
+    /// The popup's pause button: the app pauses every component, Safari stays in front.
+    private static func handlePauseBlocking(context: NSExtensionContext) {
+        let woke = wakeAppQuietly(host: "pause")
+        reply(context, ["ok": woke, "error": woke ? nil : "Could not reach Safe Guard."])
+    }
+
+    /// Opens safeguard://<host> without bringing the app forward, starting it if needed.
+    private static func wakeAppQuietly(host: String) -> Bool {
+        guard let url = URL(string: "safeguard://\(host)") else { return false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        NSWorkspace.shared.open(url, configuration: configuration)
+        return true
     }
 
     /// Hands the page to Safe Guard without bringing it forward; the app queues the download.
@@ -1056,8 +1077,14 @@ public enum WebExtensionRequestHandler {
             if let host = (message["host"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !host.isEmpty {
                 components.queryItems = [URLQueryItem(name: "host", value: host)]
             }
-        } else if destination == "call-assistant" || destination == "ai-settings" {
-            components.host = destination
+        } else if destination == "downloads" {
+            components.host = "downloads"
+        } else if destination == "settings" {
+            components.host = "settings"
+            if let pane = (message["pane"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !pane.isEmpty, pane.allSatisfy({ $0.isLetter }) {
+                components.path = "/" + pane
+            }
         } else {
             components.host = "open"
         }

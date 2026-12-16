@@ -831,5 +831,29 @@
   },
   "popup_media_btn_cancel_hint": {
     "message": "Click to cancel."
+  },
+  "popup_link_downloads": {
+    "message": "Downloads",
+    "description": "Popup footer button that opens the Downloads window."
+  },
+  "popup_link_filters": {
+    "message": "Filters",
+    "description": "Popup footer button that opens the app's filter lists window."
+  },
+  "popup_link_settings": {
+    "message": "Settings",
+    "description": "Popup footer button that opens the app's Settings window."
+  },
+  "popup_button_pause_blocking": {
+    "message": "Pause Blocking Everywhere",
+    "description": "Popup header button that pauses all blocking."
+  },
+  "popup_status_pausing": {
+    "message": "Pausing…",
+    "description": "Status while blocking is being paused."
+  },
+  "popup_error_pause_blocking": {
+    "message": "Could not pause blocking.",
+    "description": "Error when pausing fails."
   }
 }

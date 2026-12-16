@@ -1370,3 +1370,54 @@ html, body { height: auto; }
 .media-button.is-done { background: var(--success); color: #fff; }
 .media-button:disabled:not(.is-busy) { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) { .media-button.is-indeterminate .media-fill { animation: none; width: 100%; opacity: 0.4; } }
+
+/* Safe Guard: the popup is the whole interface (the app has no menu bar item). */
+#pause-blocking[hidden], #update-filters[hidden] { display: none; }
+.top .icon-button { width: 26px; height: 26px; border-radius: 6px; }
+.top .icon-button svg { width: 17px; height: 17px; }
+#site-filters-section, #zapper-section { margin-top: 8px; }
+#zapper-section .button-row { padding: 4px 12px 6px; gap: 6px; }
+#zapper-section .button-row .btn { height: 22px; font-size: 12px; border-radius: 5px; }
+.disclosure, .disclosure-row { min-height: 28px; }
+.section-label, .disclosure { font-size: 13px; }
+.popup-actions:has(#filter-update-status[hidden]) { display: none; }
+.popup-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.popup-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--group);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+.popup-link svg { width: 17px; height: 17px; color: var(--accent); }
+.popup-link:active { background: var(--fill); }
+.popup-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.popup-link-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.popup-link-badge[hidden] { display: none; }
+#site-filters-section[hidden], #zapper-section[hidden] { display: none !important; }
