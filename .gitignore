@@ -41,3 +41,6 @@ SafeGuard Extension/Resources/rulesets/*.json
 
 # Local copies of published disk images (scripts/release.sh)
 /release/
+
+# Local builds (scripts/release.sh --dry-run, copied by hand)
+releases/
