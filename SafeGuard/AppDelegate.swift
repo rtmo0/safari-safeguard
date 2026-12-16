@@ -301,6 +301,13 @@ extension AppDelegate: NSApplicationDelegate {
         }
     }
 
+    /// True when macOS started the app from Login Items at sign-in.
+    private static func launchedAsLoginItem() -> Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let reason = HeadlessLaunch.reason() {
             runHeadlessUpdateAndQuit(reason: reason)
@@ -312,7 +319,8 @@ extension AppDelegate: NSApplicationDelegate {
         // A link from Safari starts the app with no window; updates are checked all the same.
         AppUpdater.shared.startIfNeeded()
         let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
-        LaunchWindow.launched(isDefault: isDefaultLaunch)
+        // Open at Login starts the app the way Finder does; it should stay out of sight.
+        LaunchWindow.launched(isDefault: isDefaultLaunch && !Self.launchedAsLoginItem())
         let mainWindowFrameRestorer = MainWindowFrameRestorer()
         mainWindowFrameRestorer.install(application: NSApp)
         self.mainWindowFrameRestorer = mainWindowFrameRestorer
