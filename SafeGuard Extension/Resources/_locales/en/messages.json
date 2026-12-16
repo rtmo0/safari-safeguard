@@ -855,5 +855,45 @@
   "popup_error_pause_blocking": {
     "message": "Could not pause blocking.",
     "description": "Error when pausing fails."
+  },
+  "popup_group_privacy": {
+    "message": "Privacy",
+    "description": "Popup group title over the privacy settings."
+  },
+  "popup_privacy_site": {
+    "message": "Privacy protection on this site",
+    "description": "Switch: privacy protections on the current site."
+  },
+  "popup_privacy_ua": {
+    "message": "Browser for this site",
+    "description": "Picker: which browser the current site is told it is."
+  },
+  "popup_privacy_ua_safari": {
+    "message": "Safari (as is)",
+    "description": "Picker option: no change to the browser the site sees."
+  },
+  "popup_privacy_everywhere": {
+    "message": "On every site",
+    "description": "Disclosure row over the global privacy switches."
+  },
+  "popup_privacy_webrtc": {
+    "message": "Hide IP address from WebRTC",
+    "description": "Switch: WebRTC only through relays, so the IP address is not exposed."
+  },
+  "popup_privacy_fingerprint": {
+    "message": "Blur the fingerprint",
+    "description": "Switch: noise in canvas, audio and WebGL readouts."
+  },
+  "popup_privacy_referer": {
+    "message": "No Referer to other sites",
+    "description": "Switch: remove the Referer header on requests to other sites."
+  },
+  "popup_privacy_hint": {
+    "message": "If calls or a captcha stop working on a site, turn protection off on it.",
+    "description": "Hint under the global privacy switches."
+  },
+  "popup_error_privacy": {
+    "message": "Could not change privacy settings.",
+    "description": "Error when saving privacy settings fails."
   }
 }

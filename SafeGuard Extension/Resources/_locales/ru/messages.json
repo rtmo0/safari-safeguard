@@ -840,5 +840,45 @@
   "popup_error_pause_blocking": {
     "message": "Не удалось приостановить защиту.",
     "description": "Error when pausing fails."
+  },
+  "popup_group_privacy": {
+    "message": "Приватность",
+    "description": "Popup group title over the privacy settings."
+  },
+  "popup_privacy_site": {
+    "message": "Защита приватности на сайте",
+    "description": "Switch: privacy protections on the current site."
+  },
+  "popup_privacy_ua": {
+    "message": "Браузер для сайта",
+    "description": "Picker: which browser the current site is told it is."
+  },
+  "popup_privacy_ua_safari": {
+    "message": "Safari (как есть)",
+    "description": "Picker option: no change to the browser the site sees."
+  },
+  "popup_privacy_everywhere": {
+    "message": "На всех сайтах",
+    "description": "Disclosure row over the global privacy switches."
+  },
+  "popup_privacy_webrtc": {
+    "message": "Скрывать IP от WebRTC",
+    "description": "Switch: WebRTC only through relays, so the IP address is not exposed."
+  },
+  "popup_privacy_fingerprint": {
+    "message": "Размывать отпечаток",
+    "description": "Switch: noise in canvas, audio and WebGL readouts."
+  },
+  "popup_privacy_referer": {
+    "message": "Не сообщать сайтам, откуда переход",
+    "description": "Switch: remove the Referer header on requests to other sites."
+  },
+  "popup_privacy_hint": {
+    "message": "Если на сайте перестали работать звонки или капча, выключите на нём защиту.",
+    "description": "Hint under the global privacy switches."
+  },
+  "popup_error_privacy": {
+    "message": "Не удалось изменить настройки приватности.",
+    "description": "Error when saving privacy settings fails."
   }
 }

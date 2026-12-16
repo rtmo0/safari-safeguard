@@ -14,7 +14,8 @@
     "background": {
         "scripts": [
             "no-autoplay-gate.js",
-            "background.js"
+            "background.js",
+            "privacy-background.js"
         ],
         "type": "module",
         "persistent": false

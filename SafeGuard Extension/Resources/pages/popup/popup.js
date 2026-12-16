@@ -1,3 +1,5 @@
+import { loadPrivacy, savePrivacy, matchingSite, normalizeHost, USER_AGENTS } from '../../privacy-core.js';
+
 const ZAPPER_STORAGE_PREFIX = 'safeguard.zapperRules.v1:';
 const ZAPPER_META_PREFIX = 'safeguard.zapperMeta.v1:';
 const NO_AUTOPLAY_ENABLED_KEY = 'safeguard.noAutoplay.enabled.v1';
@@ -3973,6 +3975,83 @@ function setupAppLinks() {
     void showActiveDownloads();
 }
 
+// Privacy: page protections with per-site exceptions, and the browser a site is
+// shown. The settings stay in the extension; privacy-core.js installs them.
+async function setupPrivacySection() {
+    const el = (id) => document.getElementById(id);
+    const siteToggle = el('privacy-site-toggle');
+    const agentSelect = el('privacy-ua');
+    const switches = { webrtc: el('privacy-webrtc'), fingerprint: el('privacy-fingerprint'), referer: el('privacy-referer') };
+    const summary = el('privacy-summary');
+    if (!siteToggle || !agentSelect) return;
+
+    let settings = await loadPrivacy();
+    const activeTab = await getActiveTab().catch(() => null);
+    let site = '';
+    try {
+        const url = new URL(activeTab && activeTab.url ? activeTab.url : '');
+        if (url.protocol === 'http:' || url.protocol === 'https:') site = normalizeHost(url.hostname);
+    } catch (_) { /* No web page in the tab. */ }
+    for (const row of document.querySelectorAll('.privacy-site-row')) row.hidden = !site;
+
+    agentSelect.replaceChildren();
+    const safari = document.createElement('option');
+    safari.value = '';
+    safari.textContent = t('popup_privacy_ua_safari', undefined, 'Safari (as is)');
+    agentSelect.append(safari);
+    for (const [key, agent] of Object.entries(USER_AGENTS)) {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = agent.name;
+        agentSelect.append(option);
+    }
+
+    const render = () => {
+        const anyOn = settings.webrtc || settings.fingerprint || settings.referer;
+        siteToggle.checked = anyOn && !matchingSite(site, settings.exceptions);
+        siteToggle.disabled = !anyOn;
+        const agentSite = matchingSite(site, Object.keys(settings.userAgents));
+        agentSelect.value = agentSite ? settings.userAgents[agentSite] : '';
+        let count = 0;
+        for (const [key, input] of Object.entries(switches)) {
+            if (!input) continue;
+            input.checked = settings[key] === true;
+            if (input.checked) count += 1;
+        }
+        if (summary) summary.textContent = `${count}/3`;
+    };
+
+    const commit = async (change, reload) => {
+        const next = JSON.parse(JSON.stringify(settings));
+        change(next);
+        try {
+            settings = await savePrivacy(next);
+            setError('');
+        } catch (error) {
+            console.error('[SafeGuard] Privacy change failed:', error);
+            setError(t('popup_error_privacy', undefined, 'Could not change privacy settings.'));
+        }
+        render();
+        if (reload && activeTab && typeof activeTab.id === 'number') await reloadActiveTab(activeTab.id);
+    };
+
+    siteToggle.addEventListener('change', () => commit((next) => {
+        const listed = matchingSite(site, next.exceptions);
+        if (siteToggle.checked) next.exceptions = next.exceptions.filter((entry) => entry !== listed);
+        else if (!listed) next.exceptions.push(site);
+    }, true));
+    agentSelect.addEventListener('change', () => commit((next) => {
+        const listed = matchingSite(site, Object.keys(next.userAgents));
+        if (listed) delete next.userAgents[listed];
+        if (agentSelect.value) next.userAgents[site] = agentSelect.value;
+    }, true));
+    for (const [key, input] of Object.entries(switches)) {
+        if (!input) continue;
+        input.addEventListener('change', () => commit((next) => { next[key] = input.checked; }, Boolean(site)));
+    }
+    render();
+}
+
 // The popup is one short list: the site, its filters and, on a video page, the
 // download buttons. The sections the design dropped carry the class "gone".
 function setupPanes() {
@@ -4000,6 +4079,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPanes();
     setupListeners();
     setupAppLinks();
+    setupPrivacySection().catch((error) => console.error('[SafeGuard] Privacy section failed:', error));
     setupMediaSection().catch((error) => console.error('[SafeGuard] Media section failed:', error));
     setupBlockedCount().catch(() => {});
     followActiveTab();

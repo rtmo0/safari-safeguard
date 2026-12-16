@@ -148,6 +148,48 @@
             </div>
         </div>
 
+        <div id="privacy-group" class="group-title" data-i18n="popup_group_privacy">Privacy</div>
+        <div id="privacy-section" class="section">
+            <div class="toggle-row privacy-site-row">
+                <div id="privacy-site-title" class="label" data-i18n="popup_privacy_site">Privacy protection on this site</div>
+                <label class="switch" for="privacy-site-toggle">
+                    <input id="privacy-site-toggle" type="checkbox" aria-labelledby="privacy-site-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div class="row privacy-site-row">
+                <label id="privacy-ua-title" class="label" for="privacy-ua" data-i18n="popup_privacy_ua">Browser for this site</label>
+                <select id="privacy-ua" aria-labelledby="privacy-ua-title"></select>
+            </div>
+            <details id="privacy-everywhere" class="privacy-everywhere">
+                <summary class="row">
+                    <span class="label" data-i18n="popup_privacy_everywhere">On every site</span>
+                    <span id="privacy-summary" class="value"></span>
+                </summary>
+                <div class="toggle-row">
+                    <div id="privacy-webrtc-title" class="label" data-i18n="popup_privacy_webrtc">Hide IP address from WebRTC</div>
+                    <label class="switch" for="privacy-webrtc">
+                        <input id="privacy-webrtc" type="checkbox" aria-labelledby="privacy-webrtc-title" />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div id="privacy-fingerprint-title" class="label" data-i18n="popup_privacy_fingerprint">Blur the fingerprint</div>
+                    <label class="switch" for="privacy-fingerprint">
+                        <input id="privacy-fingerprint" type="checkbox" aria-labelledby="privacy-fingerprint-title" />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div id="privacy-referer-title" class="label" data-i18n="popup_privacy_referer">No Referer to other sites</div>
+                    <label class="switch" for="privacy-referer">
+                        <input id="privacy-referer" type="checkbox" aria-labelledby="privacy-referer-title" />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+                <div class="hint privacy-hint" data-i18n="popup_privacy_hint">If calls or a captcha stop working on a site, turn protection off on it.</div>
+            </details>
+        </div>
         <div id="zapper-section" class="section">
             <div class="row">
                 <div id="zapper-title" class="label section-label">
