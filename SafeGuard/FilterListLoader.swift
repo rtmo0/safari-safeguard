@@ -279,7 +279,17 @@ class FilterListLoader {
     private static let ruAdListCountersURL = URL(string: "https://raw.githubusercontent.com/easylist/ruadlist/master/cntblock.txt")!
     private static let urlTrackingURL = URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/privacy-removeparam.txt")!
 
+    /// URLhaus as whole hosts: about 2,000 rules. The URL-by-URL list has over
+    /// 200,000 and overflows the content blockers (1.0.0 shipped it).
+    static let urlhausURL = URL(string: "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-agh-online.txt")!
+    /// Phishing hosts only (about 16,000). The page-by-page list turns into
+    /// several WebKit rules per line and overflows its blocker.
+    static let phishingURL = URL(string: "https://malware-filter.gitlab.io/malware-filter/phishing-filter-agh.txt")!
+
     private static let filterURLMigrations: [String: URL] = [
+        "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-ag-online.txt": urlhausURL,
+        "https://curbengh.github.io/phishing-filter/phishing-filter.txt": phishingURL,
+        "https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt": phishingURL,
         "https://filters.adtidy.org/extension/ublock/filters/17.txt": urlTrackingURL,
         "https://filters.adtidy.org/extension/ublock/filters/3.txt": URL(string: registryURL(3))!,
         "https://raw.githubusercontent.com/Stevoisiak/Stevos-AI-Blocklist/refs/heads/main/GenAI-Blocklist.txt": stevoAIBlocklistURL,
@@ -599,9 +609,9 @@ class FilterListLoader {
                 description: "Blocks ads, from the EasyList project."),
             FilterList(
                 id: UUID(), name: "Phishing URL Blocklist",
-                url: URL(string: "https://curbengh.github.io/phishing-filter/phishing-filter.txt")!,
+                url: Self.phishingURL,
                 category: FilterListCategory.security,
-                description: "Blocks phishing pages, using data from OpenPhish, IPThreat, and PhishTank."),
+                description: "Blocks phishing sites, using data from OpenPhish, IPThreat, and PhishTank."),
             FilterList(
                 id: UUID(), name: "uBlock filters – Annoyances",
                 url: URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/annoyances.min.txt")!,
@@ -704,9 +714,9 @@ class FilterListLoader {
                 description: "Blocks malware domains, malware redirects, unwanted-software nags, and some scams."),
             FilterList(
                 id: UUID(), name: "Malicious URL Blocklist",
-                url: URL(string: "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-ag-online.txt")!,
+                url: Self.urlhausURL,
                 category: FilterListCategory.security,
-                description: "Blocks links that spread malware, from abuse.ch URLhaus."),
+                description: "Blocks hosts that spread malware, from abuse.ch URLhaus."),
             FilterList(
                 id: UUID(), name: "NoCoin Filter List",
                 url: URL(string: "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/nocoin.txt")!,
