@@ -1,4 +1,4 @@
-//! C ABI for Swift (NimbCore). See include/wbe.h.
+//! C ABI for Swift (SafeGuardCore). See include/wbe.h.
 //! Every entry point catches panics and reports failure as NULL or false;
 //! the message is available from `wbe_last_error` on the calling thread.
 //! Engine handles are not thread-safe; plans support concurrent compilation.

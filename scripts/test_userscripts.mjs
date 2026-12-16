@@ -22,7 +22,7 @@ const { check } = suite;
 
 const injectorPath = process.argv[2] ?? path.join(resDir, "userscript-injector.js");
 const source = readFileSync(injectorPath, "utf8");
-const cacheRevision = (source.match(/NIMB_BUNDLED_USERSCRIPT_CACHE_REVISION = ['"]([^'"]+)/) || [])[1] || "";
+const cacheRevision = (source.match(/SAFEGUARD_BUNDLED_USERSCRIPT_CACHE_REVISION = ['"]([^'"]+)/) || [])[1] || "";
 
 const USER_SCRIPT_CONTENT = `
   GM_xmlhttpRequest({ url: 'https://api.test/data', method: 'GET', portName: 'streamport' });
@@ -74,15 +74,15 @@ const runInjector = async (opts = {}, setup = null) => {
     w0.length > 0 && xhrBridgeId === "" && portBridgeId === ""
       && contentSb.__sentMessages.filter((m) => m?.action === "getUserScripts").length === 1
       && !contentSb.__sentMessages.some((m) => m?.action === "getCachedDocumentStartUserScripts")
-      && [...contentSb.__sessionStorageWrites, ...contentSb.__localStorageWrites].every(([k]) => k === "__nimb_warm_start_v1"));
+      && [...contentSb.__sessionStorageWrites, ...contentSb.__localStorageWrites].every(([k]) => k === "__safeguard_warm_start_v1"));
 
   // XHR bridge spoofing checks on contentSb
   const gmXhrCount = () => sentMessages.filter((m) => m?.action === "gmXmlhttpRequest").length;
   const beforeSpoof = gmXhrCount();
   vm.runInContext(`
-    __fire({ type: 'nimb-gm-xhr-request', id: 's1', bridgeId: 'gmxhr-bad', url: 'https://evil.example/', method: 'GET' });
-    __fire({ type: 'nimb-gm-xhr-request', id: 's2', url: 'https://evil.example/', method: 'GET' });
-    __fire({ type: 'nimb-gm-xhr-request', id: 's3', scriptId: 'forged', connect: ['*'], bridgeId: ${JSON.stringify(xhrBridgeId)}, url: 'https://ok.example/', method: 'GET' });
+    __fire({ type: 'safeguard-gm-xhr-request', id: 's1', bridgeId: 'gmxhr-bad', url: 'https://evil.example/', method: 'GET' });
+    __fire({ type: 'safeguard-gm-xhr-request', id: 's2', url: 'https://evil.example/', method: 'GET' });
+    __fire({ type: 'safeguard-gm-xhr-request', id: 's3', scriptId: 'forged', connect: ['*'], bridgeId: ${JSON.stringify(xhrBridgeId)}, url: 'https://ok.example/', method: 'GET' });
   `, contentSb);
   await settle();
   check("XHR bridge rejects unknown, missing, and forged page requests", gmXhrCount() === beforeSpoof);
@@ -109,11 +109,11 @@ const runInjector = async (opts = {}, setup = null) => {
   await settle();
   vm.runInContext(`globalThis.__firePage = (data) => { for (const fn of __listeners) fn({ source: window, data }); };`, pageSb);
   vm.runInContext(`
-    __firePage({ type: 'nimb:gm-port-message', portName: 'streamport', message: 'SPOOFED' });
-    __firePage({ type: 'nimb:gm-port-message', portName: ${JSON.stringify(`${portBridgeId}::streamport`)}, message: 'REAL' });
+    __firePage({ type: 'safeguard:gm-port-message', portName: 'streamport', message: 'SPOOFED' });
+    __firePage({ type: 'safeguard:gm-port-message', portName: ${JSON.stringify(`${portBridgeId}::streamport`)}, message: 'REAL' });
   `, pageSb);
   check("page wrapper exposes plain port name, sends no public XHR, and ignores page stream messages",
-    !pagePosted.some((m) => m?.type === "nimb-gm-xhr-request")
+    !pagePosted.some((m) => m?.type === "safeguard-gm-xhr-request")
       && pageSb.__portName === "streamport" && (pageSb.__portMessages || []).length === 0);
 
   // Frame-token wrapper reuse
@@ -124,8 +124,8 @@ const runInjector = async (opts = {}, setup = null) => {
   }
   check("identical page scripts reuse executable source across distinct frame menu bridges",
     frameWrappers[0].textContent === frameWrappers[1].textContent
-      && frameWrappers[0].getAttribute("data-nimb-menu-bridge") === "first-frame"
-      && frameWrappers[1].getAttribute("data-nimb-menu-bridge") === "second-frame");
+      && frameWrappers[0].getAttribute("data-safeguard-menu-bridge") === "first-frame"
+      && frameWrappers[1].getAttribute("data-safeguard-menu-bridge") === "second-frame");
 
   // RYD prefetch
   const ryd = await runInjector({
@@ -168,7 +168,7 @@ const runInjector = async (opts = {}, setup = null) => {
   const iosWrapper = iosFresh.wrappers()[0] || "";
   check("cache-disabled native response runs, validates, and seeds quarantined warm-start cache",
     iosWrapper.length > 0 && !iosWrapper.includes("const xhrBridgeId =") && !iosWrapper.includes("const portBridgeId =")
-      && iosFresh.sb.__localStorageWrites.some(([k]) => k === "__nimb_warm_start_v1")
+      && iosFresh.sb.__localStorageWrites.some(([k]) => k === "__safeguard_warm_start_v1")
       && iosFresh.sb.__sentMessages.some((m) => m.action === "validateUserScriptExecutions"));
 
   const largeWarm = {
@@ -178,7 +178,7 @@ const runInjector = async (opts = {}, setup = null) => {
     matches: ["*://*.discord.com/*"], grant: ["GM_xmlhttpRequest", "unsafeWindow"],
   };
   const seeded = await runInjector({ href: "https://discord.com/app", userScripts: [largeWarm], documentStartCacheAllowed: false });
-  const seededCache = seeded.sb.__localValues.get("__nimb_warm_start_v1") || "";
+  const seededCache = seeded.sb.__localValues.get("__safeguard_warm_start_v1") || "";
   const seededPayload = seededCache ? JSON.parse(seededCache) : null;
   check("Vencord warm-start seeds bounded cache without storageSnapshot or bridge credentials",
     seededPayload?.scripts?.length === 1 && seededPayload.scripts[0].id === largeWarm.id
@@ -188,7 +188,7 @@ const runInjector = async (opts = {}, setup = null) => {
   const reload = await runInjector({ href: "https://discord.com/app", userScripts: [largeWarm], documentStartCacheAllowed: false, initialLocalValue: seededCache });
   check("unchanged warm-start cache is not rewritten on next load",
     reload.sb.__sentMessages.some((m) => m.action === "getUserScripts")
-      && reload.sb.__localStorageWrites.length === 0 && reload.sb.__localValues.get("__nimb_warm_start_v1") === seededCache);
+      && reload.sb.__localStorageWrites.length === 0 && reload.sb.__localValues.get("__safeguard_warm_start_v1") === seededCache);
 
   const warmVal = deferred();
   const warmReply = deferred();
@@ -201,7 +201,7 @@ const runInjector = async (opts = {}, setup = null) => {
   await settle(20);
   const warmW = warm.wrappers()[0] || "";
   vm.runInContext(warmW, warm.sb, { filename: "warm-page.js" });
-  vm.runInContext(`__fire({ type: 'nimb-gm-xhr-request', id: 'warm', bridgeId: '', url: 'https://queued.example/' });`, warm.sb);
+  vm.runInContext(`__fire({ type: 'safeguard-gm-xhr-request', id: 'warm', bridgeId: '', url: 'https://queued.example/' });`, warm.sb);
   await settle();
   const queuedBlocked = !warm.sb.__sentMessages.some((m) => m.action === "gmXmlhttpRequest");
   warmReply.resolve({ userScripts: [largeWarm], documentStartCacheAllowed: false });
@@ -226,7 +226,7 @@ const runInjector = async (opts = {}, setup = null) => {
     nativeHandler: (m) => (m.action === "getUserScripts" ? tampReply.promise : { ok: true }),
   });
   const tampTok = ((tamp.wrappers()[0] || "").match(/const xhrBridgeId = '([^']*)';/) || [])[1] || "";
-  vm.runInContext(`__fire({ type: 'nimb-gm-xhr-request', id: 'tamp', bridgeId: ${JSON.stringify(tampTok)}, url: 'https://tampered.example/' });`, tamp.sb);
+  vm.runInContext(`__fire({ type: 'safeguard-gm-xhr-request', id: 'tamp', bridgeId: ${JSON.stringify(tampTok)}, url: 'https://tampered.example/' });`, tamp.sb);
   tampReply.resolve({ userScripts: [largeWarm], documentStartCacheAllowed: false });
   await settle(20);
   check("tampered warm-start descriptor never receives XHR authority",
@@ -259,7 +259,7 @@ const runInjector = async (opts = {}, setup = null) => {
   // Local script warm-start + lease renewal
   const localScript = { ...fakeScript, id: "local-gtm-dummy", name: "GTM Dummy", content: "window.__localWarmExecuted = true;", sourceURL: "", isLocal: true, grant: [] };
   const localSeed = await runInjector({ userScripts: [localScript] });
-  const localCache = localSeed.sb.__localValues.get("__nimb_warm_start_v1") || "";
+  const localCache = localSeed.sb.__localValues.get("__safeguard_warm_start_v1") || "";
   const localWarm = await runInjector({
     initialSessionValue: localCache, userScripts: [localScript],
     nativeHandler: (m) => (m.action === "getUserScripts" ? new Promise(() => {}) : { ok: true }),
@@ -278,8 +278,8 @@ const runInjector = async (opts = {}, setup = null) => {
   check("warm-start lease skips <1m rewrite, renews after 1m, rewrites on change, and clears on empty",
     repeat.sb.__localStorageWrites.length === 0
       && staleLease.sb.__localStorageWrites.length === 1
-      && changedLease.sb.__localValues.get("__nimb_warm_start_v1").includes("void 0;")
-      && !emptyLease.sb.__localValues.has("__nimb_warm_start_v1") && emptyLease.sb.__localStorageWrites.length === 0);
+      && changedLease.sb.__localValues.get("__safeguard_warm_start_v1").includes("void 0;")
+      && !emptyLease.sb.__localValues.has("__safeguard_warm_start_v1") && emptyLease.sb.__localStorageWrites.length === 0);
 }
 
 // 3. Dark Reader content-world warm path & cached userstyles digest validation
@@ -308,7 +308,7 @@ const runInjector = async (opts = {}, setup = null) => {
     ...drScript, grant: [...drScript.grant, "GM_getValue", "GM_registerMenuCommand"],
     storageSnapshot: {"force:private.test": "true"},
   }]});
-  const hint = stored.sb.__localValues.get("__nimb_warm_start_v1") || "";
+  const hint = stored.sb.__localValues.get("__safeguard_warm_start_v1") || "";
   const guarded = await runInjector({
     initialLocalValue: hint, userScripts: [],
     nativeHandler: m => m.action === "getUserScripts" ? new Promise(() => {}) : {ok: true},
@@ -351,7 +351,7 @@ const runInjector = async (opts = {}, setup = null) => {
     userScripts: [], documentStartCacheAllowed: false,
     nativeHandler: (m) => (m.action === "validateUserScriptExecutions" ? invVal.promise : new Promise(() => {})),
   });
-  await inv.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" });
+  await inv.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" });
   invVal.resolve({ ok: true });
   await settle(20);
   check("invalidation blocks older successful Dark Reader validation", inv.sb.__darkReaderContentExecuted !== true);
@@ -393,7 +393,7 @@ const runInjector = async (opts = {}, setup = null) => {
 {
   const auth = await runInjector();
   const countBefore = auth.wrappers().length;
-  await auth.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" });
+  await auth.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" });
   await settle(20);
   check("authoritative descriptor injects once and invalidation does not hot-run duplicate",
     auth.wrappers().length === 1 && auth.wrappers().length === countBefore);
@@ -450,7 +450,7 @@ const runInjector = async (opts = {}, setup = null) => {
     nativeHandler: (m) => (m.action === "getUserScripts" ? (++freshCount === 1 ? oldReply.promise : newReply.promise) : { ok: true }),
   });
   const count1 = freshCount;
-  await race.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" });
+  await race.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" });
   const count2 = freshCount;
   oldReply.resolve({ userScripts: [{ ...fakeScript, content: "window.__staleAfterClear = true;" }] });
   await settle();
@@ -490,15 +490,15 @@ const runInjector = async (opts = {}, setup = null) => {
   const pRun = await runInjector({ userScripts: [priv] });
   const pXhr = pRun.sb.__sentMessages.find((m) => m.action === "gmXmlhttpRequest");
   const beforeReplay = pRun.sb.__sentMessages.length;
-  pRun.sb.__replay = { type: "nimb-gm-xhr-request", bridgeId: pXhr?.portName?.split("::")[0], scriptId: priv.id, url: "https://replay.example/", id: "replayed" };
+  pRun.sb.__replay = { type: "safeguard-gm-xhr-request", bridgeId: pXhr?.portName?.split("::")[0], scriptId: priv.id, url: "https://replay.example/", id: "replayed" };
   vm.runInContext(`
     __fire(__replay);
-    __fire({ type: 'nimb-gm-storage-set', bridgeId: 'obs', scriptId: 'private-gm', key: 'private-key', rawValue: 'false', requestId: 'f' });
-    __fire({ type: 'nimb:gm-port-message', portName: ${JSON.stringify(pXhr?.portName)}, message: 'FORGED' });
+    __fire({ type: 'safeguard-gm-storage-set', bridgeId: 'obs', scriptId: 'private-gm', key: 'private-key', rawValue: 'false', requestId: 'f' });
+    __fire({ type: 'safeguard:gm-port-message', portName: ${JSON.stringify(pXhr?.portName)}, message: 'FORGED' });
   `, pRun.sb);
   await settle();
   const replayBlocked = pRun.sb.__sentMessages.length === beforeReplay && !pRun.sb.__portMessages?.includes("FORGED");
-  await pRun.sb.__onMessage({ type: "nimb:gm-port-message", portName: pXhr?.portName, message: "NATIVE" });
+  await pRun.sb.__onMessage({ type: "safeguard:gm-port-message", portName: pXhr?.portName, message: "NATIVE" });
   check("privileged scripts stay isolated, ignore forged page events, and receive native streams",
     pRun.wrappers().length === 0 && pXhr?.scriptId === priv.id
       && pRun.sb.__sentMessages.some((m) => m.action === "setUserScriptStorageValue" && m.key === "private-key")
@@ -511,7 +511,7 @@ const runInjector = async (opts = {}, setup = null) => {
     ...fakeScript, id: "official-tube",
     sourceURL: "https://raw.githubusercontent.com/0xCUB3/wBlock-userscripts/main/packages/tube-cleaner/dist/tube-cleaner.user.js",
     matches: ["https://*.youtube.com/*"], grant: ["GM_getValue", "GM_setValue"],
-    storageSnapshot: { "nimb.tubeCleaner.sponsorBlock": JSON.stringify(prefs), "nimb.tubeCleaner.quality": JSON.stringify("hd1080"), secret: "must-not-reach-page" },
+    storageSnapshot: { "safeguard.tubeCleaner.sponsorBlock": JSON.stringify(prefs), "safeguard.tubeCleaner.quality": JSON.stringify("hd1080"), secret: "must-not-reach-page" },
     content: "window.__tubeHooks = true;",
   };
   for (const grants of [["GM.getValue", "GM.setValue", "GM.info", "unsafeWindow"], ["GM_getValue", "GM_setValue", "GM_info", "none"]]) {
@@ -525,24 +525,24 @@ const runInjector = async (opts = {}, setup = null) => {
   const tubeW = tubeRun.wrappers()[0] || "";
   tubeRun.sb.__prefs = prefs;
   vm.runInContext(`
-    __fire({ type: 'nimb:tube-preferences', settings: __prefs, scriptId: 'victim', key: 'arbitrary' });
-    __fire({ type: 'nimb:tube-preferences', settings: { ...__prefs, userID: 'private' } });
-    __fire({ type: 'nimb:tube-preferences', settings: { ...__prefs, minimumDuration: Infinity } });
+    __fire({ type: 'safeguard:tube-preferences', settings: __prefs, scriptId: 'victim', key: 'arbitrary' });
+    __fire({ type: 'safeguard:tube-preferences', settings: { ...__prefs, userID: 'private' } });
+    __fire({ type: 'safeguard:tube-preferences', settings: { ...__prefs, minimumDuration: Infinity } });
   `, tubeRun.sb);
   await settle();
-  vm.runInContext(`__fire({ type: 'nimb:tube-preferences', quality: 'hd720', scriptId: 'victim', key: 'arbitrary' });`, tubeRun.sb);
+  vm.runInContext(`__fire({ type: 'safeguard:tube-preferences', quality: 'hd720', scriptId: 'victim', key: 'arbitrary' });`, tubeRun.sb);
   await tubeRun.sb.__timers.advance(350);
-  vm.runInContext(`__fire({ type: 'nimb:tube-preferences', quality: 'arbitrary-value' }); __fire({ type: 'nimb:tube-preferences', quality: 123 });`, tubeRun.sb);
+  vm.runInContext(`__fire({ type: 'safeguard:tube-preferences', quality: 'arbitrary-value' }); __fire({ type: 'safeguard:tube-preferences', quality: 123 });`, tubeRun.sb);
   await tubeRun.sb.__timers.advance(350);
-  await tubeRun.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" });
-  vm.runInContext(`__fire({ type: 'nimb-gm-storage-delete', key: 'nimb.tubeCleaner.sponsorBlock', requestId: 'del', bridgeId: 'known' });`, tubeRun.sb);
+  await tubeRun.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" });
+  vm.runInContext(`__fire({ type: 'safeguard-gm-storage-delete', key: 'safeguard.tubeCleaner.sponsorBlock', requestId: 'del', bridgeId: 'known' });`, tubeRun.sb);
   await settle();
   const tWrites = tubeRun.sb.__sentMessages.filter((m) => m.action === "setUserScriptStorageValue");
   check("Tube Cleaner keeps bounded preference snapshot, fixed keys, and rejects invalid/delete writes",
     tubeW.includes("__tubeHooks") && tubeW.includes("hd1080") && !tubeW.includes("must-not-reach-page")
       && tWrites.length === 2
-      && tWrites[0].scriptId === tube.id && tWrites[0].key === "nimb.tubeCleaner.sponsorBlock"
-      && tWrites[1].scriptId === tube.id && tWrites[1].key === "nimb.tubeCleaner.quality" && JSON.parse(tWrites[1].rawValue) === "hd720"
+      && tWrites[0].scriptId === tube.id && tWrites[0].key === "safeguard.tubeCleaner.sponsorBlock"
+      && tWrites[1].scriptId === tube.id && tWrites[1].key === "safeguard.tubeCleaner.quality" && JSON.parse(tWrites[1].rawValue) === "hd720"
       && !tubeRun.sb.__sentMessages.some((m) => m.action === "deleteUserScriptStorageValue"));
 
   // Live feature updates reach already-injected page scripts without re-injecting.
@@ -556,9 +556,9 @@ const runInjector = async (opts = {}, setup = null) => {
   });
   const liveEl = liveTube.sb.document.head.children.find((el) => el.getAttribute("data-userscript") === tube.name);
   const receivedFeatures = [];
-  liveEl?.addEventListener("nimb-features-update", (ev) => receivedFeatures.push(JSON.parse(ev.detail)));
+  liveEl?.addEventListener("safeguard-features-update", (ev) => receivedFeatures.push(JSON.parse(ev.detail)));
   liveFeatures = { pictureInPicture: false };
-  await liveTube.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" });
+  await liveTube.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" });
   await settle(20);
   check("live runtimeFeatures update dispatches to already-injected script without double injection",
     liveTube.wrappers().length === 1 && receivedFeatures.length === 1 && receivedFeatures[0].pictureInPicture === false);
@@ -574,16 +574,16 @@ const runInjector = async (opts = {}, setup = null) => {
   const pbPage = await runInjector({ href: "https://ads.test/page", userScripts: [popupBlocker], fakeTimers: true });
   const pbBeta = await runInjector({ href: "https://ads.test/page", userScripts: [{ ...popupBlocker, id: "official-pb-beta", sourceURL: "https://userscripts.adtidy.org/beta/popup-blocker/2.5/popupblocker.user.js" }] });
   const pbFake = await runInjector({ href: "https://ads.test/page", userScripts: [{ ...popupBlocker, sourceURL: "https://evil.test/popupblocker.user.js", name: "AdGuard Popup Blocker" }] });
-  vm.runInContext(`__fire({ type: 'nimb:popup-blocker-storage', key: 'allowed', rawValue: JSON.stringify('evil-ads.test,ads.test') });`, pbPage.sb);
+  vm.runInContext(`__fire({ type: 'safeguard:popup-blocker-storage', key: 'allowed', rawValue: JSON.stringify('evil-ads.test,ads.test') });`, pbPage.sb);
   await settle();
   vm.runInContext(`
-    __fire({ type: 'nimb:popup-blocker-storage', key: 'secret', rawValue: '"x"' });
-    __fire({ type: 'nimb:popup-blocker-storage', key: '#id', rawValue: '"replaced"' });
-    __fire({ type: 'nimb:popup-blocker-storage', key: 'ver', rawValue: '"1"' });
+    __fire({ type: 'safeguard:popup-blocker-storage', key: 'secret', rawValue: '"x"' });
+    __fire({ type: 'safeguard:popup-blocker-storage', key: '#id', rawValue: '"replaced"' });
+    __fire({ type: 'safeguard:popup-blocker-storage', key: 'ver', rawValue: '"1"' });
   `, pbPage.sb);
   await pbPage.sb.__timers.advance(350);
   const pbOpts = await runInjector({ href: "https://popupblocker.adguard.com/options.html", userScripts: [popupBlocker] });
-  vm.runInContext(`__fire({ type: 'nimb:popup-blocker-storage', key: 'silenced', rawValue: JSON.stringify('a.test,B.test') });`, pbOpts.sb);
+  vm.runInContext(`__fire({ type: 'safeguard:popup-blocker-storage', key: 'silenced', rawValue: JSON.stringify('a.test,B.test') });`, pbOpts.sb);
   await settle();
   const pbPageWrites = pbPage.sb.__sentMessages.filter((m) => m.action === "setUserScriptStorageValue");
   const pbOptsWrites = pbOpts.sb.__sentMessages.filter((m) => m.action === "setUserScriptStorageValue");
@@ -624,16 +624,16 @@ const runInjector = async (opts = {}, setup = null) => {
   nativeRet = null;
   openEnv.__openOptions();
   vm.runInContext(`
-    __fire({ type: 'nimb:popup-blocker-open-options', url: 'https://evil.test/options.html' });
-    __fire({ type: 'nimb:popup-blocker-open-options', url: 'https://popupblocker.adguard.com/release/v1/options.html' });
+    __fire({ type: 'safeguard:popup-blocker-open-options', url: 'https://evil.test/options.html' });
+    __fire({ type: 'safeguard:popup-blocker-open-options', url: 'https://popupblocker.adguard.com/release/v1/options.html' });
   `, pbOpen.sb);
   await settle();
   check("Popup Blocker bypasses own window.open trap and forwards only official options URL fallback",
     pageBlocked?.mocked === true && openEnv.__blocked === 1
       && optRes?.opened === true && showRes?.opened === true && nativeCalls.length === 3
-      && posted.length === 1 && posted[0].type === "nimb:popup-blocker-open-options"
-      && pbOpen.sb.__sentMessages.filter((m) => m.action === "nimb:popupBlocker:openOptions").length === 1
-      && pbOpen.sb.__sentMessages.find((m) => m.action === "nimb:popupBlocker:openOptions")?.url === "https://popupblocker.adguard.com/release/v1/options.html");
+      && posted.length === 1 && posted[0].type === "safeguard:popup-blocker-open-options"
+      && pbOpen.sb.__sentMessages.filter((m) => m.action === "safeguard:popupBlocker:openOptions").length === 1
+      && pbOpen.sb.__sentMessages.find((m) => m.action === "safeguard:popupBlocker:openOptions")?.url === "https://popupblocker.adguard.com/release/v1/options.html");
 
   // unsafeWindow grant feature-detection
   for (const [grants, expected] of [[["GM.setValue", "GM_getValue"], "undefined"], [["GM.setValue", "unsafeWindow"], "object"]]) {
@@ -652,14 +652,14 @@ const runInjector = async (opts = {}, setup = null) => {
     href: "https://example.com/empty", readyState: "loading",
     nativeHandler: async (m) => (m.action === "getUserScripts" ? { userScripts: dynScripts } : { ok: true }),
   }, (sb) => { sb.MutationObserver = class { observe() { obsCount += 1; } disconnect() {} }; });
-  const lazyOk = obsCount === 0 && !empty.sb.__nimbMenuCommandBridge && windowMessageListeners.length === listeners0;
-  await empty.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" }); await settle();
+  const lazyOk = obsCount === 0 && !empty.sb.__safeguardMenuCommandBridge && windowMessageListeners.length === listeners0;
+  await empty.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" }); await settle();
   const invEmptyOk = empty.sb.__sentMessages.filter((m) => m.action === "getUserScripts").length === 2;
   empty.sb.document.readyState = "complete"; empty.sb.document.body = makeFakeElement("body");
   dynScripts = [{ ...fakeScript, id: "later-script", content: "window.__laterScript = true;" }];
-  await empty.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" }); await settle();
-  const installedOnce = !!empty.sb.__nimbMenuCommandBridge && windowMessageListeners.length === listeners0 + 1;
-  await empty.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" }); await settle();
+  await empty.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" }); await settle();
+  const installedOnce = !!empty.sb.__safeguardMenuCommandBridge && windowMessageListeners.length === listeners0 + 1;
+  await empty.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" }); await settle();
   check("empty frames defer bridges, allow invalidation, and install bridges once when enabled",
     lazyOk && invEmptyOk && installedOnce && windowMessageListeners.length === listeners0 + 1);
 
@@ -693,7 +693,7 @@ const runInjector = async (opts = {}, setup = null) => {
       readyState: "loading",
       userScripts: [{ ...fakeScript, kind, runAt: kind === "script" ? "document-end" : "document-start", content: kind === "style" ? ".ad{display:none}" : "window.__end=1;" }],
     });
-    check(`${kind} avoids GM bridges before executable code runs`, !sb.__nimbMenuCommandBridge);
+    check(`${kind} avoids GM bridges before executable code runs`, !sb.__safeguardMenuCommandBridge);
   }
 
   const idleQueue = [];
@@ -705,11 +705,11 @@ const runInjector = async (opts = {}, setup = null) => {
   check("document-idle yields to requestIdleCallback with 1000ms timeout and runs once", queuedRic && idleRic.sb.__idleRuns === 1);
 
   // Combined startup handoff
-  const comb = await runInjector({ userScripts: [] }, (s) => { s.__nimbFrameInitialization = Promise.resolve({ userScripts: [fakeScript] }); });
+  const comb = await runInjector({ userScripts: [] }, (s) => { s.__safeguardFrameInitialization = Promise.resolve({ userScripts: [fakeScript] }); });
   const combOk = !comb.sb.__sentMessages.some((m) => m.action === "getUserScripts")
     && comb.sb.__sentMessages.some((m) => m.action === "validateUserScriptExecutions")
-    && !comb.sb.__nimbFrameInitialization;
-  await comb.sb.__onMessage({ type: "nimb:clearDocumentStartSessionCache" }); await settle();
+    && !comb.sb.__safeguardFrameInitialization;
+  await comb.sb.__onMessage({ type: "safeguard:clearDocumentStartSessionCache" }); await settle();
   check("combined startup avoids separate lookup, retains validation, and invalidates cleanly",
     combOk && comb.sb.__sentMessages.some((m) => m.action === "getUserScripts"));
 }
@@ -751,7 +751,7 @@ const runInjector = async (opts = {}, setup = null) => {
     sb.document.head.appendChild = trackAppend;
     vm.createContext(sb);
     vm.runInContext(source, sb, { filename: "userscript-injector.js" });
-    const cachedRevs = () => JSON.parse(sb.localStorage.getItem("__nimb_warm_start_v1") || '{"scripts":[]}').scripts.map((s) => s.payloadRevision);
+    const cachedRevs = () => JSON.parse(sb.localStorage.getItem("__safeguard_warm_start_v1") || '{"scripts":[]}').scripts.map((s) => s.payloadRevision);
     const finish = async (advanceMs = 0) => {
       await settle(15);
       if (advanceMs) await sb.__timers.advance(advanceMs);

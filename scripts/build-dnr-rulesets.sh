@@ -1,20 +1,20 @@
 #!/bin/bash
 # Compiles every catalog list to a declarativeNetRequest ruleset bundled with
-# the Nimb extension, for lists that do not fit the one content blocker.
+# the SafeGuard extension, for lists that do not fit the one content blocker.
 #
 # Usage: scripts/build-dnr-rulesets.sh PRODUCTS_DIR
-#   PRODUCTS_DIR holds a built NimbCore.framework (and its include/).
+#   PRODUCTS_DIR holds a built SafeGuardCore.framework (and its include/).
 #
-# Writes Nimb Extension/Resources/rulesets/*.json, lists them in the
-# extension manifest, and writes NimbCore/Resources/dnr-rulesets.json.
+# Writes SafeGuard Extension/Resources/rulesets/*.json, lists them in the
+# extension manifest, and writes SafeGuardCore/Resources/dnr-rulesets.json.
 # The release script restores the committed manifest and index afterwards.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PRODUCTS="$1"
-RESOURCES="$ROOT/Nimb Extension/Resources"
+RESOURCES="$ROOT/SafeGuard Extension/Resources"
 OUT="$RESOURCES/rulesets"
-INDEX="$ROOT/NimbCore/Resources/dnr-rulesets.json"
+INDEX="$ROOT/SafeGuardCore/Resources/dnr-rulesets.json"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -26,29 +26,29 @@ echo "==> Building the catalog fetcher"
 cd "$ROOT"
 swiftc -parse-as-library -O \
   -F "$PRODUCTS" -I "$PRODUCTS" -I "$PRODUCTS/include" -L "$PRODUCTS" \
-  -framework NimbCore -Xlinker -rpath -Xlinker "$PRODUCTS" \
+  -framework SafeGuardCore -Xlinker -rpath -Xlinker "$PRODUCTS" \
   scripts/fetch_catalog_lists.swift \
-  Nimb/FilterListSetup.swift \
-  Nimb/AnnoyanceTopic.swift \
-  Nimb/FilterListLoader.swift \
-  Nimb/LocalizationHelpers.swift \
-  Nimb/ConcurrentLogManager.swift \
-  Nimb/LogTimeZone.swift \
-  Nimb/FilterListPresentation.swift \
-  Nimb/ListDisplayOrder.swift \
-  Nimb/ContentRowMetadata.swift \
-  Nimb/LiquidGlassDesignSystem.swift \
-  Nimb/Haptics.swift \
-  Nimb/SwiftUICompatibility.swift \
-  Nimb/FilterListDuplicates.swift \
-  Nimb/ApplyFilterConfiguration.swift \
-  Nimb/ApplyChangesViewModel.swift \
-  Nimb/SafariExtensionSetupSupport.swift \
-  Nimb/AppMode.swift \
-  Nimb/BasicBundle.swift \
-  Nimb/FilterCategorySupport.swift \
-  Nimb/SafariHealth.swift \
-  Nimb/AdGuardSyntaxHighlighter.swift \
+  SafeGuard/FilterListSetup.swift \
+  SafeGuard/AnnoyanceTopic.swift \
+  SafeGuard/FilterListLoader.swift \
+  SafeGuard/LocalizationHelpers.swift \
+  SafeGuard/ConcurrentLogManager.swift \
+  SafeGuard/LogTimeZone.swift \
+  SafeGuard/FilterListPresentation.swift \
+  SafeGuard/ListDisplayOrder.swift \
+  SafeGuard/ContentRowMetadata.swift \
+  SafeGuard/LiquidGlassDesignSystem.swift \
+  SafeGuard/Haptics.swift \
+  SafeGuard/SwiftUICompatibility.swift \
+  SafeGuard/FilterListDuplicates.swift \
+  SafeGuard/ApplyFilterConfiguration.swift \
+  SafeGuard/ApplyChangesViewModel.swift \
+  SafeGuard/SafariExtensionSetupSupport.swift \
+  SafeGuard/AppMode.swift \
+  SafeGuard/BasicBundle.swift \
+  SafeGuard/FilterCategorySupport.swift \
+  SafeGuard/SafariHealth.swift \
+  SafeGuard/AdGuardSyntaxHighlighter.swift \
   -o "$WORK/fetch"
 
 echo "==> Downloading catalog lists"

@@ -8,6 +8,6 @@
 		<string>Application</string>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Nimb adds downloaded audio to your Music library and playlist.</string>
+	<string>Safe Guard adds downloaded audio to your Music library and playlist.</string>
 </dict>
 </plist>

@@ -12,7 +12,7 @@ execFileSync(process.execPath, [new URL('../build-scriptlets.mjs', import.meta.u
 const shipped = readFileSync(join(dir, 'trusted-spotify-ad-media.js'), 'utf8');
 rmSync(dir, { recursive: true, force: true });
 
-const redirects = new URL('../../../../Nimb Extension/Resources/redirects/', import.meta.url);
+const redirects = new URL('../../../../SafeGuard Extension/Resources/redirects/', import.meta.url);
 const mp4 = readFileSync(new URL('noopmp4.mp4', redirects));
 const mp3 = readFileSync(new URL('noopmp3.mp3', redirects));
 const dataURI = (type, bytes) => `data:${type};base64,${bytes.toString('base64')}`;

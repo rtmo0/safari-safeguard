@@ -1,9 +1,9 @@
 {
-  "name": "nimb-codemirror",
+  "name": "safeguard-codemirror",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild editor.js --bundle --minify --format=iife --outfile=../../Nimb/Resources/CodeMirror/codemirror.bundle.js"
+    "build": "esbuild editor.js --bundle --minify --format=iife --outfile=../../SafeGuard/Resources/CodeMirror/codemirror.bundle.js"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.18.0",

@@ -1,0 +1,280 @@
+syntax = "proto3";
+
+package safeguard.data;
+
+// Main data container for all app data
+message AppData {
+  AppSettings settings = 1;
+  repeated FilterListData filter_lists = 2;
+  repeated UserScriptData user_scripts = 3;
+  WhitelistData whitelist = 4;
+  RuleCountData rule_counts = 5;
+  PerformanceData performance = 6;
+  AutoUpdateMetadata auto_update = 7;
+  ExtensionData extension_data = 8;
+  // Per-site userscript exceptions: script UUID -> hosts where it is disabled
+  map<string, HostList> user_script_disabled_hosts = 9;
+  // Presence enables selected-sites mode. An empty HostList permits no sites.
+  map<string, HostList> user_script_allowed_hosts = 10;
+}
+
+// Reusable wrapper for a list of hostnames (proto3 maps cannot hold repeated values)
+message HostList {
+  repeated string hosts = 1;
+}
+
+// App-wide settings
+message AppSettings {
+  bool has_completed_onboarding = 1;
+  string selected_blocking_level = 2;
+  int64 last_update_check = 3;
+  bool show_advanced_features = 4;
+  string app_version = 5;
+  int32 last_terminology_sanitization_version = 6;
+
+  // Critical setup checklist state
+  bool has_enabled_content_blockers = 7;
+  bool has_enabled_platform_extension = 8;
+  bool has_set_all_websites_permission = 9;
+
+  // UserScript UI state
+  bool userscript_show_enabled_only = 10;
+
+  // Track user-deleted default userscripts to prevent re-adding
+  repeated string excluded_default_userscript_urls = 11;
+
+  // UI state for filter page
+  bool is_foreign_filters_expanded = 12;
+
+  // Badge counter setting from the retired Safari App Extension. Unused.
+  bool is_badge_counter_enabled = 13;
+
+  // Toolbar badge showing requests blocked on the current page.
+  bool blocked_request_count_enabled = 14;
+}
+
+// Filter list data structure
+message FilterListData {
+  string id = 1;
+  string name = 2;
+  string url = 3;
+  FilterListCategory category = 4;
+  bool is_selected = 5;
+  string description = 6;
+  string version = 7;
+  optional int32 source_rule_count = 8;
+  int64 last_updated = 9;
+  bool is_custom = 10;
+  string local_file_path = 11;
+  repeated string excluded_sites = 12;
+  // Field 13 held legacy pre-provenance unique-count estimates. It is no
+  // longer read as admitted provenance so old saves do not become mislabeled
+  // as submitted/admitted counts after upgrade.
+  optional int32 unique_rule_count = 13;
+  // Whether custom URL import metadata was supplied by the user and should
+  // survive future remote header refreshes.
+  optional bool user_provided_name = 14;
+  optional bool user_provided_description = 15;
+  // Source rule lines admitted for this list by the last confirmed apply.
+  // Converter output is still only known exactly per target.
+  optional int32 admitted_source_rule_count = 16;
+  // Kept while the list applies on all sites, so switching back restores it.
+  HostList selected_sites = 17;
+  // Absent keeps automatic updates enabled, like UserScriptData.
+  optional bool updates_automatically = 18;
+  // ISO 639 codes a custom regional list covers. Built-ins take theirs from
+  // the catalog.
+  repeated string languages = 19;
+  // Applies only on selected_sites, ignoring excluded_sites. Absent in older
+  // saves, where a present selected_sites turned the mode on.
+  optional bool only_selected_sites = 20;
+  // Subcategory a custom Annoyances list sits under (general, cookies, popups,
+  // social). Absent means Other.
+  optional string annoyance_topic = 21;
+  // Explicit per-list opt-in to update automatically even when filter list
+  // automatic updates are disabled globally (#1212).
+  bool auto_update_opt_in = 22;
+}
+
+// Filter list categories
+enum FilterListCategory {
+  FILTER_LIST_CATEGORY_UNSPECIFIED = 0;
+  FILTER_LIST_CATEGORY_ALL = 1;
+  FILTER_LIST_CATEGORY_ADS = 2;
+  FILTER_LIST_CATEGORY_PRIVACY = 3;
+  FILTER_LIST_CATEGORY_SECURITY = 4;
+  FILTER_LIST_CATEGORY_MULTIPURPOSE = 5;
+  FILTER_LIST_CATEGORY_ANNOYANCES = 6;
+  FILTER_LIST_CATEGORY_EXPERIMENTAL = 7;
+  FILTER_LIST_CATEGORY_CUSTOM = 8;
+  FILTER_LIST_CATEGORY_FOREIGN = 9;
+  FILTER_LIST_CATEGORY_SCRIPTS = 10;
+  FILTER_LIST_CATEGORY_ALLOWLISTS = 11;
+  FILTER_LIST_CATEGORY_SCRIPT_BLOCKING = 12;
+  FILTER_LIST_CATEGORY_SCRIPT_FUNCTIONALITY = 13;
+  FILTER_LIST_CATEGORY_SCRIPT_APPEARANCE = 14;
+  FILTER_LIST_CATEGORY_SCRIPT_OTHER = 15;
+  FILTER_LIST_CATEGORY_SCRIPT_EXPERIMENTAL = 16;
+  FILTER_LIST_CATEGORY_SCRIPT_PROTECTION = 17;
+  FILTER_LIST_CATEGORY_SCRIPT_VIDEO = 18;
+  FILTER_LIST_CATEGORY_SCRIPT_READING = 19;
+}
+
+// Userscript data structure
+message UserScriptData {
+  string id = 1;
+  string name = 2;
+  optional string url = 3;
+  bool is_enabled = 4;
+  string description = 5;
+  string version = 6;
+  repeated string matches = 7;
+  repeated string exclude_matches = 8;
+  repeated string includes = 9;
+  repeated string excludes = 10;
+  string run_at = 11;
+  string inject_into = 12;
+  repeated string grant = 13;
+  bool is_local = 14;
+  optional string update_url = 15;
+  optional string download_url = 16;
+  string content = 17;
+  int64 last_updated = 18;
+  optional bool updates_automatically = 19;
+  bool is_user_style = 20;
+  FilterListCategory category = 21;
+  optional string local_import_identity = 22;
+  optional string metadata_author_override = 23;
+  optional string metadata_homepage_override = 24;
+  // Explicit per-script opt-in to update automatically even when userscript
+  // automatic updates are disabled globally (#1212).
+  bool auto_update_opt_in = 25;
+}
+
+// Whitelist/disabled sites data
+message WhitelistData {
+  repeated string disabled_sites = 1;
+  int64 last_updated = 2;
+  repeated string filter_disabled_sites = 3;
+  bool no_autoplay_enabled = 4;
+  repeated string no_autoplay_allowed_sites = 5;
+  // Sites where every userscript is off; per-script hosts still apply elsewhere.
+  repeated string user_scripts_disabled_sites = 6;
+  // Sites where autoplay is blocked even though it is allowed globally.
+  repeated string no_autoplay_blocked_sites = 7;
+  // Sends Global Privacy Control (Sec-GPC header and navigator property).
+  bool global_privacy_control_enabled = 8;
+}
+
+// Rule count tracking data
+message RuleCountData {
+  int32 last_rule_count = 1;
+  map<string, int32> rule_counts_by_category = 2;
+  repeated string categories_approaching_limit = 3;
+  int64 last_updated = 4;
+  // Incremented by every committed count write, even when the totals are unchanged.
+  // Whole-second last_updated can repeat across two rebuilds, so readers compare this.
+  int64 revision = 5;
+}
+
+// Performance and timing data
+message PerformanceData {
+  string last_conversion_time = 1;
+  string last_reload_time = 2;
+  string last_fast_update_time = 3;
+  int32 fast_update_count = 4;
+  int32 source_rules_count = 5;
+  string conversion_stage_description = 6;
+  string current_filter_name = 7;
+  int32 processed_filters_count = 8;
+  int32 total_filters_count = 9;
+  Platform current_platform = 10;
+}
+
+// Platform enumeration
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_MACOS = 1;
+  PLATFORM_IOS = 2;
+}
+
+// Per-host element zapper rule list
+message ZapperRuleList {
+  repeated string selectors = 1;
+  repeated string pending_deletions = 2;
+  bool disabled = 3;  // per-host kill switch; rules are kept but not applied
+}
+
+// Extension-specific data for Safari extensions
+message ExtensionData {
+  map<string, TabData> tab_blocked_requests = 1;
+  repeated string zapper_rules = 2;  // deprecated, kept for wire compat
+  int64 last_updated = 3;
+  map<string, ZapperRuleList> zapper_rules_by_host = 4;
+}
+
+// Tab-specific blocking data
+message TabData {
+  int32 blocked_count = 1;
+  bool is_disabled = 2;
+  string host = 3;
+  int64 last_updated = 4;
+}
+
+// Auto-update metadata and scheduling
+message BackgroundTaskDiagnostics {
+  int64 last_registration_time = 1;
+  string last_registration_result = 2;
+  string last_registration_error = 3;
+  int64 last_schedule_attempt_time = 4;
+  string last_schedule_result = 5;
+  string last_schedule_error = 6;
+  int64 last_start_time = 7;
+  int64 last_completion_time = 8;
+  string last_completion_result = 9;
+  int64 last_expiration_time = 10;
+}
+
+message SilentPushDiagnostics {
+  int64 last_received_time = 1;
+  int64 last_completion_time = 2;
+  string last_result = 3;
+}
+
+message AutoUpdateMetadata {
+  bool enabled = 1;
+  double interval_hours = 2;
+  int64 last_check_time = 3;
+  int64 last_successful_time = 4;
+  int64 next_eligible_time = 5;
+  bool force_next = 6;
+  bool is_running = 7;
+  int64 running_since_timestamp = 8;
+  map<string, string> filter_etags = 9;  // UUID -> ETag header value
+  map<string, string> filter_last_modified = 10;  // UUID -> Last-Modified header value
+  // Field 11 (userscripts_initial_setup_completed) was removed: it was write-only
+  // dead state that nothing ever read. Reserved to prevent reuse.
+  reserved 11;
+  BackgroundTaskDiagnostics bg_app_refresh = 12;
+  BackgroundTaskDiagnostics bg_processing = 13;
+  SilentPushDiagnostics silent_push = 14;
+  int64 last_foreground_catch_up_time = 15;
+  string last_foreground_catch_up_reason = 16;
+  // User preference to opt out of the persistent background agent (macOS
+  // login item) while keeping auto-updates enabled. Stored inverted so the
+  // proto3 default (false) preserves the historical behavior of running the
+  // agent whenever auto-update is enabled.
+  bool background_agent_disabled = 17;
+  // UUID -> Unix time of the last successful conditional check for that list.
+  // Lets a retried apply skip lists that were already verified inside the
+  // auto-update interval instead of re-checking every enabled list.
+  map<string, int64> filter_last_checked = 18;
+  // UUID -> Unix time of the last successful update check for that userscript.
+  // Apply skips scripts verified inside the auto-update interval so filters
+  // being up to date does not still trigger a full userscript pass (#646).
+  map<string, int64> script_last_checked = 19;
+  // Per-category automatic update opt-outs stored inverted so proto3 defaults
+  // (false) preserve existing behavior when upgrading (#1212).
+  bool filters_disabled = 20;
+  bool user_scripts_disabled = 21;
+}

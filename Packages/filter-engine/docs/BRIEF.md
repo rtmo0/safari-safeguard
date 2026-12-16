@@ -1,8 +1,8 @@
 # filter-engine: shared brief
 
-Nimb is a Safari content blocker (macOS 12.3+, iOS 15.4+). It currently uses
+Safe Guard is a Safari content blocker (macOS 12.3+, iOS 15.4+). It currently uses
 AdGuard's SafariConverterLib to turn filter lists into Safari content-blocker
-JSON, and AdGuard's extended-css/scriptlets in its "Nimb" web
+JSON, and AdGuard's extended-css/scriptlets in its "SafeGuard" web
 extension. This crate replaces all of that with an engine that follows
 uBlock Origin's filter semantics (uBO lists first; AdGuard/ABP syntax only as
 far as uBO accepts it).
@@ -35,7 +35,7 @@ restricted url-filter regex; order matters (`ignore-previous-rules`).
   `src/js/resources/scriptlets.js`, `src/js/redirect-resources.js`.
 - AdGuard SafariConverterLib 4.3.0 (what we replace; good reference for
   WebKit quirks and Safari version gates):
-  `~/Library/Developer/Xcode/DerivedData/Nimb-ccgvgkpgtaqtzjfxeodsttzpctkj/SourcePackages/checkouts/SafariConverterLib/Sources/ContentBlockerConverter`
+  `~/Library/Developer/Xcode/DerivedData/SafeGuard-ccgvgkpgtaqtzjfxeodsttzpctkj/SourcePackages/checkouts/SafariConverterLib/Sources/ContentBlockerConverter`
   (see `Compiler/BlockerEntryFactory.swift`, `Rules/NetworkRule.swift`,
   `Rules/CosmeticRule.swift`, `Compiler/SafariRegex.swift`,
   `Rules/SafariVersion.swift`). Its CLI is built at
@@ -50,7 +50,7 @@ restricted url-filter regex; order matters (`ignore-previous-rules`).
 - Real WebKit compile check: `/tmp/research/bench/wk rules.json` prints
   compile time or the WebKit error for a Safari JSON file.
 
-Licensing: Nimb is GPL-3.0. uBO (GPL-3.0) and adblock-rust/brave resources
+Licensing: Safe Guard is GPL-3.0. uBO (GPL-3.0) and adblock-rust/brave resources
 (MPL-2.0) may be ported or vendored with attribution in a file header comment.
 
 ## Rules for every agent
@@ -69,7 +69,7 @@ Licensing: Nimb is GPL-3.0. uBO (GPL-3.0) and adblock-rust/brave resources
 - Finish with a short report: what you built, what tests show, what you
   could not do, and any change you need in shared files.
 
-## Per-page payload (native handler -> Nimb background.js)
+## Per-page payload (native handler -> Safe Guard background.js)
 
 `WebExtensionRequestHandler.swift` answers `{payload: {url, topUrl}}` with:
 

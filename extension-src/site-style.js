@@ -1,15 +1,15 @@
-// Nimb per-site look: dark theme, zoom and a readable system font,
+// Safe Guard per-site look: dark theme, zoom and a readable system font,
 // chosen in the popup's Page section and kept per host in
-// storage key nimbSiteStyleV1 { "<host>": { dark, zoom, font } }.
+// storage key safeguardSiteStyleV1 { "<host>": { dark, zoom, font } }.
 
 (() => {
   "use strict";
 
   const api = typeof browser !== "undefined" ? browser : chrome;
-  if (window.top !== window || window.__nimbSiteStyle) return;
-  window.__nimbSiteStyle = true;
+  if (window.top !== window || window.__safeguardSiteStyle) return;
+  window.__safeguardSiteStyle = true;
 
-  const KEY = "nimbSiteStyleV1";
+  const KEY = "safeguardSiteStyleV1";
   const host = (location.hostname || "").replace(/^www\./, "");
   if (!host) return;
 
@@ -47,7 +47,7 @@
     }
     if (!styleNode) {
       styleNode = document.createElement("style");
-      styleNode.setAttribute("data-nimb-site-style", "");
+      styleNode.setAttribute("data-safeguard-site-style", "");
     }
     styleNode.textContent = css;
     // Last in the document so it wins over the page's own rules.

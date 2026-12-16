@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
-const resources = new URL('../../../../Nimb Extension/Resources/scriptlets/', import.meta.url);
+const resources = new URL('../../../../SafeGuard Extension/Resources/scriptlets/', import.meta.url);
 const tick = () => new Promise(resolve => setTimeout(resolve, 30));
 
 function setup(name, args) {

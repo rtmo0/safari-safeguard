@@ -10,7 +10,7 @@
 
 import CryptoKit
 import Foundation
-import NimbCore
+import SafeGuardCore
 import os.log
 
 enum MediaToolError: LocalizedError {
@@ -32,7 +32,7 @@ enum MediaToolError: LocalizedError {
 actor MediaTools {
     static let shared = MediaTools()
 
-    private let log = Logger(subsystem: "com.rtmo0.Nimb.MediaService", category: "Tools")
+    private let log = Logger(subsystem: "com.rtmo0.SafeGuard.MediaService", category: "Tools")
     private let fileManager = FileManager.default
 
     let supportDirectory: URL
@@ -57,7 +57,7 @@ actor MediaTools {
 
     private init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        supportDirectory = base.appendingPathComponent("Nimb", isDirectory: true)
+        supportDirectory = base.appendingPathComponent("SafeGuard", isDirectory: true)
         binDirectory = supportDirectory.appendingPathComponent("MediaTools", isDirectory: true)
     }
 

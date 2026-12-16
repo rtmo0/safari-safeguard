@@ -3,11 +3,11 @@
 import AppKit
 
 // Run from the repository root: swift scripts/render_toolbar_icons.swift
-// Draws Safari's toolbar icon for Nimb: the app icon's sun halo, as one opaque
+// Draws Safari's toolbar icon for Safe Guard: the app icon's sun halo, as one opaque
 // shape: the sun, the ring around it and a streak of light through the sun.
 // Safari tints toolbar icons by their alpha mask, so the streak is fainter in
 // the alpha, and the disabled variant cuts a gap around a diagonal slash.
-let directory = URL(fileURLWithPath: "Nimb Extension/Resources/assets/images", isDirectory: true)
+let directory = URL(fileURLWithPath: "SafeGuard Extension/Resources/assets/images", isDirectory: true)
 let sizes = [16, 19, 32, 38, 48, 64, 96, 128, 256, 512]
 let canvas: CGFloat = 1024
 

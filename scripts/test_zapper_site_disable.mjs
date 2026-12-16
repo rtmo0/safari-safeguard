@@ -20,8 +20,8 @@ const { check } = suite;
 
 const source = readFileSync(process.argv[2] ?? path.join(resDir, "zapper-content.js"), "utf8");
 const HOST = "example.com";
-const STYLE_ID = "nimb-zapper-style";
-const LEGACY_KEY = `nimb.zapperRulesDisabled.v1:${HOST}`;
+const STYLE_ID = "safeguard-zapper-style";
+const LEGACY_KEY = `safeguard.zapperRulesDisabled.v1:${HOST}`;
 
 function makeZapper({
   nativeRules = [], nativeDisabled = false, inheritedRules = [],
@@ -75,15 +75,15 @@ function makeZapper({
       storage: { local: storeObj.area },
       runtime: {
         sendMessage: async (m) => {
-          if (m.action === "nimb:zapper:getRules") return handleNative({ ...m, action: "getZapperRules" });
-          if (m.action === "nimb:zapper:syncRules") return handleNative({ ...m, action: "syncZapperRules" });
-          if (m.action === "nimb:zapper:setDisabled") return handleNative({ ...m, action: "setSiteZapperDisabled" });
-          if (m.action === "nimb:getSiteDisabledState") {
+          if (m.action === "safeguard:zapper:getRules") return handleNative({ ...m, action: "getZapperRules" });
+          if (m.action === "safeguard:zapper:syncRules") return handleNative({ ...m, action: "syncZapperRules" });
+          if (m.action === "safeguard:zapper:setDisabled") return handleNative({ ...m, action: "setSiteZapperDisabled" });
+          if (m.action === "safeguard:getSiteDisabledState") {
             native.siteStateCalls += 1;
             if (siteStateDelayMs) await new Promise((r) => timers.setTimeout(r, siteStateDelayMs));
             return { ok: true, ...handleNative({ ...m, action: "getSiteDisabledState" }) };
           }
-          if (m.action === "nimb:zapper:broadcastReload") return typeof broadcastReload === "function" ? broadcastReload() : { ok: true };
+          if (m.action === "safeguard:zapper:broadcastReload") return typeof broadcastReload === "function" ? broadcastReload() : { ok: true };
           return {};
         },
         onMessage: { addListener: (fn) => { onMessageListener = fn; } },
@@ -109,13 +109,13 @@ function makeZapper({
     sandbox, native, storage: storeObj.data, storageCalls: storeObj.calls, timers,
     intervalDelays, intervalCallbacks,
     styleText: () => elementsById.get(STYLE_ID)?.textContent ?? null,
-    reload: () => onMessageListener?.({ type: "nimb:zapper:reloadRules" }),
+    reload: () => onMessageListener?.({ type: "safeguard:zapper:reloadRules" }),
   };
 }
 
 // 1. Enabled rules CSS, native disable + coalesced reload, meta cache, 5-minute poll
 {
-  const env = makeZapper({ nativeRules: [".ad-banner", "#promo"], localStorageSeed: { [`nimb.zapperRules.v1:${HOST}`]: { corrupt: true } } });
+  const env = makeZapper({ nativeRules: [".ad-banner", "#promo"], localStorageSeed: { [`safeguard.zapperRules.v1:${HOST}`]: { corrupt: true } } });
   await settle(20);
   const applied = (env.styleText() ?? "").includes(".ad-banner") && (env.styleText() ?? "").includes("#promo { display: none !important; }");
   env.native.disabled = true;
@@ -123,7 +123,7 @@ function makeZapper({
   await settle(20);
   check("applies native CSS, clears on disable with coalesced reload, caches meta, and polls every 5m",
     applied && env.styleText() === "" && env.native.getRulesCalls === 2
-      && env.storage[`nimb.zapperMeta.v1:${HOST}`]?.disabled === true
+      && env.storage[`safeguard.zapperMeta.v1:${HOST}`]?.disabled === true
       && env.intervalDelays.length === 1 && env.intervalDelays[0] === 5 * 60 * 1000);
 }
 
@@ -179,7 +179,7 @@ function makeZapper({
   await settle(); await slow.timers.advance(1100);
   const comb = makeZapper({
     nativeRules: [".later-ad"],
-    setup: (sb) => { sb.__nimbZapperInitialization = Promise.resolve({ ok: true, rules: [".startup-ad"], inheritedRules: [], disabled: false }); },
+    setup: (sb) => { sb.__safeguardZapperInitialization = Promise.resolve({ ok: true, rules: [".startup-ad"], inheritedRules: [], disabled: false }); },
   });
   await settle(20);
   check("disabled load suppresses CSS, legacy key migrates once, slow site-state >800ms applies, and combined startup skips fetch",
@@ -195,14 +195,14 @@ function makeZapper({
   const pending = makeZapper({
     nativeRules: [".share-rule"],
     localStorageSeed: {
-      [`nimb.zapperRules.v1:${HOST}`]: [".tab-rule"],
-      [`nimb.zapperMeta.v1:${HOST}`]: { pendingSync: true, pendingAdded: [".tab-rule"], pendingRemoved: [], lastLocalEditAt: 1 },
+      [`safeguard.zapperRules.v1:${HOST}`]: [".tab-rule"],
+      [`safeguard.zapperMeta.v1:${HOST}`]: { pendingSync: true, pendingAdded: [".tab-rule"], pendingRemoved: [], lastLocalEditAt: 1 },
     },
   });
   await settle(25);
-  const stale = makeZapper({ nativeRules: [".share-rule"], localStorageSeed: { [`nimb.zapperRules.v1:${HOST}`]: [".stale-rule"] } });
+  const stale = makeZapper({ nativeRules: [".share-rule"], localStorageSeed: { [`safeguard.zapperRules.v1:${HOST}`]: [".stale-rule"] } });
   await settle(20);
-  const skip = makeZapper({ nativeRules: [".newly-added"], localStorageSeed: { "nimb.zapperHasRules.v1": false } });
+  const skip = makeZapper({ nativeRules: [".newly-added"], localStorageSeed: { "safeguard.zapperHasRules.v1": false } });
   await settle(20);
   const skippedInit = skip.native.getRulesCalls === 0 && skip.styleText() === null;
   await skip.reload(); await settle(20);
@@ -210,7 +210,7 @@ function makeZapper({
   check("pending delta merge, stale cache yield, and zapperHasRules=false skip+reload",
     pending.native.syncCalls.length === 1 && JSON.stringify(pending.native.syncCalls[0].added) === '[".tab-rule"]'
       && pending.native.rules.includes(".share-rule") && pending.native.rules.includes(".tab-rule")
-      && (pending.styleText() ?? "").includes(".share-rule") && pending.storage[`nimb.zapperMeta.v1:${HOST}`]?.pendingSync === false
+      && (pending.styleText() ?? "").includes(".share-rule") && pending.storage[`safeguard.zapperMeta.v1:${HOST}`]?.pendingSync === false
       && (stale.styleText() ?? "").includes(".share-rule") && !(stale.styleText() ?? "").includes(".stale-rule") && stale.native.syncCalls.length === 0
       && skippedInit && skip.native.getRulesCalls === 1 && (skip.styleText() ?? "").includes(".newly-added"));
 }

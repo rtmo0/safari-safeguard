@@ -1,5 +1,5 @@
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 @main
 struct ZapperTests {
@@ -16,14 +16,14 @@ struct ZapperTests {
 
     @MainActor
     private static func withTempDir<T>(_ name: String, _ body: @MainActor (URL) async throws -> T) async throws -> T {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         return try await body(dir)
     }
 
     private static func withTempDirSync<T>(_ name: String, _ body: (URL) throws -> T) throws -> T {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         return try body(dir)
@@ -134,7 +134,7 @@ struct ZapperTests {
 
     private static func testPlanSharingAndIncrementalRebuilds() throws {
         try withTempDirSync("zapper-plan") { container in
-            let group = "group.nimb.test.zapper-plan.\(UUID().uuidString.prefix(8))"
+            let group = "group.safeguard.test.zapper-plan.\(UUID().uuidString.prefix(8))"
             let targets = ContentBlockerTargetManager.shared.allTargets(forPlatform: .macOS)
             guard let zapperIndex = targets.firstIndex(where: { $0.slot == 1 }) else {
                 check(false, "expected a blocker for zapper rules"); return

@@ -23,7 +23,7 @@ const suite = createSuite("background DNR, GPC, action-state, shut-out tab, and 
 const { check } = suite;
 
 const canonicalSource = readRepo("extension-src", "background.js");
-const bundleSource = readRepo("Nimb Extension", "Resources", "background.js");
+const bundleSource = readRepo("SafeGuard Extension", "Resources", "background.js");
 const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engineTimestamp: 1 } };
 
 // 1. RemoveParam DNR compatibility, capacity, atomicity, isolation, and Safari 17 regexSubstitution.
@@ -33,8 +33,8 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
       source,
       nativeHandler: (m) => (m.action === "getCleanPageURL" ? { ok: true, cleanUrl: "https://docs.example/?keep=1" } : emptyPayload),
     });
-    const res = await st.onMessage({ action: "nimb:getCleanURL", url: "https://docs.example/?utm_new=x&keep=1" });
-    check(`[${label}] nimb:getCleanURL uses native source selectors`, res.cleanUrl === "https://docs.example/?keep=1");
+    const res = await st.onMessage({ action: "safeguard:getCleanURL", url: "https://docs.example/?utm_new=x&keep=1" });
+    check(`[${label}] safeguard:getCleanURL uses native source selectors`, res.cleanUrl === "https://docs.example/?keep=1");
   }
 
   // Legacy Safari rule downgrades & atomic replacement
@@ -131,7 +131,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
     failedReplace.dnrUpdates.length === 1
       && failedReplace.dnrUpdates[0].removeRuleIds?.[0] === 1500000
       && failedReplace.dnrUpdates[0].addRules?.[0]?.id === 1500000
-      && failedReplace.storage.nimbRemoveParamDNRVersion === undefined);
+      && failedReplace.storage.safeguardRemoveParamDNRVersion === undefined);
 
   // Bad regex / rejected redirect isolation (preflight vs install)
   for (const rejectAtInstall of [false, true]) {
@@ -150,7 +150,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
     await settle(20);
     check(`unsupported redirect is isolated (${rejectAtInstall ? "install" : "preflight"}) and verified count persisted`,
       st.dnrUpdates.at(-1)?.addRules?.length === 1 && st.dnrUpdates.at(-1).addRules[0].id === 1500000
-        && st.storage.nimbRemoveParamDNRVersion?.count === 1);
+        && st.storage.safeguardRemoveParamDNRVersion?.count === 1);
   }
 
   // Safari 17+ regexSubstitution + requireCapturing preflight vs Safari 16.4
@@ -216,17 +216,17 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
   const rpt1 = first.nativeMessages.find((m) => m?.action === "reportRedirectDNRStatus");
   check("first install sends and persists redirect DNR status report",
     rpt1?.installedRedirects === 2 && rpt1.hostAccess === true && rpt1.privateAccess === false
-      && first.storage.nimbRedirectDNRStatusReportV2?.installedRedirects === 2);
+      && first.storage.safeguardRedirectDNRStatusReportV2?.installedRedirects === 2);
 
   const prev = { installedRedirects: 2, hostAccess: true, privateAccess: false, at: Date.now() - 5 * 3600 * 1000 };
   const throttled = makeBackgroundHarness({
     source: canonicalSource, permissions: allOrigins(true), isAllowedIncognito: false, dynamicRules: twoRedirects,
-    storage: { nimbRemoveParamDNRVersion: { version: "test", count: 2 }, nimbRedirectDNRStatusReportV2: prev },
+    storage: { safeguardRemoveParamDNRVersion: { version: "test", count: 2 }, safeguardRedirectDNRStatusReportV2: prev },
     removeParamHandler: () => ({ ok: true, version: "test", count: 2, rules: twoRedirects, ruleIdBase: 1500000, ruleIdLimit: 1650000 }),
   });
   const changed = makeBackgroundHarness({
     source: canonicalSource, permissions: allOrigins(false), isAllowedIncognito: false, dynamicRules: twoRedirects,
-    storage: { nimbRemoveParamDNRVersion: { version: "test", count: 2 }, nimbRedirectDNRStatusReportV2: prev },
+    storage: { safeguardRemoveParamDNRVersion: { version: "test", count: 2 }, safeguardRedirectDNRStatusReportV2: prev },
     removeParamHandler: () => ({ ok: true, version: "test", count: 2, rules: twoRedirects, ruleIdBase: 1500000, ruleIdLimit: 1650000 }),
   });
   await settle(20);
@@ -270,16 +270,16 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
         ? { ok: true, version: "ack-test", count: 1, rules: [redir] }
         : m.action === "reportRedirectDNRStatus" ? reply : emptyPayload,
     };
-    const failed = makeBackgroundHarness({ ...opts, storage: { nimbRedirectDNRStatusReport: { installedRedirects: 1, hostAccess: true, privateAccess: true, at: Date.now() } } });
+    const failed = makeBackgroundHarness({ ...opts, storage: { safeguardRedirectDNRStatusReport: { installedRedirects: 1, hostAccess: true, privateAccess: true, at: Date.now() } } });
     await settle(20);
     reply = { ok: true };
     const retry = makeBackgroundHarness({ ...opts, storage: failed.storage });
     await settle(20);
     check(`unacknowledged status (${JSON.stringify(ack)}) is not cached and retries on next startup`,
       failed.nativeMessages.some((m) => m.action === "reportRedirectDNRStatus")
-        && !failed.storage.nimbRedirectDNRStatusReportV2
+        && !failed.storage.safeguardRedirectDNRStatusReportV2
         && retry.nativeMessages.some((m) => m.action === "reportRedirectDNRStatus")
-        && !!retry.storage.nimbRedirectDNRStatusReportV2);
+        && !!retry.storage.safeguardRedirectDNRStatusReportV2);
   }
 }
 
@@ -295,7 +295,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
 
   for (const [label, filePath] of BACKGROUND_FILES) {
     const source = readFileSync(filePath, "utf8");
-    const triggerMsg = async (h) => { await h.onMessage({ action: "nimb:noop" }, { tab: { id: 1 }, frameId: 0 }); await settle(20); };
+    const triggerMsg = async (h) => { await h.onMessage({ action: "safeguard:noop" }, { tab: { id: 1 }, frameId: 0 }); await settle(20); };
 
     // 3a. GPC 30s sync & edge cases
     await withMockEnv(async (env) => {
@@ -379,7 +379,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
 
       const h = makeBackgroundHarness({ source, passAllNative: true, nativeHandler });
       await settle(25);
-      const p = h.storage.nimbRemoveParamDNRVersion;
+      const p = h.storage.safeguardRemoveParamDNRVersion;
       check(`[${label}] Initial DNR install persists runtimeKey and counts`,
         p?.version === "rp-v1" && p.count === 300 && p.countVersion === "true:bc-v1" && p.countCount === 2 && p.runtimeKey === "30000:18.4");
 
@@ -416,15 +416,15 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
       check(`[${label}] Version change reuses chunk 0 and updates storage`,
         hCold.nativeMessages.filter((m) => m.action === "getRemoveParamDNRRules" && m.offset === 0).length === 1
           && hCold.nativeMessages.filter((m) => m.action === "getRemoveParamDNRRules" && m.offset === 250).length === 1
-          && hCold.storage.nimbRemoveParamDNRVersion.version === "rp-v2"
-          && hCold.storage.nimbRemoveParamDNRVersion.count === 260
-          && hCold.storage.nimbRemoveParamDNRVersion.countVersion === "false:"
-          && hCold.storage.nimbRemoveParamDNRVersion.countCount === 0);
+          && hCold.storage.safeguardRemoveParamDNRVersion.version === "rp-v2"
+          && hCold.storage.safeguardRemoveParamDNRVersion.count === 260
+          && hCold.storage.safeguardRemoveParamDNRVersion.countVersion === "false:"
+          && hCold.storage.safeguardRemoveParamDNRVersion.countCount === 0);
 
       const hUp = makeBackgroundHarness({ source, passAllNative: true, storage: hCold.storage, dynamicRules: hCold.getInstalledRules(), dnrLimit: 25000, nativeHandler });
       await settle(25);
       check(`[${label}] Runtime capability change bypasses Fast Path 2 and updates runtimeKey`,
-        hUp.isRegexSupportedCalls > 0 && hUp.storage.nimbRemoveParamDNRVersion.runtimeKey === "25000:18.4");
+        hUp.isRegexSupportedCalls > 0 && hUp.storage.safeguardRemoveParamDNRVersion.runtimeKey === "25000:18.4");
     });
 
     // 3d. Legacy native mock ignoring knownVersion & onInstalled epoch guard
@@ -449,7 +449,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
       const raced = makeBackgroundHarness({
         source, passAllNative: true,
         dynamicRules: [makeRule(1500000)],
-        storage: { nimbRemoveParamDNRVersion: { version: "rp-race", count: 1, countVersion: "false:", countCount: 0, runtimeKey: "30000:18.4" } },
+        storage: { safeguardRemoveParamDNRVersion: { version: "rp-race", count: 1, countVersion: "false:", countCount: 0, runtimeKey: "30000:18.4" } },
         onGetDynamicRules: async (args) => { if (holdDnr && args.length === 0) { holdDnr = false; dnrIn.resolve(); await dnrGo.promise; } },
         onGetRegisteredScripts: async () => { if (holdGpc) { holdGpc = false; gpcIn.resolve(); await gpcGo.promise; } },
         nativeHandler: (m) => {
@@ -494,8 +494,8 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
         passAllNative: true,
         dynamicRules: [rpRule],
         storage: {
-          "nimb.zapperHasRules.v1": false,
-          nimbRemoveParamDNRVersion: {
+          "safeguard.zapperHasRules.v1": false,
+          safeguardRemoveParamDNRVersion: {
             version: "rp-combo",
             count: 1,
             countVersion: "false:",
@@ -503,7 +503,7 @@ const emptyPayload = { payload: { css: [], procedural: [], scriptlets: [], engin
             runtimeKey: "30000:18.4",
             installedRedirects: 0,
           },
-          nimbRedirectDNRStatusReportV2: {
+          safeguardRedirectDNRStatusReportV2: {
             installedRedirects: 0,
             hostAccess: true,
             privateAccess: false,
@@ -560,14 +560,14 @@ for (const [label, filePath] of BACKGROUND_FILES) {
     const a = h.actionState(id);
     assert.equal(a.enabled, supported, "site disable must leave popup accessible");
     assert.equal(a.popup, supported ? `pages/popup/popup.html?tabId=${id}` : "");
-    assert.equal(a.title, `Nimb${title ? ` — ${title}` : ""}`);
+    assert.equal(a.title, `SafeGuard${title ? ` — ${title}` : ""}`);
     for (const size of [48, 96, 128, 256, 512]) {
       const expected = `assets/images/icon-${disabled ? "disabled-" : ""}${size}.png`;
       assert.equal(a.icon[size], expected);
       assert.ok(existsSync(path.join(resDir, expected)), expected);
     }
   };
-  const refresh = async () => assert.equal((await h.onMessage({ action: "nimb:clearCache" }, {})).ok, true);
+  const refresh = async () => assert.equal((await h.onMessage({ action: "safeguard:clearCache" }, {})).ok, true);
 
   checkAction(1, false); checkAction(2, false);
   h.events.onTabUpdated.emit(3, { status: "complete" }, tabs[2]);
@@ -744,7 +744,7 @@ for (const [label, source] of [['source', canonicalSource], ['bundle', bundleSou
   const h = makeBackgroundHarness({ source, nativeHandler: m =>
     m.action === 'getYouTubeNetwork' ? { expensive } : emptyPayload });
   const request = (url = 'https://m.youtube.com/watch?v=first') => h.onMessage(
-    { action: 'nimb:youtubeQuality' }, { tab: { id: 9 }, frameId: 0, url });
+    { action: 'safeguard:youtubeQuality' }, { tab: { id: 9 }, frameId: 0, url });
   await request();
   assert.ok(!h.nativeMessages.some(m => m.action === 'getYouTubeNetwork'));
   Object.assign(h.storage, { youtubeWifi: 2160, youtubeMobile: 1440 });

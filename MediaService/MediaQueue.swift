@@ -7,14 +7,14 @@
 //
 
 import Foundation
-import NimbCore
+import SafeGuardCore
 import os.log
 import XPC
 
 actor MediaQueue {
     static let shared = MediaQueue()
 
-    private let log = Logger(subsystem: "com.rtmo0.Nimb.MediaService", category: "Queue")
+    private let log = Logger(subsystem: "com.rtmo0.SafeGuard.MediaService", category: "Queue")
     private let maxConcurrent = 2
     private let historyLimit = 100
 
@@ -238,8 +238,8 @@ actor MediaQueue {
         }
         let home = FileManager.default.homeDirectoryForCurrentUser
         return request.kind == .audio
-            ? home.appendingPathComponent("Music/Nimb", isDirectory: true)
-            : home.appendingPathComponent("Movies/Nimb", isDirectory: true)
+            ? home.appendingPathComponent("Music/SafeGuard", isDirectory: true)
+            : home.appendingPathComponent("Movies/SafeGuard", isDirectory: true)
     }
 
     private func cancelled(_ id: String) async {

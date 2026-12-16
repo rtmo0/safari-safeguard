@@ -1,5 +1,5 @@
 import Foundation
-import NimbCore
+import SafeGuardCore
 
 // Keep export/restore preference side effects entirely in memory.
 @MainActor final class UserDefaults {
@@ -13,20 +13,20 @@ enum ListDisplayOrder {
     static let filtersEnabledOnlyKey = "filtersShowEnabledOnly"
 }
 enum CosmeticFilteringPreference {
-    typealias Sites = NimbCore.CosmeticFilteringPreference.Sites
+    typealias Sites = SafeGuardCore.CosmeticFilteringPreference.Sites
     static func isEnabled() -> Bool { true }
     static func sites() -> Sites { .all }
     static func setEnabled(_ value: Bool) {}
     static func setSites(_ value: Sites) {}
 }
 enum TubeCleanerDeArrowPreference {
-    typealias Features = NimbCore.TubeCleanerDeArrowPreference.Features
-    typealias Settings = NimbCore.TubeCleanerDeArrowPreference.Settings
+    typealias Features = SafeGuardCore.TubeCleanerDeArrowPreference.Features
+    typealias Settings = SafeGuardCore.TubeCleanerDeArrowPreference.Settings
     static func features() -> Features { .init() }
     static func settings() -> Settings { .init() }
 }
 enum PlayerCleanerPreference {
-    typealias Features = NimbCore.PlayerCleanerPreference.Features
+    typealias Features = SafeGuardCore.PlayerCleanerPreference.Features
     static func features() -> Features { .init() }
 }
 
@@ -147,7 +147,7 @@ enum AppAppearance: String {
             let remote = FilterList(name: "Remote", url: URL(string: "https://example.com/custom.txt")!,
                                     category: .privacy, isCustom: true, isSelected: true, updatesAutomatically: enabled,
                                     excludedSites: ["keep.example"], selectedSites: ["only.example"])
-            let inline = FilterList(id: id, name: "Inline", url: URL(string: "nimb://userlist/\(id.uuidString)")!,
+            let inline = FilterList(id: id, name: "Inline", url: URL(string: "safeguard://userlist/\(id.uuidString)")!,
                                     category: .ads, isCustom: true, updatesAutomatically: enabled)
             let file = FilterListLoader().localFileURL(for: inline)!
             try "||backup.example^".write(to: file, atomically: true, encoding: .utf8)
@@ -196,7 +196,7 @@ enum AppAppearance: String {
     @MainActor static func testLocalSourceAvailability() async throws {
         let manager = AppFilterManager()
         let id = UUID()
-        let filter = FilterList(id: id, name: "Local rules", url: URL(string: "nimb://userlist/\(id.uuidString)")!,
+        let filter = FilterList(id: id, name: "Local rules", url: URL(string: "safeguard://userlist/\(id.uuidString)")!,
                                 category: .custom, isCustom: true, isSelected: false)
         let file = FilterListLoader().localFileURL(for: filter)!
         defer {
@@ -237,7 +237,7 @@ enum AppAppearance: String {
         var incomplete = try await BackupManager.createBackup(filterManager: manager)
         incomplete.customFilterLists[0].content = "||must-not-write.example^"
         var missing = incomplete.customFilterLists[0]
-        missing.url = "nimb://userlist/\(UUID().uuidString)"
+        missing.url = "safeguard://userlist/\(UUID().uuidString)"
         missing.name = "Missing list"
         missing.content = nil
         incomplete.customFilterLists.append(missing)
@@ -281,7 +281,7 @@ enum AppAppearance: String {
             let base = FilterList(name: "AdGuard Base Filter", url: baseURL, category: .ads, isSelected: false)
             let other = FilterList(name: "Other", url: URL(string: "https://example.com/other.txt")!, category: .ads, isSelected: false)
             manager.filterLists = [privacy, base, other]
-            let backup = NimbBackup(version: 1, createdAt: Date(), appVersion: "3.2.3",
+            let backup = SafeGuardBackup(version: 1, createdAt: Date(), appVersion: "3.2.3",
                 filterSelections: [
                     .init(url: oldPrivacy, isSelected: false),
                     .init(url: oldBase, isSelected: baseOn),
@@ -316,8 +316,8 @@ enum AppAppearance: String {
         for content: String? in [nil, "", "||example.com^"] {
             let manager = AppFilterManager()
             var backup = try await BackupManager.createBackup(filterManager: manager)
-            let url = "nimb://userlist/12EDE904-DAB1-4F65-9F6C-BA5CF3ADA37C"
-            backup.customFilterLists = [.init(name: "Legacy rules", url: "nimb-invalid-filter:unavailable?source=\(url)", category: "Custom", isSelected: false, description: "", content: content)]
+            let url = "safeguard://userlist/12EDE904-DAB1-4F65-9F6C-BA5CF3ADA37C"
+            backup.customFilterLists = [.init(name: "Legacy rules", url: "safeguard-invalid-filter:unavailable?source=\(url)", category: "Custom", isSelected: false, description: "", content: content)]
             let decoded = try BackupManager.importData(from: BackupManager.exportData(backup: backup))
             precondition(decoded.customFilterLists[0].isUnavailable == (content == nil))
             precondition(decoded.restoreConfirmation.contains("Legacy rules") == (content == nil))
@@ -329,7 +329,7 @@ enum AppAppearance: String {
             }
         }
         let id = UUID()
-        let url = "nimb://userlist/\(id.uuidString)"
+        let url = "safeguard://userlist/\(id.uuidString)"
         let manager = AppFilterManager()
         let original = FilterList(id: id, name: "Edited", url: URL(string: url)!, category: .ads,
                                   isCustom: true, description: "Edited description", uniqueRuleCount: 99)
@@ -339,8 +339,8 @@ enum AppAppearance: String {
         var script = UserScript(id: UUID(), name: "Local", url: nil, content: "// ==UserScript==\n// @name Local\n// ==/UserScript==\n")
         script.isLocal = true
         let selected = UserScriptSiteAccess(onlySelectedSites: true)
-        let scriptEntry = NimbBackup.UserScriptEntry(userScript: script, disabledHosts: [], siteAccess: selected)
-        let backup = NimbBackup(version: 1, createdAt: Date(), appVersion: "test",
+        let scriptEntry = SafeGuardBackup.UserScriptEntry(userScript: script, disabledHosts: [], siteAccess: selected)
+        let backup = SafeGuardBackup(version: 1, createdAt: Date(), appVersion: "test",
             filterSelections: [],
             customFilterLists: [.init(name: "Backup title", url: url, category: FilterListCategory.privacy.rawValue,
                                      isSelected: true, description: "Backup description", content: "||backup.example^\n")],
@@ -432,7 +432,7 @@ enum AppAppearance: String {
         var invalid = decoded
         invalid.customFilterLists[0].content = "||must-not-write.example^"
         var badEntry = invalid.customFilterLists[0]
-        badEntry.url = "nimb://userlist/not-a-uuid"
+        badEntry.url = "safeguard://userlist/not-a-uuid"
         invalid.customFilterLists.append(badEntry)
         do {
             try await BackupManager.restoreBackup(invalid, filterManager: manager)
@@ -444,7 +444,7 @@ enum AppAppearance: String {
         let remoteID = UUID()
         let remote = FilterList(id: remoteID, name: "Old", url: URL(string: "https://example.com/list.txt")!,
                                 category: .ads, isCustom: true, uniqueRuleCount: 500)
-        let remoteEntry = NimbBackup.CustomFilterEntry(name: "Restored", url: remote.url.absoluteString,
+        let remoteEntry = SafeGuardBackup.CustomFilterEntry(name: "Restored", url: remote.url.absoluteString,
             category: FilterListCategory.privacy.rawValue, isSelected: true, description: "Restored description")
         let restored = try BackupCustomFilterRestorer.restoreWithReceipt([remoteEntry], into: [remote], localFileURL: { _ in nil }, currentAddress: { $0 }).lists
         precondition(restored.count == 1 && restored[0].id == remoteID && restored[0].name == "Restored")
@@ -455,7 +455,7 @@ enum AppAppearance: String {
         precondition(replaced.map(\.id) == [remoteID], "restore must drop custom lists the backup doesn't have")
         // A custom copy of a built-in list restores onto that list, not as a second one.
         let builtIn = FilterList(name: "uBlock filters – Ads", url: URL(string: "https://example.com/builtin.txt")!, category: .ads)
-        let copy = NimbBackup.CustomFilterEntry(name: "Copy", url: "https://example.com/old-builtin.txt",
+        let copy = SafeGuardBackup.CustomFilterEntry(name: "Copy", url: "https://example.com/old-builtin.txt",
             category: FilterListCategory.custom.rawValue, isSelected: true, description: "")
         let folded = try BackupCustomFilterRestorer.restoreWithReceipt([copy], into: [builtIn, remote], localFileURL: { _ in nil },
             currentAddress: { $0.absoluteString.hasSuffix("old-builtin.txt") ? builtIn.url : $0 }).lists
@@ -464,16 +464,16 @@ enum AppAppearance: String {
         // A failure after the first inline publish must roll back every file and
         // leave the caller's metadata untouched because restore never returned.
         let id2 = UUID()
-        let url2 = "nimb://userlist/\(id2.uuidString)"
+        let url2 = "safeguard://userlist/\(id2.uuidString)"
         let original2 = FilterList(id: id2, name: "Second", url: URL(string: url2)!, category: .ads,
                                    isCustom: true, description: "Second original")
         let file2 = FilterListLoader().localFileURL(for: original2)!
         try "||second-original.example^".write(to: file2, atomically: true, encoding: .utf8)
         let originals = [original, original2]
         let entries = [
-            NimbBackup.CustomFilterEntry(name: "First restored", url: url, category: FilterListCategory.privacy.rawValue,
+            SafeGuardBackup.CustomFilterEntry(name: "First restored", url: url, category: FilterListCategory.privacy.rawValue,
                                            isSelected: true, description: "First restored", content: "||first-new.example^\n"),
-            NimbBackup.CustomFilterEntry(name: "Second restored", url: url2, category: FilterListCategory.privacy.rawValue,
+            SafeGuardBackup.CustomFilterEntry(name: "Second restored", url: url2, category: FilterListCategory.privacy.rawValue,
                                            isSelected: true, description: "Second restored", content: "||second-new.example^\n"),
         ]
         var writes = 0
@@ -542,7 +542,7 @@ enum AppAppearance: String {
             FilterList(name: "AdGuard Base Filter", url: adGuardBaseURL, category: .ads, isSelected: false),
             FilterList(name: "Adblock Warning Removal List", url: URL(string: reg207)!, category: .annoyances, isCustom: true, isSelected: true),
         ]
-        let backup323 = NimbBackup(
+        let backup323 = SafeGuardBackup(
             version: 1, createdAt: Date(), appVersion: "3.2.3",
             filterSelections: [
                 .init(url: reg3, isSelected: true, updatesAutomatically: false),
@@ -561,7 +561,7 @@ enum AppAppearance: String {
         precondition(mgr.filterLists.first { $0.name == "AdGuard Base Filter" }?.isSelected == true, "folded custom selection must not be overwritten by built-in false")
         precondition(!mgr.adGuardHandoverPending.isEmpty, "3.2.3 backup must queue handover for selected replaced AdGuard list")
         mgr.adGuardHandoverPending = []
-        let backup40 = NimbBackup(
+        let backup40 = SafeGuardBackup(
             version: 1, createdAt: Date(), appVersion: "4.0.0",
             filterSelections: [.init(url: adGuardBaseURL.absoluteString, isSelected: true)],
             customFilterLists: [], whitelistedDomains: [], zapperRules: [:], disabledZapperDomains: [], userScripts: []

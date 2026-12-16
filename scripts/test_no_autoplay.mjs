@@ -1,4 +1,4 @@
-// Behavioral test for No Autoplay ("Nimb Extension/Resources/no-autoplay.js").
+// Behavioral test for No Autoplay ("SafeGuard Extension/Resources/no-autoplay.js").
 // Run: node scripts/test_no_autoplay.mjs [path/to/no-autoplay.js]
 
 import { readFileSync } from "node:fs";
@@ -18,10 +18,10 @@ const { check } = suite;
 const scriptPath = process.argv[2] ?? path.join(resDir, "no-autoplay.js");
 const source = readFileSync(path.join(resDir, "no-autoplay-gate.js"), "utf8") + "\n" + readFileSync(scriptPath, "utf8");
 
-const ENABLED_KEY = "nimb.noAutoplay.enabled.v1";
-const ALLOW_PREFIX = "nimb.noAutoplayAllow.v1:";
-const NATIVE_MIGRATED_KEY = "nimb.noAutoplay.nativeMigrated.v1";
-const HINT_KEY = "__nimb_no_autoplay_arm_v1";
+const ENABLED_KEY = "safeguard.noAutoplay.enabled.v1";
+const ALLOW_PREFIX = "safeguard.noAutoplayAllow.v1:";
+const NATIVE_MIGRATED_KEY = "safeguard.noAutoplay.nativeMigrated.v1";
+const HINT_KEY = "__safeguard_no_autoplay_arm_v1";
 const HOST = "example.com";
 
 function createEnv(options = {}) {
@@ -98,12 +98,12 @@ function createEnv(options = {}) {
       runtime: {
         sendMessage(m) {
           env.runtimeMessages.push(m);
-          if (m?.action === "nimb:getSiteDisabledState") {
+          if (m?.action === "safeguard:getSiteDisabledState") {
             if (options.siteDisabledUnknown) return Promise.reject(new Error("background unavailable"));
             if (options.siteDisabledMalformed) return Promise.resolve({ ok: true });
             return Promise.resolve({ ok: true, disabled: options.nativeDisabled === true });
           }
-          if (m?.action === "nimb:noAutoplay:getState") {
+          if (m?.action === "safeguard:noAutoplay:getState") {
             return Promise.resolve({ ok: true, ...(options.nativeNoAutoplayState ?? { enabled: false, siteAllowed: false }) });
           }
           return Promise.resolve({ ok: true });
@@ -120,7 +120,7 @@ function createEnv(options = {}) {
   return Object.assign(env, {
     body: bodyElement,
     run: () => vm.runInContext(source, context),
-    gateMarker: () => documentElement.getAttribute("data-nimb-no-autoplay-gate") === "1",
+    gateMarker: () => documentElement.getAttribute("data-safeguard-no-autoplay-gate") === "1",
     dispatch: (type, e) => { e.type = type; if (e.isTrusted === undefined) e.isTrusted = true; documentStub.dispatchEvent(e); },
     dispatchWindow: (type, e) => { for (const fn of env.windowListeners.get(type) || []) fn(e); },
     setVisibility: (s) => { documentStub.visibilityState = s; },
@@ -137,11 +137,11 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
   env.run();
   const video = env.makeMedia("video");
   const blocked = await playResult(video);
-  const markedBlocked = blocked === "NotAllowedError" && video.getAttribute("data-nimb-no-autoplay") === "1" && video.paused;
+  const markedBlocked = blocked === "NotAllowedError" && video.getAttribute("data-safeguard-no-autoplay") === "1" && video.paused;
   video.autoplay = true;
   const autoplayIgnored = video.autoplay === false && !video.hasAttribute("autoplay");
   env.dispatch("click", { target: video, composedPath: () => [video] });
-  const unlockedPlay = (await playResult(video)) === "ok" && video.playedNatively && video.getAttribute("data-nimb-no-autoplay-unlocked") === "1";
+  const unlockedPlay = (await playResult(video)) === "ok" && video.playedNatively && video.getAttribute("data-safeguard-no-autoplay-unlocked") === "1";
   const otherBlocked = (await playResult(env.makeMedia("video"))) === "NotAllowedError";
   const camera = env.makeMedia("video");
   camera.autoplay = true;
@@ -212,7 +212,7 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
   const late = env.makeMedia("audio");
   late._autoplay = true; late.setAttribute("autoplay", ""); late.paused = false;
   env.dispatch("loadstart", { target: late });
-  const disarmedLate = !late.hasAttribute("autoplay") && late.getAttribute("data-nimb-no-autoplay") === "autoplay";
+  const disarmedLate = !late.hasAttribute("autoplay") && late.getAttribute("data-safeguard-no-autoplay") === "autoplay";
   env.dispatch("playing", { target: late });
   const slipped = env.makeMedia("video"); slipped.paused = false;
   env.dispatch("play", { target: slipped });
@@ -241,7 +241,7 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
   check("global off stays inert; first visit arms after async check and relays disabled-site lookup",
     !off.gateMarker() && off.inlineExecutions === 0 && !off.localStore.has(HINT_KEY) && (await playResult(off.makeMedia())) === "ok"
       && noSyncFirst && first.gateMarker() && first.localStore.get(HINT_KEY) === "1"
-      && first.runtimeMessages.some((m) => m?.action === "nimb:getSiteDisabledState" && m.host === HOST));
+      && first.runtimeMessages.some((m) => m?.action === "safeguard:getSiteDisabledState" && m.host === HOST));
 
   // Unmigrated legacy vs native site allow vs migrated native
   const unmig = createEnv({ storage: { [ENABLED_KEY]: true }, nativeNoAutoplayState: { enabled: false, siteAllowed: false } });
@@ -290,7 +290,7 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
 
   const ps = createEnv({ hint: true, storage: { [NATIVE_MIGRATED_KEY]: true }, nativeNoAutoplayState: { enabled: true, siteAllowed: false } });
   ps.run(); await settle();
-  const count = () => ps.runtimeMessages.filter((m) => m?.action === "nimb:noAutoplay:getState").length;
+  const count = () => ps.runtimeMessages.filter((m) => m?.action === "safeguard:noAutoplay:getState").length;
   const booted = count();
   ps.dispatchWindow("pageshow", { persisted: false }); await settle();
   const afterInit = count();
@@ -302,7 +302,7 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
 {
   const csp = createEnv({ hint: true, storage: { [ENABLED_KEY]: true }, cspBlocksInline: true });
   csp.run();
-  const gateReqs = csp.runtimeMessages.filter((m) => m?.action === "nimb:noAutoplay:injectGate");
+  const gateReqs = csp.runtimeMessages.filter((m) => m?.action === "safeguard:noAutoplay:injectGate");
   const v = csp.makeMedia("video"); v.paused = false; csp.dispatch("play", { target: v });
   const l = csp.makeMedia("video"); l._autoplay = true; l.setAttribute("autoplay", ""); csp.dispatch("loadstart", { target: l });
   csp.dispatch("click", { target: v, composedPath: () => [v] });
@@ -310,7 +310,7 @@ const playResult = async (media) => { try { await media.play(); return "ok"; } c
     csp.inlineExecutions === 0 && csp.gateMarker()
       && gateReqs.length === 1 && gateReqs[0].source === undefined && typeof gateReqs[0].token === "string"
       && v.pauseCalls > 0 && v.paused && !l.hasAttribute("autoplay")
-      && v.getAttribute("data-nimb-no-autoplay-unlocked") === "1");
+      && v.getAttribute("data-safeguard-no-autoplay-unlocked") === "1");
 
   const defOn = createEnv({ hint: true, storage: { [ENABLED_KEY]: true }, deferRoot: true });
   defOn.run();

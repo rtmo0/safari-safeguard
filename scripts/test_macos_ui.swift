@@ -697,7 +697,7 @@ struct MacOSUISuite {
                && resetOnB == ListDisplayOrder.cleared && ListDisplayOrder.exportedKeys(devB, order: resetOnB!, key: key) == []
                && ListDisplayOrder.sorted(devB, order: resetOnB!).compactMap(key) == ["a", "b", "c", "d", "e"], "reset syncs")
 
-        let suiteName = "nimb.list-order-sync.\(UUID().uuidString)"
+        let suiteName = "safeguard.list-order-sync.\(UUID().uuidString)"
         let suite = UserDefaults(suiteName: suiteName)!
         defer { suite.removePersistentDomain(forName: suiteName) }
         ListDisplayOrder.adopt(sentReorder, to: devB, key: "order", baseline: ListDisplayOrder.synced("order", defaults: suite), defaults: suite, itemKey: key)

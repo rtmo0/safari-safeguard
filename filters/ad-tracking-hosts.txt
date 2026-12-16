@@ -1,6 +1,6 @@
-! Title: Nimb Ad and Tracking Hosts
+! Title: Safe Guard Ad and Tracking Hosts
 ! Description: Ad and tracking hosts that the default lists only block in part. Hosts that pages rely on, like Facebook login, YouTube video, JW Player, and chat widgets, are left out on purpose.
-! Homepage: https://github.com/rtmo0/nimb
+! Homepage: https://github.com/rtmo0/safari-safeguard
 ! Expires: 4 days
 ||adtech.yahooinc.com^$third-party
 ||advertising-api-eu.amazon.com^$third-party

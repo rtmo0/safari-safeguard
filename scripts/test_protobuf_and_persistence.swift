@@ -1,6 +1,6 @@
 import Foundation
 import SwiftProtobuf
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated protobuf & persistence suite: ProtobufDataManager reliability,
 // corruption recovery, 3-way merges, selected sites, auto-update categories,
@@ -16,7 +16,7 @@ private func expect(_ condition: Bool, _ message: String) {
 struct ProtobufAndPersistenceSuite {
     static func main() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimb-protobuf-suite-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("safeguard-protobuf-suite-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -92,7 +92,7 @@ struct ProtobufAndPersistenceSuite {
         let bg = makeManager(root: root); await bg.loadData()
         let filter = FilterList(name: "Remote title", url: URL(string: "https://example.com/list.txt")!, category: .custom, isCustom: true, isSelected: true)
         let inlineID = UUID()
-        let inline = FilterList(id: inlineID, name: "Local rules", url: URL(string: "nimb://userlist/\(inlineID)")!, category: .custom, isCustom: true)
+        let inline = FilterList(id: inlineID, name: "Local rules", url: URL(string: "safeguard://userlist/\(inlineID)")!, category: .custom, isCustom: true)
         expect(await bg.updateFilterLists([filter, inline]), "seed")
         let dlBase = bg.getFilterLists()
         var downloaded = dlBase; downloaded[0].version = "downloaded"
@@ -185,7 +185,7 @@ struct ProtobufAndPersistenceSuite {
     }
 
     private static func testInlineFilterSelection(root: URL) async {
-        let id = UUID(), url = URL(string: "nimb://userlist/\(id.uuidString)")!
+        let id = UUID(), url = URL(string: "safeguard://userlist/\(id.uuidString)")!
         var filter = FilterList(id: id, name: "User Rules", url: url, category: .custom, isCustom: true, isSelected: true)
         var m = makeManager(root: root); await m.loadData()
         for selected in [true, false, true] {
@@ -200,7 +200,7 @@ struct ProtobufAndPersistenceSuite {
         }
 
         // Legacy placeholder recovery
-        var comps = URLComponents(); comps.scheme = "nimb-invalid-filter"; comps.path = "unavailable"
+        var comps = URLComponents(); comps.scheme = "safeguard-invalid-filter"; comps.path = "unavailable"
         comps.queryItems = [URLQueryItem(name: "source", value: url.absoluteString)]
         filter.url = comps.url!; filter.isCustom = false; filter.category = .ads; filter.description = ""; filter.isSelected = true
         expect(await m.updateFilterLists([filter]), "legacy enabled")
@@ -209,7 +209,7 @@ struct ProtobufAndPersistenceSuite {
         expect(recOn.url == url && recOn.isInlineUserList && recOn.isCustom && recOn.isSelected, "recover enabled placeholder")
 
         filter.isSelected = false; expect(await m.updateFilterLists([filter]), "legacy disabled")
-        let file = root.appendingPathComponent("nimb_data.pb")
+        let file = root.appendingPathComponent("safeguard_data.pb")
         let bytes = try! Data(contentsOf: file); try! (bytes + bytes).write(to: file, options: .atomic)
         m = makeManager(root: root); await m.loadData()
         let recOff = m.getFilterLists().first { $0.id == id }!
@@ -227,11 +227,11 @@ struct ProtobufAndPersistenceSuite {
             let loaded = m.getFilterLists().first { $0.id == builtIn.id }
             expect(loaded?.selectedSites == selected && loaded?.onlySelectedSites == only, "site mode persists (#1035)")
         }
-        for bad in ["", "not a URL", "https:///", "ftp://example.com/filter.txt", "nimb://other/123"] {
+        for bad in ["", "not a URL", "https:///", "ftp://example.com/filter.txt", "safeguard://other/123"] {
             let r = PersistedFilterURL.resolve(bad)
             expect(!r.isUsable && !PersistedFilterURL.resolve(r.url.absoluteString).isUsable, "bad URL disabled \(bad)")
         }
-        for good in ["https://example.com/filter.txt", "http://example.com/filter.txt", "file:///tmp/rules.txt", "NIMB://USERLIST/\(id.uuidString)"] {
+        for good in ["https://example.com/filter.txt", "http://example.com/filter.txt", "file:///tmp/rules.txt", "SAFEGUARD://USERLIST/\(id.uuidString)"] {
             expect(PersistedFilterURL.resolve(good).isUsable, "good URL usable \(good)")
         }
     }
@@ -240,7 +240,7 @@ struct ProtobufAndPersistenceSuite {
         let first = makeManager(root: root); await first.loadData()
         await first.setSelectedBlockingLevel("recover-me"); _ = await first.saveDataImmediately()
         await first.setSelectedBlockingLevel("newer"); _ = await first.saveDataImmediately()
-        let main = root.appendingPathComponent("nimb_data.pb"), backup = root.appendingPathComponent("nimb_data_backup.pb")
+        let main = root.appendingPathComponent("safeguard_data.pb"), backup = root.appendingPathComponent("safeguard_data_backup.pb")
         let knownGood = try! Data(contentsOf: backup)
         try! Data([0xff, 0x00, 0xff]).write(to: main, options: .atomic)
         try! FileManager.default.moveItem(at: main, to: main.appendingPathExtension("corrupt"))
@@ -338,7 +338,7 @@ struct ProtobufAndPersistenceSuite {
 
     private static func testCorruptMainWithoutBackup(root: URL) async {
         let m = makeManager(root: root); await m.loadData()
-        let dataURL = root.appendingPathComponent("nimb_data.pb"), backupURL = root.appendingPathComponent("nimb_data_backup.pb")
+        let dataURL = root.appendingPathComponent("safeguard_data.pb"), backupURL = root.appendingPathComponent("safeguard_data_backup.pb")
         try! FileManager.default.removeItem(at: backupURL)
         let corrupt = Data([0xff, 0x01, 0xff]); try! corrupt.write(to: dataURL, options: .atomic)
         await m.loadData()
@@ -350,7 +350,7 @@ struct ProtobufAndPersistenceSuite {
     private static func testCorruptionRecovery(root: URL) async {
         let m = makeManager(root: root); await m.loadData()
         await m.setSelectedBlockingLevel("backup-level"); _ = await m.saveDataImmediately()
-        let dataURL = root.appendingPathComponent("nimb_data.pb"), backupURL = root.appendingPathComponent("nimb_data_backup.pb")
+        let dataURL = root.appendingPathComponent("safeguard_data.pb"), backupURL = root.appendingPathComponent("safeguard_data_backup.pb")
         expect(FileManager.default.fileExists(atPath: dataURL.path) && FileManager.default.fileExists(atPath: backupURL.path), "main + backup created")
         await m.setSelectedBlockingLevel("newer-level"); expect(await m.saveDataImmediately(), "save newer")
         let corrupt = Data([0xff, 0x00, 0xff]), goodBackup = try! Data(contentsOf: backupURL)
@@ -371,7 +371,7 @@ struct ProtobufAndPersistenceSuite {
     private static func testMidSessionCorruptionHealsOnNextSave(root: URL) async {
         let m = makeManager(root: root); await m.loadData()
         await m.setSelectedBlockingLevel("before-corruption"); expect(await m.saveDataImmediately(), "initial save")
-        let dataURL = root.appendingPathComponent("nimb_data.pb")
+        let dataURL = root.appendingPathComponent("safeguard_data.pb")
         try! Data([0xff, 0x00, 0xff]).write(to: dataURL, options: .atomic)
         await m.setSelectedBlockingLevel("after-corruption")
         expect(await m.saveDataImmediately() && FileManager.default.fileExists(atPath: dataURL.appendingPathExtension("corrupt").path), "heals & quarantines")
@@ -384,7 +384,7 @@ struct ProtobufAndPersistenceSuite {
         try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try! FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
         let failing = makeManager(root: root); await failing.loadData()
-        expect(failing.lastError != nil && !FileManager.default.fileExists(atPath: root.appendingPathComponent("nimb_data.pb").path), "read-only init fails cleanly")
+        expect(failing.lastError != nil && !FileManager.default.fileExists(atPath: root.appendingPathComponent("safeguard_data.pb").path), "read-only init fails cleanly")
         try! FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
 
         let a = makeManager(root: root), b = makeManager(root: root)
@@ -481,29 +481,29 @@ struct ProtobufAndPersistenceSuite {
         expect(UserScript.matchesLocalImport(existing: other, stableIdentity: "   ", canonicalName: other.name), "blank identity falls back to name")
 
         // Oversized local import rejected before read
-        let oversizedURL = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-508-oversized-\(UUID()).user.js")
+        let oversizedURL = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-508-oversized-\(UUID()).user.js")
         defer { try? FileManager.default.removeItem(at: oversizedURL) }
         try Data(repeating: 0x20, count: UserScriptImportLimits.maximumSourceFileBytes + 1).write(to: oversizedURL)
         do { _ = try UserScriptManager.stageUserScriptImport(fromLocalFile: oversizedURL); expect(false, "oversized accepted") }
         catch UserScriptImportError.fileTooLarge {}
 
         // Protobuf additive field round-trip
-        var msg = Nimb_Data_UserScriptData()
+        var msg = SafeGuard_Data_UserScriptData()
         msg.id = UUID().uuidString; msg.name = "Display Override"; msg.isLocal = true; msg.category = .custom; msg.localImportIdentity = "file:/tmp/example.user.js"
-        let dec = try Nimb_Data_UserScriptData(serializedBytes: msg.serializedData())
+        let dec = try SafeGuard_Data_UserScriptData(serializedBytes: msg.serializedData())
         expect(dec.id == msg.id && dec.name == msg.name && dec.isLocal && dec.category == .custom && dec.hasLocalImportIdentity && dec.localImportIdentity == msg.localImportIdentity, "userscript pb round-trip")
 
-        var fl = Nimb_Data_FilterListData()
+        var fl = SafeGuard_Data_FilterListData()
         fl.id = UUID().uuidString; fl.name = "Manual"; fl.url = "https://example.com/f.txt"; fl.category = .custom; fl.userProvidedName = true; fl.userProvidedDescription = true
-        let decFl = try Nimb_Data_FilterListData(serializedBytes: fl.serializedData())
+        let decFl = try SafeGuard_Data_FilterListData(serializedBytes: fl.serializedData())
         expect(decFl.userProvidedName && decFl.userProvidedDescription && decFl.hasUserProvidedName && decFl.hasUserProvidedDescription, "filter pb flags round-trip")
 
-        var legFl = Nimb_Data_FilterListData(); legFl.id = UUID().uuidString; legFl.name = "Legacy"; legFl.url = "https://example.com/l.txt"; legFl.category = .custom
-        let decLegFl = try Nimb_Data_FilterListData(serializedBytes: legFl.serializedData())
+        var legFl = SafeGuard_Data_FilterListData(); legFl.id = UUID().uuidString; legFl.name = "Legacy"; legFl.url = "https://example.com/l.txt"; legFl.category = .custom
+        let decLegFl = try SafeGuard_Data_FilterListData(serializedBytes: legFl.serializedData())
         expect(!decLegFl.hasUserProvidedName && !decLegFl.hasUserProvidedDescription, "legacy filter pb unset")
 
-        var legUs = Nimb_Data_UserScriptData(); legUs.id = UUID().uuidString; legUs.name = "Legacy"; legUs.isLocal = true; legUs.category = .unspecified
-        let decLegUs = try Nimb_Data_UserScriptData(serializedBytes: legUs.serializedData())
+        var legUs = SafeGuard_Data_UserScriptData(); legUs.id = UUID().uuidString; legUs.name = "Legacy"; legUs.isLocal = true; legUs.category = .unspecified
+        let decLegUs = try SafeGuard_Data_UserScriptData(serializedBytes: legUs.serializedData())
         expect(!decLegUs.hasLocalImportIdentity && decLegUs.category == .unspecified, "legacy userscript pb unset")
     }
 
@@ -526,8 +526,8 @@ struct ProtobufAndPersistenceSuite {
     // MARK: - UserScript Persistence Race Contracts
 
     private static func testUserScriptPersistenceRaces() {
-        func rec(_ id: String, _ enabled: Bool, _ name: String, url: String = "", isLocal: Bool = false) -> Nimb_Data_UserScriptData {
-            var v = Nimb_Data_UserScriptData()
+        func rec(_ id: String, _ enabled: Bool, _ name: String, url: String = "", isLocal: Bool = false) -> SafeGuard_Data_UserScriptData {
+            var v = SafeGuard_Data_UserScriptData()
             v.id = id; v.isEnabled = enabled; v.name = name; v.url = url; v.isLocal = isLocal
             return v
         }

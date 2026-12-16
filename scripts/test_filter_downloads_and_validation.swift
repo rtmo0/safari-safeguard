@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated filter downloads, validation, diff updates, artifact storage,
 // mirrors, metadata loading/policy, user list conditionals, and include resolution suite.
@@ -172,7 +172,7 @@ struct FilterDownloadsAndValidationSuite {
 
     private static func testArtifactStorage() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("nimb-artifact-\(UUID().uuidString)")
+        let root = fm.temporaryDirectory.appendingPathComponent("safeguard-artifact-\(UUID().uuidString)")
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         let now = Date()
@@ -221,7 +221,7 @@ struct FilterDownloadsAndValidationSuite {
         let custom = try make("custom-\(UUID()).txt", old: true), settings = try make("ProtobufData", folder: true), unknown = try make("temp_notes.txt", old: true)
         let scratch = root.appendingPathComponent("Library/Caches/FilterCompilation")
         try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
-        func tempName() -> String { "temp_com.rtmo0.Nimb.Blocker-Ads_\(UUID().uuidString).txt" }
+        func tempName() -> String { "temp_com.rtmo0.SafeGuard.Blocker-Ads_\(UUID().uuidString).txt" }
         let input = try make(tempName()), scratchInput = try make(tempName(), in: scratch)
         let outside = try make("outside", folder: true), outsideInput = try make(tempName(), in: outside)
         let symlink = root.appendingPathComponent(tempName()); try fm.createSymbolicLink(at: symlink, withDestinationURL: outsideInput)
@@ -302,7 +302,7 @@ struct FilterDownloadsAndValidationSuite {
     // MARK: - 3. FilterDownloadProcessor
 
     private static func testDownloadProcessor() async throws {
-        let container = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-dlproc-\(UUID().uuidString)", isDirectory: true)
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-dlproc-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: container) }
 
@@ -511,7 +511,7 @@ struct FilterDownloadsAndValidationSuite {
         } catch { fail("hedged threw \(error)") }
 
         // Delta updates & FilterPatchCache sharing/cancellation
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-chain-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-chain-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let filter = FilterList(name: "Missing", url: primary, category: .custom, isCustom: true)
@@ -707,7 +707,7 @@ struct FilterDownloadsAndValidationSuite {
             ("ubo:subscribe?location=https%3A%2F%2Fexample.com%2Fubo.txt&amp;title=FilterLists%20Fix", "https://example.com/ubo.txt", "FilterLists Fix"),
             ("adguard:subscribe?location=https%3A%2F%2Fexample.com%2Fag.txt&title=AdGuard%20List", "https://example.com/ag.txt", "AdGuard List"),
             ("https://subscribe.adblockplus.org/?location=https%3A%2F%2Fexample.com%2Flist.txt%3Fa%3D1%26b%3D2&title=Query%20List", "https://example.com/list.txt?a=1&b=2", "Query List"),
-            ("nimb://subscribe?url=https%3A%2F%2Fexample.com%2Fwb.txt", "https://example.com/wb.txt", nil),
+            ("safeguard://subscribe?url=https%3A%2F%2Fexample.com%2Fwb.txt", "https://example.com/wb.txt", nil),
         ] as [(String, String, String?)] {
             let parsed = FilterListSubscriptionLink.parse(raw)
             expect(parsed?.location.absoluteString == loc && parsed?.title == title, "subscription \(raw)")
@@ -717,7 +717,7 @@ struct FilterDownloadsAndValidationSuite {
         expect(rt?.location == rtLoc && rt?.title == "Test + List", "appURL round-trip")
         for badSub in [
             "abp:other?location=https%3A%2F%2Fexample.com%2Flist.txt", "adguard://activate?location=https%3A%2F%2Fexample.com%2Flist.txt",
-            "nimb://open?location=https%3A%2F%2Fexample.com%2Flist.txt", "abp:subscribe?location=javascript%3Aalert(1)&title=XSS",
+            "safeguard://open?location=https%3A%2F%2Fexample.com%2Flist.txt", "abp:subscribe?location=javascript%3Aalert(1)&title=XSS",
             "abp:subscribe?location=file%3A%2F%2F%2Fetc%2Fpasswd&title=File", "abp:subscribe?location=https%3A%2F%2Fexample.com%2Fevil.user.js&title=Script",
             "https://subscribe.adblockplus.org/?location=https%3A%2F%2Fsubscribe.adblockplus.org%2F%3Flocation%3Dhttps%3A%2F%2Fexample.com%2Fa.txt",
         ] { expect(FilterListSubscriptionLink.parse(badSub) == nil, "invalid subscription \(badSub)") }
@@ -860,15 +860,15 @@ struct FilterDownloadsAndValidationSuite {
     // MARK: - 9. User List Conditionals
 
     private static func testUserListConditionals() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-cond-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-cond-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("rules.txt")
-        try "example.com##.always\n!#if ext_ublock\nexample.com##.nimb\n!#else\nexample.com#%#//scriptlet('trusted-set-attr', 'path', 'd', 'M0 0')\n!#endif".write(to: file, atomically: true, encoding: .utf8)
+        try "example.com##.always\n!#if ext_ublock\nexample.com##.safeguard\n!#else\nexample.com#%#//scriptlet('trusted-set-attr', 'path', 'd', 'M0 0')\n!#endif".write(to: file, atomically: true, encoding: .utf8)
 
-        let pasted = FilterList(id: UUID(), name: "Mine", url: URL(string: "nimb://userlist/\(UUID())")!, category: .custom, isCustom: true)
+        let pasted = FilterList(id: UUID(), name: "Mine", url: URL(string: "safeguard://userlist/\(UUID())")!, category: .custom, isCustom: true)
         let resolved = pasted.engineInputURL(at: file)
-        expect(try resolved != file && String(contentsOf: resolved, encoding: .utf8).components(separatedBy: "\n") == ["example.com##.always", "example.com##.nimb"], "pasted !#if resolved")
+        expect(try resolved != file && String(contentsOf: resolved, encoding: .utf8).components(separatedBy: "\n") == ["example.com##.always", "example.com##.safeguard"], "pasted !#if resolved")
         expect((try String(contentsOf: file, encoding: .utf8)).contains("!#else"), "typed rules unchanged")
         let downloaded = FilterList(id: UUID(), name: "List", url: URL(string: "https://example.com/list.txt")!, category: .custom, isCustom: true)
         let plain = dir.appendingPathComponent("plain.txt"); try "example.com##.ad".write(to: plain, atomically: true, encoding: .utf8)

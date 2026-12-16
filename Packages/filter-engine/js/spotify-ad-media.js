@@ -8,7 +8,7 @@ function spotifyAdMedia() {
     // From AdGuard Base (AdguardFilters, GPL-3.0).
     'use strict';
     if (location.hostname !== 'open.spotify.com') return;
-    const key = Symbol.for('Nimb.spotifyAdMedia');
+    const key = Symbol.for('SafeGuard.spotifyAdMedia');
     if (window[key]) return;
     Object.defineProperty(window, key, { value: true });
     const then = Promise.prototype.then;

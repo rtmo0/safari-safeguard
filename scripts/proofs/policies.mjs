@@ -635,7 +635,7 @@ const popupSteps = [
     s => s.op.eq(5).and(s.st.ne(0), notLive(s))),
 ];
 
-// SwipeBackGestureState (Nimb/SwipeBackNavigation.swift): interactive macOS back-swipe state machine.
+// SwipeBackGestureState (SafeGuard/SwipeBackNavigation.swift): interactive macOS back-swipe state machine.
 // Progress and amount are encoded in permille (0..1000): 300 = 0.30, 500 = 0.50, 995 = 0.995, 1000 = 1.00.
 // Axis classifies a scroll event after accumulation: 'short' (< 8 pt), 'back' (>= 8 pt right-dominant), 'other' (vertical or left).
 export const swipeOps = ['scroll', 'track', 'finishCommit', 'abort'];
@@ -960,7 +960,7 @@ const onboardingFlowSteps = [
     e => e.op.is('advance').and(e.step.is('setup').not())),
 ];
 
-// UpgradeStateStore.startupPendingAction + unappliedFilterChangesToken (NimbCore/SharedAutoUpdateManager.swift):
+// UpgradeStateStore.startupPendingAction + unappliedFilterChangesToken (SafeGuardCore/SharedAutoUpdateManager.swift):
 // Preserves unapplied filter changes across relaunches (#1213) without clearing concurrent edits.
 // Action codes: 0 = none, 1 = rebuild, 2 = keepPending, 3 = scheduleBasicAutoApply.
 decision('startupPendingAction',

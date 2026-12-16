@@ -1,4 +1,4 @@
-// Editor entry for Nimb's CodeMirror host. Re-bundled to:
+// Editor entry for Safe Guard's CodeMirror host. Re-bundled to:
 //  - pick the language from `language` (JavaScript, CSS, or filter rules)
 //  - keep syntax highlighting on for typical userscripts instead of disabling
 //    it whenever a single line exceeds 8192 chars; only drop it for genuinely
@@ -93,7 +93,7 @@ function theme() {
     ".cm-search input": { backgroundColor: "var(--cm-input-background)", color: "var(--cm-foreground)", border: "1px solid var(--cm-border)", borderRadius: "8px", padding: "6px 8px" },
     ".cm-search button": { backgroundColor: "var(--cm-button-background)", color: "var(--cm-foreground)", border: "1px solid var(--cm-border)", borderRadius: "8px", padding: "6px 10px" },
     ".cm-search button:hover": { backgroundColor: "var(--cm-button-hover)" },
-    ".cm-nimb-match-count": { color: "var(--cm-gutter-foreground)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+    ".cm-safeguard-match-count": { color: "var(--cm-gutter-foreground)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
     ".cm-panels": { backgroundColor: "var(--cm-panel-background)", color: "var(--cm-foreground)" },
     ".cm-matchingBracket": { backgroundColor: "var(--cm-bracket-match)", outline: "1px solid var(--cm-border)" },
   });
@@ -270,15 +270,15 @@ const matchCounter = ViewPlugin.fromClass(class {
     const field = editorView.dom.querySelector(".cm-search .cm-textfield[name=search]");
     if (!field) return;
     let label = field.nextElementSibling;
-    if (!label?.classList.contains("cm-nimb-match-count")) {
+    if (!label?.classList.contains("cm-safeguard-match-count")) {
       label = document.createElement("span");
-      label.className = "cm-nimb-match-count";
+      label.className = "cm-safeguard-match-count";
       field.after(label);
       // Previous and next wrap as one unit, so they never split across rows.
       const next = editorView.dom.querySelector(".cm-search button[name=next]");
       const prev = editorView.dom.querySelector(".cm-search button[name=prev]");
       const pair = document.createElement("span");
-      pair.className = "cm-nimb-nav";
+      pair.className = "cm-safeguard-nav";
       next.before(pair);
       pair.append(next, prev);
     }
@@ -332,7 +332,7 @@ function visibleRuleDecorations(editorView, lineKinds) {
       const kind = lineKinds[String(line.number - 1)];
       if (kind && RULE_KINDS.has(kind) && !seen.has(line.number)) {
         ranges.push(Decoration.line({
-          attributes: { class: `nimb-rule-${kind}` },
+          attributes: { class: `safeguard-rule-${kind}` },
         }).range(line.from));
         seen.add(line.number);
       }
@@ -364,7 +364,7 @@ function reconfigure(compartment, extension) {
   if (view) view.dispatch({ effects: compartment.reconfigure(extension) });
 }
 
-window.nimbEditor = {
+window.safeguardEditor = {
   boot(config) {
     const text = config.text ?? "";
     const analysis = analyze(text);

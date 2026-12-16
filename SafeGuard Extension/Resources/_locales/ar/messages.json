@@ -1,0 +1,344 @@
+{
+  "popup_site_enabled": {
+    "message": "Safe Guard على هذا الموقع"
+  },
+  "context_menu_zap_element": {
+    "message": "إخفاء عنصر",
+    "description": "Right-click context menu item that activates the Element Zapper on the clicked element."
+  },
+  "extension_name": {
+    "message": "Safe Guard",
+    "description": "The display name for the extension."
+  },
+  "extension_description": {
+    "message": "يحظر أكثر الإعلانات وطرق التتبع إزعاجًا، بما في ذلك YouTube.",
+    "description": "Description of what the extension does."
+  },
+  "popup_status_loading": {
+    "message": "جارٍ التحميل…",
+    "description": "Popup status shown while loading state is being resolved."
+  },
+  "popup_element_zapper": {
+    "message": "أداة إخفاء العناصر",
+    "description": "Section title for the element zapper controls in the popup."
+  },
+  "popup_button_activate": {
+    "message": "تفعيل",
+    "description": "Button label to activate element zapper mode."
+  },
+  "popup_button_clear": {
+    "message": "مسح",
+    "description": "Button label to clear all zapper rules for the current site."
+  },
+  "popup_rules": {
+    "message": "القواعد",
+    "description": "Label for the disclosure button that expands saved zapper rules."
+  },
+  "popup_button_open_short": {
+    "message": "فتح Safe Guard",
+    "description": "Button label in the popup header that opens the Safe Guard app. Keep the product name Safe Guard."
+  },
+  "popup_rules_empty": {
+    "message": "لا توجد قواعد",
+    "description": "Empty-state text shown when no zapper rules exist for the current site."
+  },
+  "popup_rule_delete_aria": {
+    "message": "حذف القاعدة",
+    "description": "Accessible label for deleting a saved zapper rule."
+  },
+  "popup_error_load_rules": {
+    "message": "تعذر تحميل القواعد.",
+    "description": "Error shown when popup fails to load zapper rules."
+  },
+  "popup_error_delete_rule": {
+    "message": "تعذر حذف القاعدة.",
+    "description": "Error shown when popup fails to delete a zapper rule."
+  },
+  "popup_status_disabling": {
+    "message": "جارٍ التعطيل…",
+    "description": "Transient status shown while disabling blocking on the current site."
+  },
+  "popup_status_enabling": {
+    "message": "جارٍ التفعيل…",
+    "description": "Transient status shown while enabling blocking on the current site."
+  },
+  "popup_status_disabled": {
+    "message": "معطّل",
+    "description": "Status label indicating blocking is disabled on the current site."
+  },
+  "popup_status_paused": {
+    "message": "متوقف مؤقتًا",
+    "description": "Status label indicating blocking is globally paused."
+  },
+  "popup_status_partially_paused": {
+    "message": "متوقفة جزئيًا",
+    "description": "Status label indicating that some blocking components are paused."
+  },
+  "popup_status_active": {
+    "message": "نشط",
+    "description": "Status label indicating blocking is active on the current site."
+  },
+  "popup_error_update_site_setting": {
+    "message": "تعذر تحديث إعداد الموقع.",
+    "description": "Error shown when popup fails to update per-site enabled state."
+  },
+  "popup_warning_open_app_to_apply": {
+    "message": "افتح Safe Guard لإنهاء تطبيق عوامل التصفية.",
+    "description": "Warning shown when the site toggle persisted but a full filter apply is still required."
+  },
+  "popup_error_zapper_unavailable": {
+    "message": "أداة إخفاء العناصر غير متاحة في هذه الصفحة.",
+    "description": "Error shown when zapper cannot be activated on the current tab."
+  },
+  "popup_error_clear_rules": {
+    "message": "تعذر مسح قواعد الإخفاء.",
+    "description": "Error shown when popup fails to clear zapper rules for the current site."
+  },
+  "popup_status_unsupported": {
+    "message": "غير مدعوم",
+    "description": "Status label indicating current page does not support popup actions."
+  },
+  "popup_status_unavailable": {
+    "message": "غير متاح",
+    "description": "Status label indicating the current site setting could not be read."
+  },
+  "popup_status_checking": {
+    "message": "جارٍ التحقق…",
+    "description": "Status label shown while popup checks current page and state."
+  },
+  "popup_error_load_popup": {
+    "message": "تعذر تحميل النافذة المنبثقة.",
+    "description": "Error shown if popup initialization fails."
+  },
+  "zapper_aria_label": {
+    "message": "أداة إخفاء العناصر في Safe Guard",
+    "description": "Accessible label for the in-page element zapper toolbar."
+  },
+  "zapper_button_undo": {
+    "message": "تراجع",
+    "description": "Button label to undo last zapper action."
+  },
+  "zapper_button_redo": {
+    "message": "إعادة",
+    "description": "Button label to redo the last zapper action that was undone."
+  },
+  "zapper_button_more": {
+    "message": "خيارات إضافية",
+    "description": "Tooltip label for the overflow menu button in zapper toolbar."
+  },
+  "zapper_button_select_parent": {
+    "message": "تحديد العنصر الأب",
+    "description": "Tooltip for choosing the parent element in refine mode."
+  },
+  "zapper_button_select_child": {
+    "message": "تحديد العنصر الفرعي",
+    "description": "Tooltip for choosing the child element in refine mode."
+  },
+  "zapper_button_add_custom_rule": {
+    "message": "إضافة قاعدة CSS مخصصة…",
+    "description": "Menu item label for adding a manual CSS selector rule."
+  },
+  "zapper_button_done": {
+    "message": "تم",
+    "description": "Button label to finish zapper mode."
+  },
+  "zapper_button_add_rule": {
+    "message": "إضافة قاعدة",
+    "description": "Button label that hides the selected element and saves a permanent rule."
+  },
+  "zapper_button_hide_once": {
+    "message": "إخفاء مرة واحدة",
+    "description": "Button label to hide the selected element until the page reloads, without saving a rule."
+  },
+  "zapper_button_cancel": {
+    "message": "إلغاء",
+    "description": "Button label to close the element zapper and undo every hide made in this session."
+  },
+  "zapper_error_enter_selector": {
+    "message": "أدخل محدد CSS.",
+    "description": "Validation error shown when manual selector input is empty."
+  },
+  "zapper_error_rule_syntax_invalid": {
+    "message": "صيغة قاعدة CSS غير صحيحة.",
+    "description": "Validation error shown when manual CSS rule syntax is invalid."
+  },
+  "zapper_error_selector_too_long": {
+    "message": "المحدد طويل جدًا.",
+    "description": "Validation error shown when manual selector exceeds max length."
+  },
+  "zapper_error_selector_syntax_invalid": {
+    "message": "صيغة المحدد غير صحيحة.",
+    "description": "Validation error shown when selector cannot be parsed."
+  },
+  "zapper_toast_rule_exists": {
+    "message": "القاعدة موجودة بالفعل.",
+    "description": "Toast shown when trying to add a duplicate manual rule."
+  },
+  "zapper_toast_already_hidden": {
+    "message": "مخفي بالفعل.",
+    "description": "Toast shown when picked element is already hidden by existing rule."
+  },
+  "zapper_toast_rule_saved": {
+    "message": "تم حفظ القاعدة لهذا الموقع.",
+    "description": "Toast shown after successfully adding a manual rule."
+  },
+  "zapper_toast_hidden_and_saved": {
+    "message": "تم الإخفاء. تم حفظ القاعدة لهذا الموقع.",
+    "description": "Toast shown after hiding selected element and saving generated rule."
+  },
+  "zapper_toast_hidden_until_reload": {
+    "message": "مخفي حتى إعادة التحميل.",
+    "description": "Toast shown after hiding an element that stays hidden only until the page reloads."
+  },
+  "zapper_prompt_enter_selector": {
+    "message": "أدخل محدد CSS لهذا الموقع",
+    "description": "Prompt text shown when user adds a manual selector rule."
+  },
+  "zapper_toast_undone": {
+    "message": "تم التراجع.",
+    "description": "Toast shown after undoing the last zapper action."
+  },
+  "zapper_toast_unable_create_rule": {
+    "message": "تعذر إنشاء قاعدة لهذا العنصر.",
+    "description": "Toast shown when selector generation fails for selected element."
+  },
+  "zapper_toast_enabled": {
+    "message": "تم تفعيل أداة إخفاء العناصر.",
+    "description": "Toast shown when zapper mode is enabled."
+  },
+  "zapper_toast_disabled": {
+    "message": "تم تعطيل أداة إخفاء العناصر.",
+    "description": "Toast shown when zapper mode is disabled."
+  },
+  "popup_userscripts": {
+    "message": "سكربتات المستخدم",
+    "description": "Section title for userscripts that match the current page in the popup."
+  },
+  "popup_userscripts_empty": {
+    "message": "لا توجد سكربتات مستخدم تعمل على هذه الصفحة.",
+    "description": "Empty state shown when no userscripts match or run on the current page."
+  },
+  "popup_error_update_userscript": {
+    "message": "تعذّر تحديث إعداد سكربت المستخدم.",
+    "description": "Error shown when popup fails to update a per-site userscript setting."
+  },
+  "popup_paused_prompt_title": {
+    "message": "الإيقاف المؤقت",
+    "description": "Title shown in the popup when global blocking is paused."
+  },
+  "popup_paused_partial_prompt_title": {
+    "message": "تم إيقاف بعض مكونات الحظر",
+    "description": "Title shown in the popup when only some blocking components are paused."
+  },
+  "popup_paused_prompt_message": {
+    "message": "استئناف الحظر يعيد جميع المكونات.",
+    "description": "Prompt explaining how to restore global blocking."
+  },
+  "popup_button_resume_blocking": {
+    "message": "استئناف الحظر",
+    "description": "Button that requests the containing app to resume global blocking."
+  },
+  "popup_status_resuming": {
+    "message": "جارٍ الاستئناف…",
+    "description": "Transient status shown while global blocking is being resumed."
+  },
+  "popup_status_error": {
+    "message": "خطأ",
+    "description": "Status shown when popup state cannot be loaded."
+  },
+  "popup_error_resume_blocking": {
+    "message": "تعذر استئناف الحظر.",
+    "description": "Error shown when global blocking cannot be resumed."
+  },
+  "popup_error_resume_unavailable": {
+    "message": "افتح Safe Guard لاستئناف الحظر. يجب أن يكون التطبيق قيد التشغيل.",
+    "description": "Shown when the containing app is unavailable while resuming blocking."
+  },
+  "popup_button_update_filters": {
+    "message": "تحديث الفلاتر",
+    "description": "Button label for starting a background filter update from the popup."
+  },
+  "popup_error_filter_update": {
+    "message": "فشل تحديث الفلاتر.",
+    "description": "Error status shown when a background filter update fails."
+  },
+  "popup_error_filter_update_start": {
+    "message": "تعذر بدء تحديث الفلاتر.",
+    "description": "Error shown when the background filter update cannot be started."
+  },
+  "popup_content_filtering": {
+    "message": "تصفية المحتوى",
+    "description": "Label for the popup switch that turns filter lists on or off for the current site."
+  },
+  "popup_autoplay": {
+    "message": "حظر التشغيل التلقائي",
+    "description": "Section title for the Autoplay controls in the popup; on by default."
+  },
+  "popup_autoplay_site": {
+    "message": "حظر التشغيل التلقائي على هذا الموقع",
+    "description": "Label for the per-site autoplay switch; overrides the global default either way."
+  },
+  "popup_cosmetic_filtering": {
+    "message": "التصفية التجميلية",
+    "description": "Label for the per-site cosmetic filtering switch inside the popup's More section."
+  },
+  "popup_status_pending": {
+    "message": "قيد الانتظار"
+  },
+  "popup_status_update_pending": {
+    "message": "تحديث قيد الانتظار"
+  },
+  "popup_warning_open_app_to_finish_update": {
+    "message": "افتح Safe Guard لإنهاء التحديث واستعادة حظر السكربتات والعناصر التجميلية."
+  },
+  "popup_filter_categories_heading": {
+    "message": "الفئات",
+    "description": "Heading inside the Content Filtering popup dropdown when showing filter categories."
+  },
+  "popup_filter_lists_heading": {
+    "message": "قوائم التصفية",
+    "description": "Heading inside the Content Filtering popup dropdown when showing individual filter lists."
+  },
+  "popup_show_lists": {
+    "message": "إظهار القوائم",
+    "description": "Button to switch the Content Filtering dropdown from categories to individual filter lists."
+  },
+  "popup_show_categories": {
+    "message": "إظهار الفئات",
+    "description": "Button to switch the Content Filtering dropdown from individual filter lists back to categories."
+  },
+  "popup_override_on_site": {
+    "message": "مفعّل لهذا الموقع فقط",
+    "description": "Caption shown under a feature switch that is enabled only for the current site while off globally."
+  },
+  "popup_override_off_site": {
+    "message": "معطّل على هذا الموقع",
+    "description": "Caption shown under a feature switch that is excluded on the current site while on globally."
+  },
+  "popup_override_saved": {
+    "message": "تم حفظ إعداد الموقع",
+    "description": "Caption shown when a site has a saved override that currently matches the global default."
+  },
+  "popup_override_off_globally": {
+    "message": "معطّل في الإعدادات",
+    "description": "Caption shown when a feature is disabled globally in Settings and has no override for this site."
+  },
+  "popup_follows_settings": {
+    "message": "يتبع الإعدادات الافتراضية",
+    "description": "Footer summary shown when the current site has no per-site overrides."
+  },
+  "popup_override_count_one": {
+    "message": "استثناء واحد على هذا الموقع",
+    "description": "Footer summary shown when the current site has one per-site override."
+  },
+  "popup_override_count_other": {
+    "message": "$COUNT$ استثناءات على هذا الموقع",
+    "description": "Footer summary shown when the current site has multiple per-site overrides.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  }
+}

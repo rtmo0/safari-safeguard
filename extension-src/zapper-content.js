@@ -1,4 +1,4 @@
-// Nimb Element Zapper — lightweight rule-applier (WebExtension content script)
+// Safe Guard Element Zapper — lightweight rule-applier (WebExtension content script)
 //
 // - Persists per-site CSS selectors in browser.storage.local
 // - Applies saved selectors on every page load
@@ -20,16 +20,16 @@
   }
 
   // One copy per document.
-  if (window.__nimbZapperLoaded) return;
-  window.__nimbZapperLoaded = true;
+  if (window.__safeguardZapperLoaded) return;
+  window.__safeguardZapperLoaded = true;
 
-  const STORAGE_PREFIX = 'nimb.zapperRules.v1:';
-  const META_PREFIX = 'nimb.zapperMeta.v1:';
+  const STORAGE_PREFIX = 'safeguard.zapperRules.v1:';
+  const META_PREFIX = 'safeguard.zapperMeta.v1:';
   // Until native answers on a fresh page, the last known pause keeps rules off.
-  const PAUSED_CACHE_KEY = 'nimb.zapperPaused.v1';
-  const HAS_RULES_CACHE_KEY = 'nimb.zapperHasRules.v1';
-  const STYLE_ID = 'nimb-zapper-style';
-  const TEMP_STYLE_ID = 'nimb-zapper-temp-style';
+  const PAUSED_CACHE_KEY = 'safeguard.zapperPaused.v1';
+  const HAS_RULES_CACHE_KEY = 'safeguard.zapperHasRules.v1';
+  const STYLE_ID = 'safeguard-zapper-style';
+  const TEMP_STYLE_ID = 'safeguard-zapper-temp-style';
   const MAX_RULES_PER_SITE = 200;
   // Native state changes are pushed through the background port. Keep only a
   // coarse top-frame fallback for Safari sessions where that port is lost.
@@ -96,7 +96,7 @@
     if (!host) return null;
     try {
       return await withTimeout(browser.runtime.sendMessage({
-        action: 'nimb:zapper:setDisabled',
+        action: 'safeguard:zapper:setDisabled',
         hostname: host,
         disabled: Boolean(disabled)
       }), NATIVE_MESSAGE_TIMEOUT_MS, 'Zapper state update timed out.');
@@ -107,7 +107,7 @@
 
   async function migrateLegacyZapperRulesDisabled(host, rules = null, legacyDisabled) {
     if (!host) return false;
-    const key = `nimb.zapperRulesDisabled.v1:${host}`;
+    const key = `safeguard.zapperRulesDisabled.v1:${host}`;
     try {
       if (legacyDisabled === undefined) legacyDisabled = (await browser.storage.local.get(key))[key] === true;
       if (!legacyDisabled) {
@@ -129,7 +129,7 @@
     if (!host) return false;
     try {
       const response = await withTimeout(browser.runtime.sendMessage({
-        action: 'nimb:getSiteDisabledState',
+        action: 'safeguard:getSiteDisabledState',
         host
       }), NATIVE_MESSAGE_TIMEOUT_MS, 'Site state lookup timed out.');
       if (!response || response.ok !== true || typeof response.disabled !== 'boolean') {
@@ -214,7 +214,7 @@
   }
 
   async function loadSiteState(host) {
-    const legacyKey = `nimb.zapperRulesDisabled.v1:${host}`;
+    const legacyKey = `safeguard.zapperRulesDisabled.v1:${host}`;
     const cached = await browser.storage.local.get([
       storageKey(host), metaKey(host), legacyKey, PAUSED_CACHE_KEY, HAS_RULES_CACHE_KEY
     ]).catch(() => ({}));
@@ -262,7 +262,7 @@
     }
     try {
       const response = await withTimeout(browser.runtime.sendMessage({
-        action: 'nimb:zapper:syncRules',
+        action: 'safeguard:zapper:syncRules',
         hostname: host,
         ...payload
       }), NATIVE_MESSAGE_TIMEOUT_MS, 'Zapper sync timed out.');
@@ -290,10 +290,10 @@
   async function fetchRulesFromNative(host) {
     if (!host) return null;
     try {
-      const initialization = globalThis.__nimbZapperInitialization;
-      delete globalThis.__nimbZapperInitialization;
+      const initialization = globalThis.__safeguardZapperInitialization;
+      delete globalThis.__safeguardZapperInitialization;
       const response = await initialization || await withTimeout(browser.runtime.sendMessage({
-        action: 'nimb:zapper:getRules',
+        action: 'safeguard:zapper:getRules',
         hostname: host
       }), NATIVE_MESSAGE_TIMEOUT_MS, 'Zapper fetch timed out.');
       const nativeState = normalizeNativeZapperState(response);
@@ -384,7 +384,7 @@
       if (document.visibilityState === 'hidden') return;
       if (ruleSyncInFlight) return;
       ruleSyncInFlight = true;
-      browser.runtime.sendMessage({ action: 'nimb:zapper:broadcastReload' })
+      browser.runtime.sendMessage({ action: 'safeguard:zapper:broadcastReload' })
         .catch(() => {})
         .finally(() => {
           ruleSyncInFlight = false;
@@ -416,7 +416,7 @@
       && state.rules.length === 0
       && !cached.meta.pendingSync
       && !cached.legacyDisabled
-      && !globalThis.__nimbZapperInitialization;
+      && !globalThis.__safeguardZapperInitialization;
     if (skipNative) return;
 
     const nativeState = await fetchRulesFromNative(state.host);
@@ -476,7 +476,7 @@
     window.addEventListener('pageshow', (e) => { if (e.persisted) event.addListener(listener); });
   };
 
-  globalThis.__nimbZapperCore = {
+  globalThis.__safeguardZapperCore = {
     STYLE_ID,
     MAX_RULES_PER_SITE,
     state,
@@ -491,7 +491,7 @@
 
   listenWhileShown(browser.runtime.onMessage, (message, _sender, sendResponse) => {
     if (!message || typeof message !== 'object') return;
-    if (message.type === 'nimb:zapper:reloadRules') {
+    if (message.type === 'safeguard:zapper:reloadRules') {
       const reply = (payload) => {
         if (typeof sendResponse === 'function') sendResponse(payload);
         return payload;

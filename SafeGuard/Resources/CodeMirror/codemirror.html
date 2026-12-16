@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+>
+<title>CodeMirror</title>
+<style>
+:root {
+  color-scheme: light dark;
+  /* The sheet's own surface shows through, so the title bar and the text
+     sit on one color instead of a white bar over gray. */
+  --cm-background: transparent;
+  --cm-foreground: -apple-system-label;
+  --cm-caret: -apple-system-blue;
+  --cm-selection: rgba(0, 122, 255, 0.18);
+  /* One flat color, so a sheet's rounded corners clip only background, not a
+     separate line-number column. */
+  --cm-gutter-background: var(--cm-background);
+  --cm-gutter-foreground: -apple-system-secondary-label;
+  --cm-active-line: rgba(0, 122, 255, 0.08);
+  --cm-panel-background: #ffffff;
+  --cm-input-background: #ffffff;
+  --cm-button-background: rgba(120, 120, 128, 0.12);
+  --cm-button-hover: rgba(120, 120, 128, 0.2);
+  --cm-border: -apple-system-separator;
+  --cm-bracket-match: rgba(251, 191, 36, 0.22);
+  --cm-rule-network: #34c759;
+  --cm-rule-element-hiding: #ff9500;
+  --cm-rule-advanced: #007aff;
+  --cm-rule-remove-param: #a00080;
+  --cm-rule-unsupported: #b42318;
+  --cm-rule-duplicate: #5856d6;
+  --cm-rule-comment: #8e8e93;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cm-caret: #0a84ff;
+    --cm-selection: rgba(10, 132, 255, 0.26);
+    --cm-active-line: rgba(10, 132, 255, 0.12);
+    --cm-panel-background: #2c2c2e;
+    --cm-input-background: #1c1c1e;
+    --cm-button-background: rgba(120, 120, 128, 0.28);
+    --cm-button-hover: rgba(120, 120, 128, 0.4);
+    --cm-bracket-match: rgba(250, 204, 21, 0.26);
+    --cm-rule-network: #30d158;
+    --cm-rule-element-hiding: #ff9f0a;
+    --cm-rule-advanced: #0a84ff;
+    --cm-rule-remove-param: #ff375f;
+    --cm-rule-unsupported: #ff453a;
+    --cm-rule-duplicate: #5e5ce6;
+    --cm-rule-comment: #98989d;
+  }
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--cm-background);
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+#editor {
+  width: 100%;
+  height: 100%;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.cm-panels .cm-search button {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background: var(--cm-button-background) !important;
+  background-image: none !important;
+  color: var(--cm-foreground) !important;
+  -webkit-text-fill-color: var(--cm-foreground) !important;
+  border: 0.5px solid var(--cm-border) !important;
+  box-shadow: none !important;
+}
+
+@media (hover: hover) {
+  .cm-panels .cm-search button:hover {
+    background: var(--cm-button-hover) !important;
+  }
+}
+
+.cm-panels .cm-search button:disabled {
+  opacity: 0.4 !important;
+}
+
+/* One centered row of controls (#921). Mobile WebKit draws form fonts that
+   don't line up with the buttons, so every control gets the same height. */
+.cm-panel.cm-search {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  /* The zero-height break between the rows is its own flex line, so each
+     row gap counts twice (#943). */
+  gap: 3px 6px;
+  padding: 6px 40px 6px 10px !important;
+}
+/* A <br> is not a flex item, so a full-width ::after sits between the find
+   row and the replace controls, which are ordered after it. */
+.cm-panel.cm-search br { display: none; }
+.cm-panel.cm-search::after {
+  content: "";
+  order: 1;
+  flex-basis: 100%;
+  height: 0;
+}
+.cm-panel.cm-search br ~ * { order: 2; }
+.cm-panel.cm-search input,
+.cm-panel.cm-search button,
+.cm-panel.cm-search label {
+  margin: 0 !important;
+  box-sizing: border-box;
+  font-size: 12px !important;
+  line-height: 1 !important;
+}
+/* Kept compact so the panel covers less of the document (#932). */
+.cm-panel.cm-search .cm-textfield,
+.cm-panel.cm-search .cm-button {
+  height: 26px;
+  padding: 0 8px !important;
+}
+/* The field gives up width before the row wraps, so the match count stays
+   beside it at phone widths. */
+.cm-panel.cm-search .cm-textfield {
+  flex: 1 1 0;
+  min-width: 76px;
+  max-width: 170px;
+}
+/* Previous and next wrap as one unit; see the match counter in the editor. */
+.cm-panel.cm-search .cm-safeguard-nav {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+.cm-panel.cm-search label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  color: var(--cm-foreground);
+}
+/* WebKit draws the options as the app's own choices do: checkboxes on macOS
+   and, from the switch attribute set below, switches on iOS (#1107). */
+.cm-panel.cm-search input[type=checkbox] {
+  /* The theme pads and borders search inputs, which stretched the box on
+     macOS (#943). */
+  padding: 0 !important;
+  border: none;
+  border-radius: 0;
+  background: none;
+  flex: none;
+}
+/* Small enough to keep the options on one row. */
+.cm-panel.cm-search input[switch] {
+  width: 36px;
+  height: 22px;
+}
+.cm-panels .cm-search button[name=close] {
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+  border-radius: 15px !important;
+  /* The × glyph sits below the middle of its line box, so the X is drawn
+     from two bars centered in the circle instead (#1090). */
+  font-size: 0 !important;
+}
+.cm-panels .cm-search button[name=close]::before,
+.cm-panels .cm-search button[name=close]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--cm-foreground);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.cm-panels .cm-search button[name=close]::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* Source sheets run the editor under the home indicator; this keeps the last
+   line reachable above it. The inset is zero everywhere else. */
+.cm-content {
+  padding-bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+}
+
+body.cm-wrap-lines .cm-scroller {
+  overflow-x: hidden !important;
+}
+
+.safeguard-rule-network, .safeguard-rule-network *,
+.safeguard-rule-elementHiding, .safeguard-rule-elementHiding *,
+.safeguard-rule-advanced, .safeguard-rule-advanced *,
+.safeguard-rule-removeParam, .safeguard-rule-removeParam *,
+.safeguard-rule-unsupported, .safeguard-rule-unsupported *,
+.safeguard-rule-duplicate, .safeguard-rule-duplicate *,
+.safeguard-rule-comment, .safeguard-rule-comment * { color: var(--cm-rule-color) !important; }
+.safeguard-rule-network { --cm-rule-color: var(--cm-rule-network); }
+.safeguard-rule-elementHiding { --cm-rule-color: var(--cm-rule-element-hiding); }
+.safeguard-rule-advanced { --cm-rule-color: var(--cm-rule-advanced); }
+.safeguard-rule-removeParam { --cm-rule-color: var(--cm-rule-remove-param); }
+.safeguard-rule-unsupported { --cm-rule-color: var(--cm-rule-unsupported); }
+.safeguard-rule-duplicate { --cm-rule-color: var(--cm-rule-duplicate); }
+.safeguard-rule-comment { --cm-rule-color: var(--cm-rule-comment); }
+
+body.cm-wrap-lines .cm-content,
+body.cm-wrap-lines .cm-lineWrapping {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script>
+for (const eventName of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(eventName, event => event.preventDefault(), { passive: false });
+}
+</script>
+<script src="codemirror.bundle.js"></script>
+<script>
+// Touch devices show search options as switches, like the app's own (#1107).
+if (navigator.maxTouchPoints > 0) {
+  new MutationObserver(() => {
+    for (const box of document.querySelectorAll(".cm-search input[type=checkbox]:not([switch])")) {
+      box.setAttribute("switch", "");
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}
+</script>
+</body>
+</html>

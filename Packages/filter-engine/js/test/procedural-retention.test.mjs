@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 
-for (const file of ['../procedural.js', '../../../../Nimb Extension/Resources/procedural.js']) {
+for (const file of ['../procedural.js', '../../../../SafeGuard Extension/Resources/procedural.js']) {
   for (const action of [undefined, { type: 'remove' }]) {
     for (const matching of [false, true]) {
       test(`${file}: detached shadow roots are released, action=${action?.type || 'hide'}, matching=${matching}`, () => {

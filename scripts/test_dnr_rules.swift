@@ -2,7 +2,7 @@ import Foundation
 #if canImport(WebKit)
 import WebKit
 #endif
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated DNR rule suite: $removeparam generation/cleaning/paging/cache,
 // blocked-count DNR rules, DNR generation state & flock/suspension behavior,
@@ -129,7 +129,7 @@ struct DNRRulesSuite {
         _ = try JSONEncoder().encode(trunc.rules)
 
         // Payload paging, knownVersion caching, corrupt JSON, and concurrent rewrite detection
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-rp-dnr-\(UUID().uuidString)", isDirectory: true)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-rp-dnr-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -233,7 +233,7 @@ struct DNRRulesSuite {
         let rp = G.generateRules(from: "$removeparam=utm_source\n@@||a.example^$removeparam=utm_source\n||b.example^$removeparam=fbclid,important", disabledSites: ["off.example"]).rules
         expect(!rp.isEmpty && rp.allSatisfy { $0.priority > G.blockedCountPriority }, "removeparam outranks counting")
 
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-bc-dnr-\(UUID().uuidString)", isDirectory: true)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-bc-dnr-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         try G.saveBlockedCountRules(rules, containerURL: root)
@@ -264,7 +264,7 @@ struct DNRRulesSuite {
     // MARK: - 3. DNR Generation State & Suspension-Safe Commit
 
     private static func testGenerationStateAndLocking() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-dnr-state-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-dnr-state-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -646,7 +646,7 @@ struct DNRRulesSuite {
         expect(tldGen.rules.filter { $0.action.type == "allow" }.count == 2 && Date().timeIntervalSince(t0) < 2.0, "no bare-TLD blowup")
 
         // Saved rules: compatibility exceptions, extraction cache format bumps, scoped lists
-        let container = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-redirect-dnr-\(UUID().uuidString)", isDirectory: true)
+        let container = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-redirect-dnr-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: container) }
         let testFile = container.appendingPathComponent("Test.txt")
@@ -699,7 +699,7 @@ struct DNRRulesSuite {
 
     private static func verifyWebKitCompilesRegexFilters(_ rules: [Rule]) {
         #if canImport(WebKit)
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-wk-dnr-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-wk-dnr-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         guard let store = WKContentRuleListStore(url: dir) else { fail("WKContentRuleListStore init") }
         let items: [[String: Any]] = rules.compactMap { rule in

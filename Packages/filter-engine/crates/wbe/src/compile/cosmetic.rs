@@ -199,7 +199,7 @@ impl Trigger {
             }
         }
         // A scoped hide only needs checking when a document loads, not on
-        // every subresource (Nimb #873).
+        // every subresource (Safe Guard #873).
         trigger.resource_type = Some(vec![WkResourceType::Document]);
         trigger
     }

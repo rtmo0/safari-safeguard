@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import ObjectiveC
 import SafariServices
-import NimbCore
+import SafeGuardCore
 
 // Consolidated catalog, setup, migrations, presentation, duplicates, basic mode,
 // apply baseline/progress, Safari setup query isolation, and AdGuard syntax highlighter suite.
@@ -65,7 +65,7 @@ struct CatalogAndAppPresentationSuite {
         let catalog = FilterList(name: "Catalog title", url: url, category: .ads, description: "Catalog description")
         var builtin = catalog; builtin.category = .security; builtin.name = "Old catalog title"
         let custom = FilterList(name: "My title", url: url, category: .privacy, isCustom: true, isSelected: true, description: "My desc", hasUserProvidedName: true)
-        let inline = FilterList(name: "Local rules", url: URL(string: "nimb://userlist/\(UUID())")!, category: .annoyances, isCustom: true)
+        let inline = FilterList(name: "Local rules", url: URL(string: "safeguard://userlist/\(UUID())")!, category: .annoyances, isCustom: true)
         let dup = FilterList(name: "Duplicate", url: url, category: .ads, isSelected: true)
 
         for input in [[builtin, custom, inline, dup], [custom, builtin, inline, dup]] {
@@ -244,7 +244,7 @@ struct CatalogAndAppPresentationSuite {
 
     private static func testFilterCatalogMigrations() throws {
         let fm = FileManager.default
-        let container = fm.temporaryDirectory.appendingPathComponent("nimb-cat-mig-\(UUID().uuidString)")
+        let container = fm.temporaryDirectory.appendingPathComponent("safeguard-cat-mig-\(UUID().uuidString)")
         try fm.createDirectory(at: container, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: container) }
         let loader = TestCatalogLoader(container: container)
@@ -591,7 +591,7 @@ struct CatalogAndAppPresentationSuite {
     // MARK: - 9. BasicMode, BasicBundle & SafariHealth
 
     private static func testBasicModeAndSafariHealth() {
-        let suite = "nimb.test.appmode.\(UUID().uuidString)", defaults = UserDefaults(suiteName: suite)!
+        let suite = "safeguard.test.appmode.\(UUID().uuidString)", defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         expect(AppMode.seedIfNeeded(hasCompletedOnboarding: false, hasCustomContent: false, defaults: defaults) == .basic, "fresh -> basic")
         defaults.removeObject(forKey: AppMode.storageKey)

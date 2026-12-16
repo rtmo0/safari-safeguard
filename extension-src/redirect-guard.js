@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Cross-Site Redirect Protection
-// @namespace    com.rtmo0.nimb
+// @namespace    com.rtmo0.safeguard
 // @version      0.1.3
 // @description  Blocks unsolicited cross-site redirects on Safari 26.2+ while allowing normal clicks, same-site navigation, and per-site exceptions.
 // @description:ar  يحظر عمليات إعادة التوجيه غير المرغوب فيها بين المواقع على Safari 26.2 والأحدث مع السماح بالنقرات العادية والتنقل داخل الموقع نفسه والاستثناءات الخاصة بكل موقع.
@@ -20,7 +20,7 @@
 // @description:tr  Safari 26.2+ üzerinde normal tıklamalara, aynı site içi gezinmeye ve site bazlı istisnalara izin verirken istenmeyen siteler arası yönlendirmeleri engeller.
 // @description:zh-Hans  在 Safari 26.2 及更高版本上拦截未经请求的跨站重定向，同时允许正常点击、同站导航以及按站点设置的例外。
 // @description:zh-Hant  在 Safari 26.2 及以上版本上封鎖未經請求的跨站重新導向，同時允許正常點擊、同站導覽以及依網站設定的例外。
-// @author       Nimb
+// @author       Safe Guard
 // @homepageURL  https://github.com/0xCUB3/wBlock-userscripts
 // @match        http://*/*
 // @match        https://*/*
@@ -56,10 +56,10 @@
     var nav = window.navigation;
     if (!nav || typeof nav.addEventListener !== 'function') return;
 
-    if (window.__nimbRedirectGuardInstalled) return;
-    window.__nimbRedirectGuardInstalled = true;
+    if (window.__safeguardRedirectGuardInstalled) return;
+    window.__safeguardRedirectGuardInstalled = true;
 
-    var STORAGE_TRUSTED_KEY = 'nimb.redirectGuard.trusted';
+    var STORAGE_TRUSTED_KEY = 'safeguard.redirectGuard.trusted';
     var GESTURE_GRACE_MS = 1500;
     var CONFIG = { gestureGrace: GESTURE_GRACE_MS };
 
@@ -254,7 +254,7 @@
 
         if (!bannerHost) {
             bannerHost = document.createElement('div');
-            bannerHost.setAttribute('data-nimb-redirect-guard', '1');
+            bannerHost.setAttribute('data-safeguard-redirect-guard', '1');
             bannerHost.style.cssText = 'position:fixed!important;left:16px!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom,16px))!important;z-index:2147483647!important;display:flex!important;justify-content:center!important;pointer-events:none!important;';
             bannerShadow = bannerHost.attachShadow({ mode: 'closed' });
 
@@ -434,7 +434,7 @@
         }, { once: true });
     } catch (e) { /* ignore */ }
 
-    window.__nimbRedirectGuardDebug = {
+    window.__safeguardRedirectGuardDebug = {
         state: function () { return Object.assign({}, state, { pendingUrl: pendingUrl, blockedCount: blockedCount }); },
         registrableDomain: registrableDomain,
         isSameSiteUrl: isSameSiteUrl,

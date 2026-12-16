@@ -4,7 +4,7 @@ function youtubePlayerRequest() {
     'use strict';
     const mobile = location.hostname === 'm.youtube.com';
     if (!mobile && !['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'].includes(location.hostname)) return;
-    const installed = Symbol.for('Nimb.youtubePlayerRequest');
+    const installed = Symbol.for('SafeGuard.youtubePlayerRequest');
     if (globalThis[installed]) return;
     Object.defineProperty(globalThis, installed, { value: true });
     const parse = JSON.parse.bind(JSON);

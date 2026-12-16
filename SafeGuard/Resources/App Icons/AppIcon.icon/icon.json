@@ -1,0 +1,22 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.13000,0.80000,0.99000,1.00000",
+      "srgb:0.07000,0.38000,0.93000,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        { "image-name" : "Half.svg", "name" : "Half" },
+        { "image-name" : "Shield.svg", "name" : "Shield" }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}

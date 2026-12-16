@@ -8,7 +8,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>9RPGMR27AY.com.rtmo0.Nimb</string>
+		<string>9RPGMR27AY.com.rtmo0.SafeGuard</string>
 	</array>
 </dict>
 </plist>

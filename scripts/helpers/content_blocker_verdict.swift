@@ -6,7 +6,7 @@ nonisolated(unsafe) private var verdictPatterns: [String: NSRegularExpression] =
 /// Whether Safari blocks `url`, loaded as `type` on a page of `host`, given
 /// the rule lists of every content blocker. Each blocker decides on its own,
 /// in rule order, and an exception lifts only its own blocker's blocks; a load
-/// is blocked when any blocker blocks it. Covers the triggers Nimb's network
+/// is blocked when any blocker blocks it. Covers the triggers Safe Guard's network
 /// rules use: url-filter, resource-type, if/unless-domain and if-top-url.
 func safariBlocks(_ url: String, on host: String, type: String = "script", in blockers: [[[String: Any]]]) -> Bool {
     let page = "https://\(host)/"

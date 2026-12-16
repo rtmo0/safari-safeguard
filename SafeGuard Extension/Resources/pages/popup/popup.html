@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+</head>
+<body>
+    <div class="popup">
+        <div class="popup-sticky">
+            <header class="top">
+                <img src="../../assets/images/app-icon-96.png" alt="" class="app-icon">
+                <div class="top-text">
+                    <div class="title-row">
+                        <div class="title-group">
+                            <div id="site-host" class="title">—</div>
+                        </div>
+                        <div id="blocking-status" class="status-dot" role="status" data-i18n="popup_status_loading">Loading…</div>
+                    </div>
+                    <div id="blocked-count" class="subtitle" hidden></div>
+                </div>
+                <button id="update-filters" class="icon-button gone" type="button" hidden>
+                    <svg class="icon-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71"/><path d="M13.25 2.5v2.75H10.5"/></svg>
+                    <svg class="icon-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.75"/></svg>
+                </button>
+                <button id="open-app" class="icon-button gone" type="button">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.25" y="2.25" width="11.5" height="11.5" rx="3"/><path d="M6.2 9.8 9.8 6.2M6.4 6.2h3.4v3.4"/></svg>
+                </button>
+            </header>
+            <div id="pane-tabs" class="pane-tabs gone" role="tablist" hidden>
+                <button class="pane-tab" type="button" role="tab" data-pane="protect" data-i18n="popup_pane_protect">Blocking</button>
+                <button class="pane-tab" type="button" role="tab" data-pane="ai" data-i18n="popup_pane_ai">AI</button>
+                <button class="pane-tab" type="button" role="tab" data-pane="media" data-i18n="popup_pane_media">Media</button>
+                <button class="pane-tab" type="button" role="tab" data-pane="tools" data-i18n="popup_pane_tools">Tools</button>
+            </div>
+            <div id="error" class="error" role="alert" hidden></div>
+        </div>
+
+        <div class="popup-body">
+        <div id="paused-prompt" class="paused-prompt" hidden>
+            <div class="paused-prompt-text">
+                <div id="paused-prompt-title" class="paused-prompt-title" data-i18n="popup_paused_prompt_title">Protection Paused</div>
+                <div id="paused-prompt-message" class="hint" hidden></div>
+            </div>
+            <button id="resume-blocking" class="resume-icon-button" type="button" aria-label="Resume Blocking" title="Resume Blocking" aria-live="polite" hidden>
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.4c0-.65.72-1.05 1.28-.71l6.85 4.1c.54.33.54 1.11 0 1.44l-6.85 4.1c-.56.34-1.28-.06-1.28-.71V3.4Z"/></svg>
+            </button>
+        </div>
+        <div class="pane" data-pane="protect" role="tabpanel">
+        <div id="no-site-note" class="empty-note" hidden>
+            <div class="empty-note-title" data-i18n="popup_no_site_title">No website open</div>
+            <div class="hint" data-i18n="popup_no_site_hint">Open a website to turn blocking on or off for it.</div>
+        </div>
+        <div id="blocker-group" class="group-title" data-i18n="popup_group_blocker">Blocker</div>
+        <div id="blocker-section" class="section">
+            <div class="toggle-row">
+                <div id="site-enabled-title" class="label" data-i18n="popup_site_enabled">Blocking on this site</div>
+                <label class="switch" for="site-enabled-toggle">
+                    <input id="site-enabled-toggle" type="checkbox" aria-labelledby="site-enabled-title" disabled />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+        </div>
+        <div id="media-section" hidden>
+            <div class="group-title" data-i18n="popup_group_media">Media</div>
+            <div class="section media">
+                <div class="row media-row">
+                    <span class="label" data-i18n="popup_media_audio">Audio</span>
+                    <select id="media-audio-format" aria-label="Audio format"></select>
+                    <button id="media-audio" class="btn btn-primary btn-compact media-button" type="button"><span class="media-fill" aria-hidden="true"></span><span class="media-button-text" data-i18n="popup_media_start">Download</span></button>
+                </div>
+                <div class="row media-row">
+                    <span class="label" data-i18n="popup_media_video">Video</span>
+                    <select id="media-video-format" aria-label="Video quality"></select>
+                    <button id="media-video" class="btn btn-primary btn-compact media-button" type="button"><span class="media-fill" aria-hidden="true"></span><span class="media-button-text" data-i18n="popup_media_start">Download</span></button>
+                </div>
+                <div id="media-status" class="hint media-hint" role="status" aria-live="polite" hidden></div>
+            </div>
+        </div>
+        <div class="section gone">
+            <div id="filter-lists-section">
+                <div class="disclosure-row">
+                    <button id="filter-lists-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="filter-lists-panel">
+                        <span id="enable-title" class="section-label">
+                            <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13.2 3.6V7.6C13.2 10.6 11 13 8 14.2 5 13 2.8 10.6 2.8 7.6V3.6Z"/></svg>
+                            <span data-i18n="popup_content_filtering">Content Filtering</span>
+                        </span>
+                        <span class="disclosure-meta">
+                            <span id="filter-lists-count" class="value"></span>
+                            <svg id="filter-lists-chevron" class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                        </span>
+                    </button>
+                    <label class="switch" for="enable-toggle">
+                        <input id="enable-toggle" type="checkbox" aria-labelledby="enable-title" disabled />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+                <div id="filter-lists-panel" class="disclosure-panel" hidden>
+                    <div class="disclosure-panel-inner">
+                        <div id="cosmetic-site-row" class="toggle-row">
+                            <div class="label-stack">
+                                <div id="cosmetic-site-title" class="label section-label">
+                                    <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 3.2a1.7 1.7 0 0 0-2.4 0L6.2 7.4l2.4 2.4 4.2-4.2a1.7 1.7 0 0 0 0-2.4Z"/><path d="M6.2 7.4c-1.4.2-2.2 1.2-2.4 2.5-.1.9-.5 1.7-1.3 2.1 1.1.7 2.8.8 4.2-.2.8-.6 1.3-1.4 1.5-2.4"/></svg>
+                                    <span data-i18n="popup_cosmetic_filtering">Cosmetic Filtering</span>
+                                </div>
+                                <div id="cosmetic-override-meta" class="override-meta" hidden>
+                                    <span id="cosmetic-override-text" class="override-caption"></span>
+                                    <button id="cosmetic-override-reset" class="override-reset" type="button" hidden>Reset</button>
+                                </div>
+                            </div>
+                            <label class="switch" for="cosmetic-site-toggle">
+                                <input id="cosmetic-site-toggle" type="checkbox" aria-labelledby="cosmetic-site-title" disabled />
+                                <span class="slider" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                        <div id="filter-lists-list" class="userscript-list" hidden></div>
+                        <div id="filter-lists-empty" class="hint" hidden>No filter lists are enabled.</div>
+                    </div>
+                </div>
+            </div>
+            <div id="userscripts-section" hidden>
+                <div class="disclosure-row">
+                    <button id="userscripts-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="userscripts-panel">
+                        <span id="userscripts-title" class="section-label">
+                            <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5C4.8 2.5 4.6 3.4 4.6 4.5V6.2C4.6 7.2 4.2 7.8 3.2 8 4.2 8.2 4.6 8.8 4.6 9.8V11.5C4.6 12.6 4.8 13.5 6 13.5M10 2.5C11.2 2.5 11.4 3.4 11.4 4.5V6.2C11.4 7.2 11.8 7.8 12.8 8 11.8 8.2 11.4 8.8 11.4 9.8V11.5C11.4 12.6 11.2 13.5 10 13.5"/></svg>
+                            <span data-i18n="popup_userscripts">Userscripts</span>
+                        </span>
+                        <span class="disclosure-meta">
+                            <span id="userscripts-count" class="value">0</span>
+                            <svg id="userscripts-chevron" class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                        </span>
+                    </button>
+                    <label class="switch" for="userscripts-site-toggle">
+                        <input id="userscripts-site-toggle" type="checkbox" checked aria-labelledby="userscripts-title" />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+                <div id="userscripts-panel" class="disclosure-panel" hidden>
+                    <div class="disclosure-panel-inner">
+                        <div id="userscripts-list" class="userscript-list" hidden></div>
+                        <div id="userscripts-empty" class="hint" hidden data-i18n="popup_userscripts_empty">No userscripts are running on this page.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section gone">
+            <div class="row">
+                <div id="zapper-title" class="label section-label">
+                    <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" pathLength="36" stroke-dasharray="2 1"/><path d="M6 6 10 10M10 6 6 10"/></svg>
+                    <span data-i18n="popup_element_zapper">Element Zapper</span>
+                </div>
+                <div class="row-trailing">
+                    <div id="zapper-count" class="value">0</div>
+                    <label class="switch" for="zapper-enabled-toggle">
+                        <input id="zapper-enabled-toggle" type="checkbox" checked aria-labelledby="zapper-title" />
+                        <span class="slider" aria-hidden="true"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="button-row">
+                <button id="zapper-activate" class="btn btn-primary" type="button" data-i18n="popup_button_activate">Activate</button>
+                <button id="zapper-clear" class="btn btn-secondary" type="button" disabled data-i18n="popup_button_clear">Clear</button>
+            </div>
+            <button id="zapper-rules-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="zapper-rules-panel">
+                <span data-i18n="popup_rules">Rules</span>
+                <svg id="zapper-rules-chevron" class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+            <div id="zapper-rules-panel" class="disclosure-panel" hidden>
+                <div class="disclosure-panel-inner">
+                    <div id="zapper-rules" class="rules"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="no-autoplay-section" class="section gone">
+            <div id="no-autoplay-site-row" class="toggle-row">
+                <div class="label-stack">
+                    <div id="no-autoplay-site-title" class="label" data-i18n="popup_autoplay_site">Block autoplay on this site</div>
+                    <div id="autoplay-override-meta" class="override-meta" hidden>
+                        <span id="autoplay-override-text" class="override-caption"></span>
+                        <button id="autoplay-override-reset" class="override-reset" type="button" hidden>Reset</button>
+                    </div>
+                </div>
+                <label class="switch" for="no-autoplay-site-toggle">
+                    <input id="no-autoplay-site-toggle" type="checkbox" aria-labelledby="no-autoplay-site-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+        </div>
+
+        <div id="userscript-commands" class="section gone" hidden></div>
+
+        </div>
+        <div class="pane gone" data-pane="media" role="tabpanel">
+        <div id="youtube-quality" class="section gone" hidden>
+            <div class="row">
+                <div id="captions-title" class="label" data-i18n="popup_captions">Translate subtitles</div>
+                <label class="switch" for="captions-toggle">
+                    <input id="captions-toggle" type="checkbox" aria-labelledby="captions-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+        </div>
+        <details id="youtube-quality-more" class="section tabs-section gone" hidden>
+            <summary class="label section-label"><span data-i18n="popup_youtube_quality_wifi">Video quality</span></summary>
+            <label class="toggle-row"><span data-i18n="popup_youtube_wifi">Wi-Fi or Ethernet</span><select id="youtubeWifi"></select></label>
+            <label class="toggle-row"><span data-i18n="popup_youtube_quality_mobile">On a hotspot</span><select id="youtubeMobile"></select></label>
+        </details>
+
+        </div>
+        <div class="pane gone" data-pane="tools" role="tabpanel">
+        <details id="tabs-section" class="section tabs-section" hidden>
+            <summary class="label section-label">
+                <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="12" height="9" rx="1.5"/><path d="M4.5 4.5V3.2c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7v1.3"/></svg>
+                <span data-i18n="popup_tabs">Tabs</span>
+                <span id="tabs-count" class="tabs-count"></span>
+            </summary>
+            <div id="tabs-playing-label" class="hint" data-i18n="popup_tabs_playing" hidden>Playing now</div>
+            <ul id="tabs-playing" class="tabs-results" hidden></ul>
+            <input id="tabs-search" type="search" data-i18n-placeholder="popup_tabs_search" placeholder="Find a tab…">
+            <ul id="tabs-results" class="tabs-results" hidden></ul>
+            <div class="button-row tabs-actions">
+                <button id="tabs-duplicates" class="btn btn-secondary" type="button" data-i18n="popup_tabs_duplicates">Close Duplicates</button>
+                <button id="tabs-site" class="btn btn-secondary" type="button" data-i18n="popup_tabs_site">Close This Site</button>
+            </div>
+            <div class="button-row tabs-actions">
+                <button id="tabs-sort" class="btn btn-secondary" type="button" data-i18n="popup_tabs_sort">Sort by Site</button>
+                <button id="tabs-save" class="btn btn-secondary" type="button" data-i18n="popup_tabs_save">Save Session</button>
+            </div>
+            <ul id="tabs-sessions" class="tabs-results" hidden></ul>
+            <div id="tabs-status" class="hint" role="status" aria-live="polite" hidden></div>
+        </details>
+
+        <details id="save-section" class="section tabs-section" hidden>
+            <summary class="label section-label">
+                <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h8v12l-4-3-4 3z"/></svg>
+                <span data-i18n="popup_save">Save</span>
+                <span id="later-count" class="tabs-count"></span>
+            </summary>
+            <div class="button-row tabs-actions">
+                <button id="later-add" class="btn btn-secondary" type="button" data-i18n="popup_later_add">Read Later</button>
+                <button id="clip-markdown" class="btn btn-secondary" type="button" data-i18n="popup_clip_markdown">Copy Markdown</button>
+            </div>
+            <div class="button-row tabs-actions">
+                <button id="clip-notes" class="btn btn-secondary" type="button" data-i18n="popup_clip_notes">To Notes</button>
+                <button id="clip-obsidian" class="btn btn-secondary" type="button" data-i18n="popup_clip_obsidian">To Obsidian</button>
+            </div>
+            <div class="hint" data-i18n="popup_clip_hint">Select text first to save only that part.</div>
+            <ul id="later-list" class="tabs-results" hidden></ul>
+            <div id="save-status" class="hint" role="status" aria-live="polite" hidden></div>
+        </details>
+
+        <details id="page-section" class="section tabs-section" hidden>
+            <summary class="label section-label">
+                <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8.5h4M6.5 11h4"/></svg>
+                <span data-i18n="popup_page">Page</span>
+                <span id="page-host" class="tabs-count"></span>
+            </summary>
+            <div class="row keyboard-toggle-row">
+                <div id="page-dark-title" class="label" data-i18n="popup_page_dark">Dark theme on this site</div>
+                <label class="switch" for="page-dark">
+                    <input id="page-dark" type="checkbox" aria-labelledby="page-dark-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div class="row keyboard-toggle-row">
+                <div id="page-font-title" class="label" data-i18n="popup_page_font">System font on this site</div>
+                <label class="switch" for="page-font">
+                    <input id="page-font" type="checkbox" aria-labelledby="page-font-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div class="row keyboard-toggle-row">
+                <div class="label" data-i18n="popup_page_zoom">Zoom on this site</div>
+                <div class="page-zoom">
+                    <button id="page-zoom-out" class="btn btn-secondary" type="button" aria-label="−">−</button>
+                    <button id="page-zoom-reset" class="btn btn-secondary page-zoom-value" type="button">100%</button>
+                    <button id="page-zoom-in" class="btn btn-secondary" type="button" aria-label="+">+</button>
+                </div>
+            </div>
+            <div class="button-row tabs-actions">
+                <button id="page-edit" class="btn btn-secondary" type="button" data-i18n="popup_page_edit">Edit Page</button>
+                <button id="page-unlock" class="btn btn-secondary" type="button" data-i18n="popup_page_unlock">Allow Copying</button>
+            </div>
+            <div id="page-status" class="hint" role="status" aria-live="polite" hidden></div>
+        </details>
+
+        <details id="focus-section" class="section tabs-section" hidden>
+            <summary class="label section-label">
+                <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5"/></svg>
+                <span data-i18n="popup_focus">Focus</span>
+                <span id="focus-remaining" class="tabs-count"></span>
+            </summary>
+            <div id="focus-start" class="button-row tabs-actions">
+                <button class="btn btn-secondary" type="button" data-minutes="25" data-i18n="popup_focus_25">25 min</button>
+                <button class="btn btn-secondary" type="button" data-minutes="50" data-i18n="popup_focus_50">50 min</button>
+                <button class="btn btn-secondary" type="button" data-minutes="120" data-i18n="popup_focus_120">2 hours</button>
+            </div>
+            <div id="focus-running" class="button-row tabs-actions" hidden>
+                <button id="focus-stop" class="btn btn-secondary" type="button" data-i18n="popup_focus_stop">End Focus</button>
+            </div>
+            <label class="hint focus-sites-label" for="focus-sites" data-i18n="popup_focus_sites">Sites to hold back, one per line:</label>
+            <textarea id="focus-sites" class="focus-sites" rows="4" spellcheck="false"></textarea>
+        </details>
+
+        <details id="keyboard-section" class="section tabs-section" hidden>
+            <summary class="label section-label">
+                <svg class="section-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/></svg>
+                <span data-i18n="popup_keyboard">Keyboard and Links</span>
+            </summary>
+            <div class="row keyboard-toggle-row">
+                <div id="keyboard-title" class="label" data-i18n="popup_keyboard_enable">Shortcuts on web pages</div>
+                <label class="switch" for="keyboard-toggle">
+                    <input id="keyboard-toggle" type="checkbox" checked aria-labelledby="keyboard-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div class="row keyboard-toggle-row">
+                <div id="link-cleaner-title" class="label" data-i18n="popup_link_cleaner">Clean links before opening</div>
+                <label class="switch" for="link-cleaner-toggle">
+                    <input id="link-cleaner-toggle" type="checkbox" checked aria-labelledby="link-cleaner-title" />
+                    <span class="slider" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div class="hint" data-i18n="popup_link_cleaner_hint">Removes tracking parameters and redirect wrappers from links you click or copy.</div>
+            <ul class="keyboard-list">
+                <li><kbd>⌥F</kbd><span data-i18n="popup_kb_hints">Click a link by its hint</span></li>
+                <li><kbd>⌥⇧F</kbd><span data-i18n="popup_kb_hints_bg">Open a link in a background tab</span></li>
+                <li><kbd>⌥Y</kbd><span data-i18n="popup_kb_copy">Copy the page address</span></li>
+                <li><kbd>⌥⇧Y</kbd><span data-i18n="popup_kb_copy_md">Copy as a Markdown link</span></li>
+                <li><kbd>⌥I</kbd><span data-i18n="popup_kb_field">Go to the next text field</span></li>
+                <li><kbd>⌥P</kbd><span data-i18n="popup_kb_pip">Picture in Picture</span></li>
+                <li><kbd>⌥. ⌥, ⌥0</kbd><span data-i18n="popup_kb_speed">Video speed: faster, slower, normal</span></li>
+            </ul>
+        </details>
+
+        </div>
+        <div class="popup-actions gone">
+            <div id="filter-update-status" class="filter-update-status" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <footer class="footer gone">
+            <div id="site-overrides-footer" class="popup-footer-bar" hidden>
+                <span id="site-overrides-summary" class="footer-summary"></span>
+                <button id="open-site-overrides" class="inline-link" type="button">Site Overrides ›</button>
+            </div>
+        </footer>
+        </div>
+    </div>
+</body>
+</html>

@@ -10,6 +10,6 @@
 		<string>$(PRODUCT_MODULE_NAME).ContentBlockerRequestHandler</string>
 	</dict>
 	<key>NSHumanReadableDescription</key>
-	<string>Nimb content blocker. Turn it on together with the Nimb extension.</string>
+	<string>Safe Guard content blocker. Turn it on together with the Safe Guard extension.</string>
 </dict>
 </plist>

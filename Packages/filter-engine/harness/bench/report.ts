@@ -8,7 +8,7 @@ export interface Machine {
   memoryGB: number;
   macOS: string;
   node: string;
-  nimbCommit: string;
+  safeguardCommit: string;
   sclCommit: string;
   adguardBinary: string;
   wkBinary: string;
@@ -85,7 +85,7 @@ export function renderMarkdown(report: Report): string {
   lines.push(`# wbe vs AdGuard SafariConverterLib: ${report.timestamp}`);
   lines.push('');
   lines.push(`- Machine: ${m.chip}, ${m.cores} cores, ${m.memoryGB} GB, macOS ${m.macOS}, Node ${m.node}`);
-  lines.push(`- Commits: Nimb ${m.nimbCommit}, SafariConverterLib ${m.sclCommit}`);
+  lines.push(`- Commits: Safe Guard ${m.safeguardCommit}, SafariConverterLib ${m.sclCommit}`);
   lines.push(`- Binaries: ${m.adguardBinary}, ${m.wkBinary}`);
   const c = report.config;
   lines.push(`- Config: ${c.quick ? 'quick, ' : ''}${c.runs} runs per compile (median), ${c.wkRuns} per WebKit compile, lookup iterations ${c.lookupIterations}, snapshot \`${c.snapshot}\`, Safari rule limit ${int(c.ruleLimit)}`);
@@ -248,7 +248,7 @@ export function renderHtml(report: Report): string {
 <body>
 <h1>wbe vs AdGuard SafariConverterLib</h1>
 <p class="meta">Run ${esc(report.timestamp)}. ${esc(m.chip)}, ${m.cores} cores, ${m.memoryGB} GB, macOS ${esc(m.macOS)}, Node ${esc(m.node)}.<br>
-Nimb ${esc(m.nimbCommit)}, SafariConverterLib ${esc(m.sclCommit)}. ${report.config.quick ? 'Quick run: one measurement each, no lookups. ' : ''}${report.config.runs} runs per compile (median), ${report.config.wkRuns} per WebKit compile. Snapshot <code>${esc(report.config.snapshot)}</code>.</p>
+Safe Guard ${esc(m.safeguardCommit)}, SafariConverterLib ${esc(m.sclCommit)}. ${report.config.quick ? 'Quick run: one measurement each, no lookups. ' : ''}${report.config.runs} runs per compile (median), ${report.config.wkRuns} per WebKit compile. Snapshot <code>${esc(report.config.snapshot)}</code>.</p>
 <p class="legend"><span><i class="swatch" style="background:${ENGINE_COLOR.adguard}"></i>AdGuard SafariConverterLib</span><span><i class="swatch" style="background:${ENGINE_COLOR.wbe}"></i>wbe</span></p>
 <p class="meta">Total time to apply filters = converter wall time + Safari compile time, medians per list set. Charts use Safari ${esc(version)}.</p>
 ${chartHtml}

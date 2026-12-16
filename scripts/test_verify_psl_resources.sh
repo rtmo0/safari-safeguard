@@ -5,14 +5,14 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 
 app="$root/Test.app"
-mac_framework="$app/Contents/Frameworks/NimbCore.framework"
+mac_framework="$app/Contents/Frameworks/SafeGuardCore.framework"
 mac_resources="$mac_framework/Resources/swift-psl_PublicSuffixList.bundle/Contents/Resources"
 mkdir -p "$mac_resources"
 printf 'resource' > "$mac_resources/common.bin"
 printf 'resource' > "$mac_resources/negated.bin"
 printf 'resource' > "$mac_resources/asterisk.bin"
 
-ios_framework="$app/PlugIns/Test Extension.appex/Frameworks/NimbCore.framework"
+ios_framework="$app/PlugIns/Test Extension.appex/Frameworks/SafeGuardCore.framework"
 ios_resources="$ios_framework/swift-psl_PublicSuffixList.bundle"
 mkdir -p "$ios_resources"
 printf 'resource' > "$ios_resources/common.bin"

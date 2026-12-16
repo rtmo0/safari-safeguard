@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../youtube-backoff-recovery.js', import.meta.url), 'utf8');
-const shipped = readFileSync(new URL('../../../../Nimb Extension/Resources/scriptlets/trusted-youtube-backoff-recovery.js', import.meta.url), 'utf8');
+const shipped = readFileSync(new URL('../../../../SafeGuard Extension/Resources/scriptlets/trusted-youtube-backoff-recovery.js', import.meta.url), 'utf8');
 function setup(readyState = 'loading') {
     let now = 0, next = 0;
     const timers = new Map(), listeners = new Map(), reloads = [];
@@ -20,7 +20,7 @@ function setup(readyState = 'loading') {
     vm.runInContext('window = globalThis; originalCall = Function.prototype.call', context);
     context.addEventListener = (name, fn) => listeners.set(name, fn);
     const run = code => vm.runInContext(code, context);
-    const install = () => run(process.env.NIMB_TEST_SHIPPED
+    const install = () => run(process.env.SAFEGUARD_TEST_SHIPPED
         ? "globalThis.__wbeScriptletCalls = {'trusted-youtube-backoff-recovery': [[]]};\n" + shipped
         : source + '\nyoutubeBackoffRecovery()');
     const snapshot = value => { context.value = value; run('Reflect.apply(Function.prototype.call, function () {}, [{requestNumber: 1, snapshot: value}])'); };

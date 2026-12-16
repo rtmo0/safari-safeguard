@@ -1,0 +1,820 @@
+{
+  "popup_site_enabled": {
+    "message": "Блокировка на этом сайте"
+  },
+  "context_menu_zap_element": {
+    "message": "Скрыть элемент",
+    "description": "Right-click context menu item that activates the Element Zapper on the clicked element."
+  },
+  "extension_name": {
+    "message": "Safe Guard",
+    "description": "The display name for the extension."
+  },
+  "extension_description": {
+    "message": "Блокирует самую надоедливую рекламу и методы отслеживания, включая YouTube.",
+    "description": "Description of what the extension does."
+  },
+  "popup_status_loading": {
+    "message": "Загрузка…",
+    "description": "Popup status shown while loading state is being resolved."
+  },
+  "popup_element_zapper": {
+    "message": "Скрытие элементов",
+    "description": "Section title for the element zapper controls in the popup."
+  },
+  "popup_button_activate": {
+    "message": "Включить",
+    "description": "Button label to activate element zapper mode."
+  },
+  "popup_button_clear": {
+    "message": "Очистить",
+    "description": "Button label to clear all zapper rules for the current site."
+  },
+  "popup_rules": {
+    "message": "Правила",
+    "description": "Label for the disclosure button that expands saved zapper rules."
+  },
+  "popup_button_open_short": {
+    "message": "Открыть Safe Guard",
+    "description": "Button label in the popup header that opens the Safe Guard app. Keep the product name Safe Guard."
+  },
+  "popup_rules_empty": {
+    "message": "Нет правил",
+    "description": "Empty-state text shown when no zapper rules exist for the current site."
+  },
+  "popup_rule_delete_aria": {
+    "message": "Удалить правило",
+    "description": "Accessible label for deleting a saved zapper rule."
+  },
+  "popup_error_load_rules": {
+    "message": "Не удалось загрузить правила.",
+    "description": "Error shown when popup fails to load zapper rules."
+  },
+  "popup_error_delete_rule": {
+    "message": "Не удалось удалить правило.",
+    "description": "Error shown when popup fails to delete a zapper rule."
+  },
+  "popup_status_disabling": {
+    "message": "Отключение…",
+    "description": "Transient status shown while disabling blocking on the current site."
+  },
+  "popup_status_enabling": {
+    "message": "Включение…",
+    "description": "Transient status shown while enabling blocking on the current site."
+  },
+  "popup_status_disabled": {
+    "message": "Отключено",
+    "description": "Status label indicating blocking is disabled on the current site."
+  },
+  "popup_status_paused": {
+    "message": "Приостановлено",
+    "description": "Status label indicating blocking is globally paused."
+  },
+  "popup_status_partially_paused": {
+    "message": "Приостановлено частично",
+    "description": "Status label indicating that some blocking components are paused."
+  },
+  "popup_status_active": {
+    "message": "Активно",
+    "description": "Status label indicating blocking is active on the current site."
+  },
+  "popup_error_update_site_setting": {
+    "message": "Не удалось обновить настройку сайта.",
+    "description": "Error shown when popup fails to update per-site enabled state."
+  },
+  "popup_warning_open_app_to_apply": {
+    "message": "Откройте Safe Guard, чтобы завершить применение фильтров.",
+    "description": "Warning shown when the site toggle persisted but a full filter apply is still required."
+  },
+  "popup_error_zapper_unavailable": {
+    "message": "Скрытие элементов недоступно на этой странице.",
+    "description": "Error shown when zapper cannot be activated on the current tab."
+  },
+  "popup_error_clear_rules": {
+    "message": "Не удалось очистить правила скрытия элементов.",
+    "description": "Error shown when popup fails to clear zapper rules for the current site."
+  },
+  "popup_status_unsupported": {
+    "message": "Не поддерживается",
+    "description": "Status label indicating current page does not support popup actions."
+  },
+  "popup_status_unavailable": {
+    "message": "Недоступно",
+    "description": "Status label indicating the current site setting could not be read."
+  },
+  "popup_status_checking": {
+    "message": "Проверка…",
+    "description": "Status label shown while popup checks current page and state."
+  },
+  "popup_error_load_popup": {
+    "message": "Не удалось загрузить всплывающее окно.",
+    "description": "Error shown if popup initialization fails."
+  },
+  "zapper_aria_label": {
+    "message": "Скрытие элементов Safe Guard",
+    "description": "Accessible label for the in-page element zapper toolbar."
+  },
+  "zapper_button_undo": {
+    "message": "Отменить",
+    "description": "Button label to undo last zapper action."
+  },
+  "zapper_button_redo": {
+    "message": "Повторить",
+    "description": "Button label to redo the last zapper action that was undone."
+  },
+  "zapper_button_more": {
+    "message": "Больше опций",
+    "description": "Tooltip label for the overflow menu button in zapper toolbar."
+  },
+  "zapper_button_select_parent": {
+    "message": "Выбрать родительский элемент",
+    "description": "Tooltip for choosing the parent element in refine mode."
+  },
+  "zapper_button_select_child": {
+    "message": "Выбрать дочерний элемент",
+    "description": "Tooltip for choosing the child element in refine mode."
+  },
+  "zapper_button_add_custom_rule": {
+    "message": "Добавить пользовательское правило CSS…",
+    "description": "Menu item label for adding a manual CSS selector rule."
+  },
+  "zapper_button_done": {
+    "message": "Готово",
+    "description": "Button label to finish zapper mode."
+  },
+  "zapper_button_add_rule": {
+    "message": "Добавить правило",
+    "description": "Button label that hides the selected element and saves a permanent rule."
+  },
+  "zapper_button_hide_once": {
+    "message": "Скрыть один раз",
+    "description": "Button label to hide the selected element until the page reloads, without saving a rule."
+  },
+  "zapper_button_cancel": {
+    "message": "Отмена",
+    "description": "Button label to close the element zapper and undo every hide made in this session."
+  },
+  "zapper_error_enter_selector": {
+    "message": "Введите CSS-селектор.",
+    "description": "Validation error shown when manual selector input is empty."
+  },
+  "zapper_error_rule_syntax_invalid": {
+    "message": "Некорректный синтаксис правила CSS.",
+    "description": "Validation error shown when manual CSS rule syntax is invalid."
+  },
+  "zapper_error_selector_too_long": {
+    "message": "Селектор слишком длинный.",
+    "description": "Validation error shown when manual selector exceeds max length."
+  },
+  "zapper_error_selector_syntax_invalid": {
+    "message": "Некорректный синтаксис селектора.",
+    "description": "Validation error shown when selector cannot be parsed."
+  },
+  "zapper_toast_rule_exists": {
+    "message": "Правило уже существует.",
+    "description": "Toast shown when trying to add a duplicate manual rule."
+  },
+  "zapper_toast_already_hidden": {
+    "message": "Уже скрыто.",
+    "description": "Toast shown when picked element is already hidden by existing rule."
+  },
+  "zapper_toast_rule_saved": {
+    "message": "Правило сохранено для этого сайта.",
+    "description": "Toast shown after successfully adding a manual rule."
+  },
+  "zapper_toast_hidden_and_saved": {
+    "message": "Скрыто. Правило сохранено для этого сайта.",
+    "description": "Toast shown after hiding selected element and saving generated rule."
+  },
+  "zapper_toast_hidden_until_reload": {
+    "message": "Скрыто до перезагрузки.",
+    "description": "Toast shown after hiding an element that stays hidden only until the page reloads."
+  },
+  "zapper_prompt_enter_selector": {
+    "message": "Введите CSS-селектор для этого сайта",
+    "description": "Prompt text shown when user adds a manual selector rule."
+  },
+  "zapper_toast_undone": {
+    "message": "Отменено.",
+    "description": "Toast shown after undoing the last zapper action."
+  },
+  "zapper_toast_unable_create_rule": {
+    "message": "Не удалось создать правило для этого элемента.",
+    "description": "Toast shown when selector generation fails for selected element."
+  },
+  "zapper_toast_enabled": {
+    "message": "Скрытие элементов включено.",
+    "description": "Toast shown when zapper mode is enabled."
+  },
+  "zapper_toast_disabled": {
+    "message": "Скрытие элементов отключено.",
+    "description": "Toast shown when zapper mode is disabled."
+  },
+  "popup_userscripts": {
+    "message": "Пользовательские скрипты",
+    "description": "Section title for userscripts that match the current page in the popup."
+  },
+  "popup_userscripts_empty": {
+    "message": "На этой странице не запущено ни одного пользовательского скрипта.",
+    "description": "Empty state shown when no userscripts match or run on the current page."
+  },
+  "popup_error_update_userscript": {
+    "message": "Не удалось обновить настройку пользовательского скрипта.",
+    "description": "Error shown when popup fails to update a per-site userscript setting."
+  },
+  "popup_paused_prompt_title": {
+    "message": "Блокировка приостановлена",
+    "description": "Title shown in the popup when global blocking is paused."
+  },
+  "popup_paused_partial_prompt_title": {
+    "message": "Некоторые компоненты блокировки приостановлены",
+    "description": "Title shown in the popup when only some blocking components are paused."
+  },
+  "popup_paused_prompt_message": {
+    "message": "Возобновление восстановит все компоненты.",
+    "description": "Prompt explaining how to restore global blocking."
+  },
+  "popup_button_resume_blocking": {
+    "message": "Возобновить блокировку",
+    "description": "Button that requests the containing app to resume global blocking."
+  },
+  "popup_status_resuming": {
+    "message": "Возобновление…",
+    "description": "Transient status shown while global blocking is being resumed."
+  },
+  "popup_status_error": {
+    "message": "Ошибка",
+    "description": "Status shown when popup state cannot be loaded."
+  },
+  "popup_error_resume_blocking": {
+    "message": "Не удалось возобновить блокировку.",
+    "description": "Error shown when global blocking cannot be resumed."
+  },
+  "popup_error_resume_unavailable": {
+    "message": "Откройте Safe Guard, чтобы возобновить блокировку. Приложение должно быть запущено.",
+    "description": "Shown when the containing app is unavailable while resuming blocking."
+  },
+  "popup_button_update_filters": {
+    "message": "Обновить фильтры",
+    "description": "Button label for starting a background filter update from the popup."
+  },
+  "popup_error_filter_update": {
+    "message": "Не удалось обновить фильтры.",
+    "description": "Error status shown when a background filter update fails."
+  },
+  "popup_error_filter_update_start": {
+    "message": "Не удалось начать обновление фильтров.",
+    "description": "Error shown when the background filter update cannot be started."
+  },
+  "popup_content_filtering": {
+    "message": "Фильтрация контента",
+    "description": "Label for the popup switch that turns filter lists on or off for the current site."
+  },
+  "popup_autoplay": {
+    "message": "Блокировать автовоспроизведение",
+    "description": "Section title for the Autoplay controls in the popup; on by default."
+  },
+  "popup_autoplay_site": {
+    "message": "Блокировать автовоспроизведение на этом сайте",
+    "description": "Label for the per-site autoplay switch; overrides the global default either way."
+  },
+  "popup_cosmetic_filtering": {
+    "message": "Косметическая фильтрация",
+    "description": "Label for the per-site cosmetic filtering switch inside the popup's More section."
+  },
+  "popup_status_pending": {
+    "message": "Ожидание"
+  },
+  "popup_status_update_pending": {
+    "message": "Ожидается обновление"
+  },
+  "popup_warning_open_app_to_finish_update": {
+    "message": "Откройте Safe Guard, чтобы завершить обновление и восстановить блокировку скриптов и косметических фильтров."
+  },
+  "popup_filter_categories_heading": {
+    "message": "Категории",
+    "description": "Heading inside the Content Filtering popup dropdown when showing filter categories."
+  },
+  "popup_filter_lists_heading": {
+    "message": "Списки фильтров",
+    "description": "Heading inside the Content Filtering popup dropdown when showing individual filter lists."
+  },
+  "popup_show_lists": {
+    "message": "Показать списки",
+    "description": "Button to switch the Content Filtering dropdown from categories to individual filter lists."
+  },
+  "popup_show_categories": {
+    "message": "Показать категории",
+    "description": "Button to switch the Content Filtering dropdown from individual filter lists back to categories."
+  },
+  "popup_override_on_site": {
+    "message": "Включено только для этого сайта",
+    "description": "Caption shown under a feature switch that is enabled only for the current site while off globally."
+  },
+  "popup_override_off_site": {
+    "message": "Выключено на этом сайте",
+    "description": "Caption shown under a feature switch that is excluded on the current site while on globally."
+  },
+  "popup_override_saved": {
+    "message": "Выбор для сайта сохранён",
+    "description": "Caption shown when a site has a saved override that currently matches the global default."
+  },
+  "popup_override_off_globally": {
+    "message": "Выключено в Настройках",
+    "description": "Caption shown when a feature is disabled globally in Settings and has no override for this site."
+  },
+  "popup_follows_settings": {
+    "message": "По умолчанию из Настроек",
+    "description": "Footer summary shown when the current site has no per-site overrides."
+  },
+  "popup_override_count_one": {
+    "message": "1 исключение на этом сайте",
+    "description": "Footer summary shown when the current site has one per-site override."
+  },
+  "popup_override_count_other": {
+    "message": "Исключений на этом сайте: $COUNT$",
+    "description": "Footer summary shown when the current site has multiple per-site overrides.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_media": {
+    "message": "Медиа"
+  },
+  "popup_media_audio": {
+    "message": "Аудио"
+  },
+  "popup_media_video": {
+    "message": "Видео"
+  },
+  "popup_media_sending": {
+    "message": "Передаю в Safe Guard…"
+  },
+  "popup_media_queued_audio": {
+    "message": "Загружаю. Трек появится в «Музыке»."
+  },
+  "popup_media_queued_video": {
+    "message": "Загружаю в «Фильмы › Safe Guard»."
+  },
+  "popup_media_failed": {
+    "message": "Safe Guard не смог начать загрузку."
+  },
+  "popup_media_speed": {
+    "message": "Скорость"
+  },
+  "popup_media_volume": {
+    "message": "Громкость"
+  },
+  "popup_media_shortcuts": {
+    "message": "Option-. быстрее · Option-, медленнее · Option-0 обычная"
+  },
+  "popup_media_find": {
+    "message": "Найти в Apple Music"
+  },
+  "popup_media_open": {
+    "message": "Скачать…"
+  },
+  "popup_media_searching": {
+    "message": "Ищу в Apple Music…"
+  },
+  "popup_media_search_in_music": {
+    "message": "Искать в «Музыке»"
+  },
+  "popup_media_search_failed": {
+    "message": "Поиск в Apple Music недоступен."
+  },
+  "popup_media_music_failed": {
+    "message": "Не удалось открыть «Музыку»."
+  },
+  "popup_media_boost_unsupported": {
+    "message": "Этот сайт не позволяет усилить громкость."
+  },
+  "popup_ai": {
+    "message": "ИИ-ассистент"
+  },
+  "popup_ai_placeholder": {
+    "message": "Спросите об этой странице…"
+  },
+  "popup_ai_summary": {
+    "message": "Кратко о странице"
+  },
+  "popup_ai_ask": {
+    "message": "Спросить"
+  },
+  "popup_ai_reading": {
+    "message": "Читаю страницу…"
+  },
+  "popup_ai_failed": {
+    "message": "Safe Guard не смог прочитать эту страницу."
+  },
+  "popup_tabs": {
+    "message": "Вкладки"
+  },
+  "popup_tabs_search": {
+    "message": "Найти вкладку…"
+  },
+  "popup_tabs_duplicates": {
+    "message": "Закрыть дубли"
+  },
+  "popup_tabs_site": {
+    "message": "Закрыть этот сайт"
+  },
+  "popup_tabs_sort": {
+    "message": "По сайтам"
+  },
+  "popup_tabs_save": {
+    "message": "Сохранить сессию"
+  },
+  "popup_tabs_none": {
+    "message": "Ничего не найдено."
+  },
+  "popup_tabs_closed": {
+    "message": "Закрыто вкладок: $VALUE$.",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_tabs_no_duplicates": {
+    "message": "Дублей нет."
+  },
+  "popup_tabs_no_site": {
+    "message": "Других вкладок с $VALUE$ нет.",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_tabs_sorted": {
+    "message": "Вкладки отсортированы по сайтам."
+  },
+  "popup_tabs_sort_failed": {
+    "message": "Safari не дал переместить вкладки."
+  },
+  "popup_tabs_session_count": {
+    "message": "Вкладок: $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_tabs_restore": {
+    "message": "Открыть эти вкладки"
+  },
+  "popup_tabs_delete": {
+    "message": "Удалить"
+  },
+  "popup_tabs_saved": {
+    "message": "Сохранено вкладок: $VALUE$.",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_keyboard": {
+    "message": "Клавиатура и ссылки"
+  },
+  "popup_keyboard_enable": {
+    "message": "Сочетания на веб-страницах"
+  },
+  "popup_kb_hints": {
+    "message": "Нажать ссылку по подсказке"
+  },
+  "popup_kb_hints_bg": {
+    "message": "Открыть ссылку в фоновой вкладке"
+  },
+  "popup_kb_copy": {
+    "message": "Скопировать адрес страницы"
+  },
+  "popup_kb_copy_md": {
+    "message": "Скопировать ссылкой Markdown"
+  },
+  "popup_kb_field": {
+    "message": "Перейти к следующему полю ввода"
+  },
+  "popup_kb_pip": {
+    "message": "Картинка в картинке"
+  },
+  "popup_kb_speed": {
+    "message": "Скорость видео: быстрее, медленнее, обычная"
+  },
+  "kb_copied": {
+    "message": "Ссылка скопирована"
+  },
+  "kb_copied_markdown": {
+    "message": "Ссылка Markdown скопирована"
+  },
+  "kb_copy_failed": {
+    "message": "Не удалось скопировать"
+  },
+  "kb_no_video": {
+    "message": "На странице нет видео"
+  },
+  "kb_no_pip": {
+    "message": "Это видео не разрешает «Картинку в картинке»"
+  },
+  "kb_no_links": {
+    "message": "Здесь нечего нажимать"
+  },
+  "popup_focus": {
+    "message": "Фокус"
+  },
+  "popup_focus_25": {
+    "message": "25 мин"
+  },
+  "popup_focus_50": {
+    "message": "50 мин"
+  },
+  "popup_focus_120": {
+    "message": "2 часа"
+  },
+  "popup_focus_stop": {
+    "message": "Закончить фокус"
+  },
+  "popup_focus_sites": {
+    "message": "Какие сайты не открывать, по одному в строке:"
+  },
+  "popup_focus_until": {
+    "message": "до $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "focus_title": {
+    "message": "Фокус"
+  },
+  "focus_heading": {
+    "message": "Сейчас время для фокуса"
+  },
+  "focus_close": {
+    "message": "Закрыть вкладку"
+  },
+  "focus_stop": {
+    "message": "Закончить фокус"
+  },
+  "popup_link_cleaner": {
+    "message": "Чистить ссылки перед открытием"
+  },
+  "popup_link_cleaner_hint": {
+    "message": "Убирает параметры слежки и редиректы-обёртки из ссылок, которые вы открываете или копируете."
+  },
+  "popup_page": {
+    "message": "Страница"
+  },
+  "popup_page_dark": {
+    "message": "Тёмная тема на этом сайте"
+  },
+  "popup_page_font": {
+    "message": "Системный шрифт на этом сайте"
+  },
+  "popup_page_zoom": {
+    "message": "Масштаб на этом сайте"
+  },
+  "popup_page_edit": {
+    "message": "Править страницу"
+  },
+  "popup_page_unlock": {
+    "message": "Разрешить копирование"
+  },
+  "popup_page_failed": {
+    "message": "Safe Guard не может изменить эту страницу."
+  },
+  "popup_page_edit_on": {
+    "message": "Теперь текст на странице можно править. Нажмите кнопку ещё раз, чтобы закончить."
+  },
+  "popup_page_edit_off": {
+    "message": "Правка выключена."
+  },
+  "popup_page_unlocked": {
+    "message": "Выделение, копирование и контекстное меню снова работают."
+  },
+  "popup_save": {
+    "message": "Сохранить"
+  },
+  "popup_later_add": {
+    "message": "Прочитать позже"
+  },
+  "popup_clip_markdown": {
+    "message": "Копировать Markdown"
+  },
+  "popup_clip_notes": {
+    "message": "В Заметки"
+  },
+  "popup_clip_obsidian": {
+    "message": "В Obsidian"
+  },
+  "popup_clip_hint": {
+    "message": "Выделите текст, чтобы сохранить только его."
+  },
+  "popup_later_more": {
+    "message": "И ещё $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_later_added": {
+    "message": "Добавлено в «Прочитать позже»."
+  },
+  "popup_clip_failed": {
+    "message": "Safe Guard не смог прочитать эту страницу."
+  },
+  "popup_clip_copied": {
+    "message": "Markdown скопирован."
+  },
+  "popup_clip_sending": {
+    "message": "Сохраняю…"
+  },
+  "popup_clip_notes_done": {
+    "message": "Сохранено в Заметки."
+  },
+  "popup_clip_obsidian_done": {
+    "message": "Открыто в Obsidian."
+  },
+  "popup_captions": {
+    "message": "Переводить субтитры"
+  },
+  "popup_captions_hint": {
+    "message": "Субтитры плеера появятся с переводом над оригиналом."
+  },
+  "captions_download": {
+    "message": "Загрузите языки $VALUE$ в Системных настройках › Основные › Язык и регион › Языки перевода.",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "captions_unavailable": {
+    "message": "Перевод $VALUE$ недоступен.",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_tabs_playing": {
+    "message": "Сейчас играет"
+  },
+  "popup_tabs_pause": {
+    "message": "Пауза"
+  },
+  "popup_pane_protect": {
+    "message": "Блокировка",
+    "description": "Popup pane tab"
+  },
+  "popup_pane_ai": {
+    "message": "AI",
+    "description": "Popup pane tab"
+  },
+  "popup_pane_media": {
+    "message": "Медиа",
+    "description": "Popup pane tab"
+  },
+  "popup_pane_tools": {
+    "message": "Инструменты",
+    "description": "Popup pane tab"
+  },
+  "popup_call": {
+    "message": "Помощник для звонков",
+    "description": "Popup call assistant card"
+  },
+  "popup_call_open": {
+    "message": "Открыть",
+    "description": "Popup call assistant card"
+  },
+  "popup_call_hint": {
+    "message": "Расшифровка, перевод и подсказки во время звонка в Teams, Zoom, Telegram или в Safari — в отдельной плавающей панели. Модель выбирается там же.",
+    "description": "Popup call assistant card"
+  },
+  "popup_ai_settings": {
+    "message": "Подключить ChatGPT ›",
+    "description": "Popup link to AI settings"
+  },
+  "popup_youtube_quality_wifi": {
+    "message": "Качество видео"
+  },
+  "popup_youtube_quality_mobile": {
+    "message": "Через точку доступа"
+  },
+  "popup_media_state_queued": {
+    "message": "Ждёт начала…"
+  },
+  "popup_media_state_tools": {
+    "message": "Загружаю инструменты…"
+  },
+  "popup_media_state_downloading": {
+    "message": "Скачивается"
+  },
+  "popup_media_state_converting": {
+    "message": "Конвертирую…"
+  },
+  "popup_media_state_music": {
+    "message": "Добавляю в Музыку…"
+  },
+  "popup_media_state_finished": {
+    "message": "Готово"
+  },
+  "popup_media_state_failed": {
+    "message": "Не удалось скачать"
+  },
+  "popup_media_state_cancelled": {
+    "message": "Отменено"
+  },
+  "popup_media_done_music": {
+    "message": "Добавлено в Музыку"
+  },
+  "popup_media_done_audio": {
+    "message": "Сохранено в Музыка › Safe Guard"
+  },
+  "popup_media_done_video": {
+    "message": "Сохранено в Фильмы › Safe Guard"
+  },
+  "popup_media_no_news": {
+    "message": "Safe Guard ещё не начал загрузку. Откройте «Загрузки» в строке меню."
+  },
+  "popup_blocked_count": {
+    "message": "Заблокировано: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_media_title": {
+    "message": "Скачать с этой страницы"
+  },
+  "popup_media_format": {
+    "message": "Формат"
+  },
+  "popup_media_close": {
+    "message": "Отмена"
+  },
+  "popup_media_start": {
+    "message": "Скачать"
+  },
+  "popup_media_cancel": {
+    "message": "Отменить"
+  },
+  "popup_media_again": {
+    "message": "Скачать ещё"
+  },
+  "popup_media_q1080": {
+    "message": "1080p"
+  },
+  "popup_media_q720": {
+    "message": "720p"
+  },
+  "popup_media_q2160": {
+    "message": "4K"
+  },
+  "popup_media_qbest": {
+    "message": "Лучшее качество"
+  },
+  "popup_media_m4a": {
+    "message": "M4A (AAC)"
+  },
+  "popup_media_mp3": {
+    "message": "MP3"
+  },
+  "popup_media_cancel_failed": {
+    "message": "Safe Guard не смог остановить загрузку."
+  },
+  "popup_group_blocker": {
+    "message": "Блокировщик"
+  },
+  "popup_group_media": {
+    "message": "Медиа"
+  },
+  "popup_media_dismiss": {
+    "message": "ОК"
+  },
+  "popup_no_site_title": {
+    "message": "Сайт не открыт"
+  },
+  "popup_no_site_hint": {
+    "message": "Откройте сайт, чтобы включать или выключать блокировку на нём."
+  },
+  "popup_media_btn_preparing": {
+    "message": "Готовлю"
+  },
+  "popup_media_btn_converting": {
+    "message": "Сборка"
+  },
+  "popup_media_btn_saved": {
+    "message": "Готово"
+  },
+  "popup_media_btn_cancel_hint": {
+    "message": "Нажмите, чтобы отменить."
+  }
+}

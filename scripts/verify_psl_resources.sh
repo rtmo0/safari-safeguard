@@ -56,10 +56,10 @@ for app in "${apps[@]}"; do
             echo "Missing or incomplete PSL resource bundle for $framework" >&2
             status=1
         fi
-    done < <(find -L "$app" -type d -name 'NimbCore.framework' -print0)
+    done < <(find -L "$app" -type d -name 'SafeGuardCore.framework' -print0)
 
     if ((framework_count == 0)); then
-        echo "Missing NimbCore.framework in $app" >&2
+        echo "Missing SafeGuardCore.framework in $app" >&2
         status=1
     fi
 done

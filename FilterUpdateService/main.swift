@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import NimbCore
+import SafeGuardCore
 
 class ServiceDelegate: NSObject, NSXPCListenerDelegate {
     

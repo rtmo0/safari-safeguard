@@ -20,10 +20,10 @@ const suite = createSuite("background config cache, retention, and frame-style c
 const { check } = suite;
 
 const canonicalSource = readRepo("extension-src", "background.js");
-const bundleSource = readRepo("Nimb Extension", "Resources", "background.js");
+const bundleSource = readRepo("SafeGuard Extension", "Resources", "background.js");
 
-const CACHE_KEY = "nimbConfigCacheV2";
-const WARMUP_URL = "https://warmup.nimb.invalid/";
+const CACHE_KEY = "safeguardConfigCacheV2";
+const WARMUP_URL = "https://warmup.safeguard.invalid/";
 const makeConfig = (css, engineTimestamp, procedural = [], scriptlets = [], extra = {}) => ({
   css, procedural, scriptlets, engineTimestamp, ...extra,
 });
@@ -96,7 +96,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   check("empty startup shares one native reply for the same frame URL", reads === 1);
   await init("https://frame.example/two");
   check("startup never reuses another path matching result", reads === 2);
-  emptyState.nativePortMessage({ action: "nimb:userscriptsChanged" });
+  emptyState.nativePortMessage({ action: "safeguard:userscriptsChanged" });
   await init("https://frame.example/one");
   check("native settings invalidation expires empty startup replies", reads === 3);
 
@@ -110,7 +110,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   const sender = frameSender("https://player.example/embed", "https://news.example/");
   await frameState.onMessage({ type: "InitContentScript" }, sender);
   disabledSite = "news.example";
-  frameState.nativePortMessage({ action: "nimb:siteDisabledChanged" });
+  frameState.nativePortMessage({ action: "safeguard:siteDisabledChanged" });
   const cssBefore = frameState.cssInserted.length;
   const disabledResult = await frameState.onMessage({ type: "InitContentScript" }, sender);
   check("cached frame config follows its tab's site state", disabledResult.disabled === true && frameState.cssInserted.length === cssBefore);
@@ -158,7 +158,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
       && persisted.entries.some(([k]) => k === `${pageUrl}#`)
       && !persisted.entries.some(([k]) => k.startsWith(WARMUP_URL))
       && persisted.entries.length <= 40);
-  const cleared = await invalidated.onMessage({ action: "nimb:clearCache" }, topFrameSender(pageUrl));
+  const cleared = await invalidated.onMessage({ action: "safeguard:clearCache" }, topFrameSender(pageUrl));
   check("clearCache acknowledges and removes persisted cache", cleared?.ok === true && !Object.hasOwn(invalidated.storage, CACHE_KEY));
 
   const firstRunUrl = "https://example.org/";
@@ -236,8 +236,8 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
     },
   });
   const reqs = Promise.all([
-    disabledState.onMessage({ action: "nimb:getSiteDisabledState", host: " Example.COM " }, topFrameSender(pageUrl)),
-    disabledState.onMessage({ action: "nimb:getSiteDisabledState", host: "example.com" }, topFrameSender(pageUrl)),
+    disabledState.onMessage({ action: "safeguard:getSiteDisabledState", host: " Example.COM " }, topFrameSender(pageUrl)),
+    disabledState.onMessage({ action: "safeguard:getSiteDisabledState", host: "example.com" }, topFrameSender(pageUrl)),
   ]);
   await settle();
   holdDisabled.resolve();
@@ -262,7 +262,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   await settle();
   const staleLookup = state.onMessage({ type: "InitContentScript" }, topFrameSender(pageUrl));
   await settle();
-  const clearLookup = state.onMessage({ action: "nimb:clearCache" }, topFrameSender(pageUrl));
+  const clearLookup = state.onMessage({ action: "safeguard:clearCache" }, topFrameSender(pageUrl));
   await settle();
   stale.resolve({ payload: makeConfig(["#stale"], 11) });
   await Promise.all([staleLookup, clearLookup]);
@@ -283,12 +283,12 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
     },
   });
   await settle();
-  const staleSiteReq = siteState.onMessage({ action: "nimb:getSiteDisabledState", host: "example.com" }, topFrameSender("https://site-race.example/"));
+  const staleSiteReq = siteState.onMessage({ action: "safeguard:getSiteDisabledState", host: "example.com" }, topFrameSender("https://site-race.example/"));
   await settle();
-  const clearSiteReq = siteState.onMessage({ action: "nimb:clearCache" }, topFrameSender("https://site-race.example/"));
+  const clearSiteReq = siteState.onMessage({ action: "safeguard:clearCache" }, topFrameSender("https://site-race.example/"));
   await settle();
   let postSiteResolved = false;
-  const postSiteReq = siteState.onMessage({ action: "nimb:getSiteDisabledState", host: "example.com" }, topFrameSender("https://site-race.example/"));
+  const postSiteReq = siteState.onMessage({ action: "safeguard:getSiteDisabledState", host: "example.com" }, topFrameSender("https://site-race.example/"));
   postSiteReq.then(() => { postSiteResolved = true; });
   await settle();
   check("post-toggle site lookup does not wait for pre-toggle work", postSiteResolved);
@@ -360,16 +360,16 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   const initResp = await retryState.onMessage({ type: "InitContentScript" }, sender);
   check("scriptlet files retain order and hand back only failed scriptlets",
     ordered === true && JSON.stringify(initResp?.payload?.scriptlets) === JSON.stringify([scriptlets[1]]));
-  const failed = await retryState.onMessage({ action: "nimb:injectScriptlets", scriptlets: [scriptlets[1]] }, sender);
+  const failed = await retryState.onMessage({ action: "safeguard:injectScriptlets", scriptlets: [scriptlets[1]] }, sender);
   check("failed scriptlet retry is not acknowledged", failed?.injected === false && JSON.stringify(failed.failedScriptlets) === JSON.stringify([scriptlets[1]]));
   unavailable = false;
-  const recovered = await retryState.onMessage({ action: "nimb:injectScriptlets", scriptlets: [scriptlets[1]] }, sender);
+  const recovered = await retryState.onMessage({ action: "safeguard:injectScriptlets", scriptlets: [scriptlets[1]] }, sender);
   check("scriptlet retry recovers without replaying successful files",
     recovered?.injected === true && JSON.stringify(installed) === JSON.stringify(scriptlets));
 
   const adgCalls = [["adg:js", "window.first = true"], ["adg:js", "window.second = true"]];
   const adgState = loadBg({ executeScript: async (inj) => (inj.args?.[0] === adgCalls[1][1] ? [] : [{}]) });
-  const adgResp = await adgState.onMessage({ action: "nimb:injectScriptlets", scriptlets: adgCalls }, sender);
+  const adgResp = await adgState.onMessage({ action: "safeguard:injectScriptlets", scriptlets: adgCalls }, sender);
   check("AdGuard JS calls report only failed injections", adgResp?.injected === false && JSON.stringify(adgResp.failedScriptlets) === JSON.stringify([adgCalls[1]]));
 
   const procRules = ['{"selector":[{"type":"css-selector","arg":"div"},{"type":"has-text","arg":"Ad"}]}'];
@@ -386,9 +386,9 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
       return [{}];
     },
   });
-  const noTab = await procState.onMessage({ action: "nimb:injectProcedural", procedural: procRules }, { url: "https://artnet.example/", frameId: 0 });
-  const okProc = await procState.onMessage({ action: "nimb:injectProcedural", procedural: procRules }, topFrameSender("https://artnet.example/"));
-  check("nimb:injectProcedural rejects missing tabId and loads+applies otherwise",
+  const noTab = await procState.onMessage({ action: "safeguard:injectProcedural", procedural: procRules }, { url: "https://artnet.example/", frameId: 0 });
+  const okProc = await procState.onMessage({ action: "safeguard:injectProcedural", procedural: procRules }, topFrameSender("https://artnet.example/"));
+  check("safeguard:injectProcedural rejects missing tabId and loads+applies otherwise",
     noTab?.injected === false && okProc?.injected === true && loadedProc && JSON.stringify(appliedProc) === JSON.stringify(procRules));
 
   const pageUrl = "https://example.com/";
@@ -513,7 +513,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   await state.onMessage(req, { ...topFrameSender("https://top-only.example/"), frameId: 2 });
   check("native noframes result skips same-URL subframe lookup",
     state.nativeMessages.filter((m) => m.action === "getUserScripts" && m.url === "https://top-only.example/").length === 1);
-  state.nativePortMessage({ action: "nimb:userscriptsChanged" });
+  state.nativePortMessage({ action: "safeguard:userscriptsChanged" });
   await state.onMessage(req, { ...topFrameSender("https://top-only.example/"), frameId: 3 });
   check("configuration invalidation ends noframes shortcut",
     state.nativeMessages.filter((m) => m.action === "getUserScripts" && m.url === "https://top-only.example/").length === 2);
@@ -541,7 +541,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
     blockingStateReqs === bsBefore && st.nativeMessages.length === nativeBefore);
   const change = async (val) => {
     stateVal = val;
-    await st.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "setSiteDisabledState", host: "cache-state.example", disabled: val.disabled } }, { origin: "null" });
+    await st.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "setSiteDisabledState", host: "cache-state.example", disabled: val.disabled } }, { origin: "null" });
   };
   const css0 = st.cssInserted.length;
   await change({ disabled: false, paused: true });
@@ -587,7 +587,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   const pending = raceSt.onMessage({ type: "InitContentScript" }, slowSender);
   await settle();
   pausedFlag = true;
-  await raceSt.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "setSiteDisabledState", host: "race.example", disabled: false } }, { origin: "null" });
+  await raceSt.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "setSiteDisabledState", host: "race.example", disabled: false } }, { origin: "null" });
   slowRace.resolve({ payload: makeConfig(["#race"], 40) });
   await pending;
   const applied0 = raceSt.cssInserted.length;
@@ -659,10 +659,10 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
       && full(startup) === full(second));
 
   const bcast = loadBg();
-  bcast.nativePortMessage({ action: "nimb:userscriptsChanged" });
+  bcast.nativePortMessage({ action: "safeguard:userscriptsChanged" });
   await settle();
   check("userscriptsChanged broadcasts session clear without requesting catalog",
-    bcast.tabMessages.some(({ message }) => message?.type === "nimb:clearDocumentStartSessionCache")
+    bcast.tabMessages.some(({ message }) => message?.type === "safeguard:clearDocumentStartSessionCache")
       && !bcast.nativeMessages.some((m) => m?.action === "getDocumentStartUserScriptCatalog"));
 
   let wallTime = Date.now();
@@ -796,15 +796,15 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
     },
   });
   const s7 = topFrameSender("https://example.com/");
-  const ap = await contentRelay.onMessage({ action: "nimb:noAutoplay:getState", host: "Example.COM" }, s7);
-  const zp = await contentRelay.onMessage({ action: "nimb:zapper:setDisabled", hostname: "example.com", disabled: true }, s7);
-  const br = await contentRelay.onMessage({ action: "nimb:zapper:broadcastReload" }, s7);
+  const ap = await contentRelay.onMessage({ action: "safeguard:noAutoplay:getState", host: "Example.COM" }, s7);
+  const zp = await contentRelay.onMessage({ action: "safeguard:zapper:setDisabled", hostname: "example.com", disabled: true }, s7);
+  const br = await contentRelay.onMessage({ action: "safeguard:zapper:broadcastReload" }, s7);
   check("content relays normalize host, forward zapper disable, and broadcast reload",
     ap.ok === true && ap.enabled === true && ap.siteAllowed === false
       && contentRelay.nativeMessages.some((m) => m.action === "getNoAutoplayState" && m.host === "example.com")
       && zp.ok === true && zp.disabled === true
       && contentRelay.nativeMessages.some((m) => m.action === "setSiteZapperDisabled" && m.hostname === "example.com" && m.disabled === true)
-      && br.ok === true && contentRelay.tabMessages.some((e) => e.tabId === 7 && e.message?.type === "nimb:zapper:reloadRules"));
+      && br.ok === true && contentRelay.tabMessages.some((e) => e.tabId === 7 && e.message?.type === "safeguard:zapper:reloadRules"));
 
   for (const [label, source] of [["canonical", canonicalSource], ["bundle", bundleSource]]) {
     const st = makeBackgroundHarness({
@@ -818,7 +818,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
     });
     const cbReplies = [];
     const keepOpen = st.messageListener(
-      { action: "nimb:popup:nativeMessage", message: { action: "getSiteDisabledState", host: "example.com" } },
+      { action: "safeguard:popup:nativeMessage", message: { action: "getSiteDisabledState", host: "example.com" } },
       { origin: "null" },
       (r) => cbReplies.push(r),
     );
@@ -827,7 +827,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
       keepOpen === true && cbReplies.length === 1 && cbReplies[0].ok === true);
 
     const popupSender = { url: "safari-web-extension://test/pages/popup/popup.html" };
-    const req = { action: "nimb:popup:nativeMessage", message: { action: "setSiteZapperDisabled", hostname: "example.com", disabled: true } };
+    const req = { action: "safeguard:popup:nativeMessage", message: { action: "setSiteZapperDisabled", hostname: "example.com", disabled: true } };
     const r1 = await st.onMessage(req, popupSender);
     const r2 = await st.onMessage(req, { url: `${popupSender.url}?tabId=42` });
     const r3 = await st.onMessage(req, { origin: "null" });
@@ -868,10 +868,10 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   await settle();
   for (let i = 0; i < 3; i += 1) {
     await share.onMessage(usReq, fs);
-    await share.onMessage({ action: "nimb:getSiteDisabledState", host: "frames.example" }, fs);
-    await share.onMessage({ action: "nimb:noAutoplay:getState", host: "frames.example" }, fs);
+    await share.onMessage({ action: "safeguard:getSiteDisabledState", host: "frames.example" }, fs);
+    await share.onMessage({ action: "safeguard:noAutoplay:getState", host: "frames.example" }, fs);
   }
-  await Promise.all([1, 2, 3].map(() => share.onMessage({ action: "nimb:getSiteDisabledState", host: "frames.example" }, fs)));
+  await Promise.all([1, 2, 3].map(() => share.onMessage({ action: "safeguard:getSiteDisabledState", host: "frames.example" }, fs)));
   await share.onMessage({ action: "setUserScriptStorageValue", scriptId: "s", key: "k", rawValue: "1" }, fs);
   await share.onMessage(usReq, fs);
   check("per-frame reads share userscripts, coalesce site state, skip malformed caching, and reset on mutation",
@@ -882,8 +882,8 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   const cleanSt = loadBg({ nativeHandler: () => ({ ok: true, cleanUrl: "https://clean.example/path" }) });
   await settle();
   const cleanBefore = cleanSt.nativeMessages.filter((m) => m?.action === "getCleanPageURL").length;
-  const cleanResp = await cleanSt.onMessage({ action: "nimb:getCleanURL", url: "https://clean.example/path" }, topFrameSender("https://clean.example/path"));
-  check("queryless nimb:getCleanURL skips native IPC",
+  const cleanResp = await cleanSt.onMessage({ action: "safeguard:getCleanURL", url: "https://clean.example/path" }, topFrameSender("https://clean.example/path"));
+  check("queryless safeguard:getCleanURL skips native IPC",
     cleanResp?.ok === true && cleanResp?.cleanUrl === "https://clean.example/path"
       && cleanSt.nativeMessages.filter((m) => m?.action === "getCleanPageURL").length === cleanBefore);
 
@@ -899,7 +899,7 @@ const loadBg = (opts = {}) => makeBackgroundHarness({ source: bundleSource, tabs
   const cosPage = topFrameSender("https://cosmetic.example/");
   await cosSt.onMessage({ type: "InitContentScript" }, cosPage);
   const cosBefore = cosSt.nativeMessages.filter((m) => m?.type === "InitContentScript").length;
-  await cosSt.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "setSiteCosmeticFilteringState", host: "cosmetic.example", enabled: false } }, { origin: "null" });
+  await cosSt.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "setSiteCosmeticFilteringState", host: "cosmetic.example", enabled: false } }, { origin: "null" });
   await cosSt.onMessage({ type: "InitContentScript" }, cosPage);
   check("setSiteCosmeticFilteringState invalidates cached cosmetic config",
     cosSt.nativeMessages.filter((m) => m?.type === "InitContentScript").length === cosBefore + 1);
@@ -954,15 +954,15 @@ for (const [label, filePath] of BACKGROUND_FILES) {
   revision += 1;
   await nav("new-engine");
   check(`[${label}] engine change discards old configs`, retained().length === 1);
-  await state.onMessage({ action: "nimb:clearCache" }, { url: "https://retention.example/", frameId: 0, tab: { id: 7 } });
+  await state.onMessage({ action: "safeguard:clearCache" }, { url: "https://retention.example/", frameId: 0, tab: { id: 7 } });
   check(`[${label}] clearCache drops all retained payloads`, retained().length === 0);
 }
 
-// 13. Frame style chunking & --nimb-frame-styles marker placement (both extension-src & minified bundle).
+// 13. Frame style chunking & --safeguard-frame-styles marker placement (both extension-src & minified bundle).
 {
   const CSS_RULES_PER_INSERT = 1000;
   const PAGE = "https://example.test/page";
-  const MARKER = "--nimb-frame-styles";
+  const MARKER = "--safeguard-frame-styles";
   const selectors = [...Array.from({ length: CSS_RULES_PER_INSERT - 1 }, (_, i) => `.filler-${i}`), ".ad-slot-0", ".ad-slot-1"];
   const sender = topFrameSender(PAGE);
   const hasMarker = (i) => i.css.includes(MARKER);
@@ -990,7 +990,7 @@ for (const [label, filePath] of BACKGROUND_FILES) {
           applied.push(inj);
         },
       });
-      return { h, attempts, applied, restore: () => h.onMessage({ action: "nimb:restoreFrameStyles" }, sender) };
+      return { h, attempts, applied, restore: () => h.onMessage({ action: "safeguard:restoreFrameStyles" }, sender) };
     };
 
     for (const needle of [".filler-0 {", ".ad-slot-1 {"]) {

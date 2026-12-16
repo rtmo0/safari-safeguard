@@ -519,29 +519,29 @@ machine(
   },
 );
 
-const temp = mkdtempSync(join(tmpdir(), "nimb-policy-proofs-"));
+const temp = mkdtempSync(join(tmpdir(), "safeguard-policy-proofs-"));
 try {
-  let products = process.env.NIMB_CORE_PRODUCTS;
+  let products = process.env.SAFEGUARD_CORE_PRODUCTS;
   if (!products) {
     const derived = join(homedir(), "Library/Developer/Xcode/DerivedData");
     const directory = readdirSync(derived).find(
       (p) =>
-        p.startsWith("Nimb-") &&
-        existsSync(join(derived, p, "Build/Products/Debug/Nimb.app")) &&
-        existsSync(join(derived, p, "Build/Products/Debug/NimbCore.framework")),
+        p.startsWith("SafeGuard-") &&
+        existsSync(join(derived, p, "Build/Products/Debug/SafeGuard.app")) &&
+        existsSync(join(derived, p, "Build/Products/Debug/SafeGuardCore.framework")),
     );
-    assert.ok(directory, "Set NIMB_CORE_PRODUCTS to the signed Xcode build products");
+    assert.ok(directory, "Set SAFEGUARD_CORE_PRODUCTS to the signed Xcode build products");
     products = join(derived, directory, "Build/Products/Debug");
   }
   const binary = join(temp, "policy-probe");
   const sources = [
-    "Nimb/FilterListDuplicates.swift",
-    "Nimb/ContextMenuActionAvailability.swift",
-    "Nimb/ApplyChangesViewModel.swift",
-    "Nimb/Haptics.swift",
-    "Nimb/InfoPresentation.swift",
-    "Nimb/SwipeBackNavigation.swift",
-    "Nimb/AppMode.swift",
+    "SafeGuard/FilterListDuplicates.swift",
+    "SafeGuard/ContextMenuActionAvailability.swift",
+    "SafeGuard/ApplyChangesViewModel.swift",
+    "SafeGuard/Haptics.swift",
+    "SafeGuard/InfoPresentation.swift",
+    "SafeGuard/SwipeBackNavigation.swift",
+    "SafeGuard/AppMode.swift",
     "scripts/proofs/PolicyProbe.swift",
   ];
   // The Swift probe compiles and runs in child processes while this process proves the laws.
@@ -565,7 +565,7 @@ try {
       "-L",
       products,
       "-framework",
-      "NimbCore",
+      "SafeGuardCore",
       "-Xlinker",
       "-rpath",
       "-Xlinker",

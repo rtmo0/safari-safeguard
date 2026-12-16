@@ -1,4 +1,4 @@
-//! Rules to `declarativeNetRequest` JSON for the Nimb web extension.
+//! Rules to `declarativeNetRequest` JSON for the Safe Guard web extension.
 //!
 //! WebKit translates DNR rules back to content-blocker rules and merges every
 //! enabled ruleset, the dynamic rules and the session rules into one list

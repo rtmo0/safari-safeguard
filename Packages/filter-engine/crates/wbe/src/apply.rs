@@ -1,4 +1,4 @@
-//! One Nimb apply: every selected list parsed once and spread over the
+//! One Safe Guard apply: every selected list parsed once and spread over the
 //! content blockers. What used to be text passes in the app happens here on
 //! parsed rules:
 //!
@@ -63,7 +63,7 @@ pub struct ListSpec {
     pub trusted: bool,
     #[serde(default)]
     pub scope: SiteScope,
-    /// False when the Nimb extension's bundled ruleset blocks for this
+    /// False when the Safe Guard extension's bundled ruleset blocks for this
     /// list: its plain blocks are left out, and its exceptions, cosmetics and
     /// scriptlets stay.
     #[serde(default = "blocks_default")]
@@ -92,7 +92,7 @@ pub struct TargetList {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct TargetSpec {
-    /// Nimb's blocker slot (1...5), which decides its affinity types.
+    /// Safe Guard's blocker slot (1...5), which decides its affinity types.
     pub slot: u8,
     pub lists: Vec<TargetList>,
 }
@@ -148,7 +148,7 @@ pub struct KnownTarget {
     pub bytes: usize,
 }
 
-/// Extra text one blocker compiles after its lists (zapper rules, Nimb's
+/// Extra text one blocker compiles after its lists (zapper rules, Safe Guard's
 /// compatibility rules, redirect carve-outs).
 #[derive(Debug, Clone, Deserialize)]
 pub struct Extra {
@@ -1801,7 +1801,7 @@ fn affinity_mask(names: &str) -> Option<u8> {
     (mask != 0).then_some(mask)
 }
 
-/// The affinity types of a Nimb blocker slot.
+/// The affinity types of a Safe Guard blocker slot.
 fn slot_types(slot: u8) -> u8 {
     match slot {
         1 => 1,
@@ -1836,7 +1836,7 @@ fn hash<T: Hash + ?Sized>(value: &T) -> u64 {
 }
 
 /// Identity of a rule line: hostnames and non-regex patterns compare
-/// case-insensitively (Nimb's `FilterRuleAnalysis.ruleIdentity`).
+/// case-insensitively (SafeGuard's `FilterRuleAnalysis.ruleIdentity`).
 fn identity(raw: &str) -> u64 {
     let raw = raw.trim();
     let (head, lower, tail) = if let Some((at, _)) = crate::parse::cosmetic::find_marker(raw) {
@@ -1926,7 +1926,7 @@ struct Restricted {
 
 /// Narrows a domain list so it never matches an excluded site, and (with
 /// `only`) matches nothing outside the selected sites. `None` when nothing is
-/// left. Nimb's FilterListSiteExclusion.restrictDomainList.
+/// left. Safe Guard's FilterListSiteExclusion.restrictDomainList.
 fn restrict(domains: &DomainList, scope: &SiteScope) -> Option<Restricted> {
     let positives: Vec<String> = domains.include.iter().filter_map(site).collect();
     let regex_includes: Vec<DomainMatcher> = domains

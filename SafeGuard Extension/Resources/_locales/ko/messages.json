@@ -1,0 +1,344 @@
+{
+  "popup_site_enabled": {
+    "message": "이 사이트에서 Safe Guard 사용"
+  },
+  "context_menu_zap_element": {
+    "message": "요소 제거",
+    "description": "Right-click context menu item that activates the Element Zapper on the clicked element."
+  },
+  "extension_name": {
+    "message": "Safe Guard",
+    "description": "The display name for the extension."
+  },
+  "extension_description": {
+    "message": "YouTube를 포함해 가장 성가신 광고와 추적 방식을 차단합니다.",
+    "description": "Description of what the extension does."
+  },
+  "popup_status_loading": {
+    "message": "로딩 중…",
+    "description": "Popup status shown while loading state is being resolved."
+  },
+  "popup_element_zapper": {
+    "message": "요소 제거기",
+    "description": "Section title for the element zapper controls in the popup."
+  },
+  "popup_button_activate": {
+    "message": "활성화",
+    "description": "Button label to activate element zapper mode."
+  },
+  "popup_button_clear": {
+    "message": "지우기",
+    "description": "Button label to clear all zapper rules for the current site."
+  },
+  "popup_rules": {
+    "message": "규칙",
+    "description": "Label for the disclosure button that expands saved zapper rules."
+  },
+  "popup_button_open_short": {
+    "message": "Safe Guard 열기",
+    "description": "Button label in the popup header that opens the Safe Guard app. Keep the product name Safe Guard."
+  },
+  "popup_rules_empty": {
+    "message": "규칙 없음",
+    "description": "Empty-state text shown when no zapper rules exist for the current site."
+  },
+  "popup_rule_delete_aria": {
+    "message": "규칙 삭제",
+    "description": "Accessible label for deleting a saved zapper rule."
+  },
+  "popup_error_load_rules": {
+    "message": "규칙을 불러오지 못했습니다.",
+    "description": "Error shown when popup fails to load zapper rules."
+  },
+  "popup_error_delete_rule": {
+    "message": "규칙을 삭제하지 못했습니다.",
+    "description": "Error shown when popup fails to delete a zapper rule."
+  },
+  "popup_status_disabling": {
+    "message": "비활성화 중…",
+    "description": "Transient status shown while disabling blocking on the current site."
+  },
+  "popup_status_enabling": {
+    "message": "활성화 중…",
+    "description": "Transient status shown while enabling blocking on the current site."
+  },
+  "popup_status_disabled": {
+    "message": "비활성화됨",
+    "description": "Status label indicating blocking is disabled on the current site."
+  },
+  "popup_status_paused": {
+    "message": "일시 중지됨",
+    "description": "Status label indicating blocking is globally paused."
+  },
+  "popup_status_partially_paused": {
+    "message": "부분 일시 중지",
+    "description": "Status label indicating that some blocking components are paused."
+  },
+  "popup_status_active": {
+    "message": "활성",
+    "description": "Status label indicating blocking is active on the current site."
+  },
+  "popup_error_update_site_setting": {
+    "message": "사이트 설정을 업데이트하지 못했습니다.",
+    "description": "Error shown when popup fails to update per-site enabled state."
+  },
+  "popup_warning_open_app_to_apply": {
+    "message": "필터 적용을 마치려면 SafeGuard을 여세요.",
+    "description": "Warning shown when the site toggle persisted but a full filter apply is still required."
+  },
+  "popup_error_zapper_unavailable": {
+    "message": "이 페이지에서는 요소 제거기를 사용할 수 없습니다.",
+    "description": "Error shown when zapper cannot be activated on the current tab."
+  },
+  "popup_error_clear_rules": {
+    "message": "요소 제거기 규칙을 지우지 못했습니다.",
+    "description": "Error shown when popup fails to clear zapper rules for the current site."
+  },
+  "popup_status_unsupported": {
+    "message": "지원되지 않음",
+    "description": "Status label indicating current page does not support popup actions."
+  },
+  "popup_status_unavailable": {
+    "message": "사용할 수 없음",
+    "description": "Status label indicating the current site setting could not be read."
+  },
+  "popup_status_checking": {
+    "message": "확인 중…",
+    "description": "Status label shown while popup checks current page and state."
+  },
+  "popup_error_load_popup": {
+    "message": "팝업을 불러오지 못했습니다.",
+    "description": "Error shown if popup initialization fails."
+  },
+  "zapper_aria_label": {
+    "message": "Safe Guard 요소 제거기",
+    "description": "Accessible label for the in-page element zapper toolbar."
+  },
+  "zapper_button_undo": {
+    "message": "실행 취소",
+    "description": "Button label to undo last zapper action."
+  },
+  "zapper_button_redo": {
+    "message": "다시 실행",
+    "description": "Button label to redo the last zapper action that was undone."
+  },
+  "zapper_button_more": {
+    "message": "추가 옵션",
+    "description": "Tooltip label for the overflow menu button in zapper toolbar."
+  },
+  "zapper_button_select_parent": {
+    "message": "상위 요소 선택",
+    "description": "Tooltip for choosing the parent element in refine mode."
+  },
+  "zapper_button_select_child": {
+    "message": "하위 요소 선택",
+    "description": "Tooltip for choosing the child element in refine mode."
+  },
+  "zapper_button_add_custom_rule": {
+    "message": "사용자 지정 CSS 규칙 추가…",
+    "description": "Menu item label for adding a manual CSS selector rule."
+  },
+  "zapper_button_done": {
+    "message": "완료",
+    "description": "Button label to finish zapper mode."
+  },
+  "zapper_button_add_rule": {
+    "message": "규칙 추가",
+    "description": "Button label that hides the selected element and saves a permanent rule."
+  },
+  "zapper_button_hide_once": {
+    "message": "한 번만 숨기기",
+    "description": "Button label to hide the selected element until the page reloads, without saving a rule."
+  },
+  "zapper_button_cancel": {
+    "message": "취소",
+    "description": "Button label to close the element zapper and undo every hide made in this session."
+  },
+  "zapper_error_enter_selector": {
+    "message": "CSS 선택자를 입력하세요.",
+    "description": "Validation error shown when manual selector input is empty."
+  },
+  "zapper_error_rule_syntax_invalid": {
+    "message": "CSS 규칙 구문이 올바르지 않습니다.",
+    "description": "Validation error shown when manual CSS rule syntax is invalid."
+  },
+  "zapper_error_selector_too_long": {
+    "message": "선택자가 너무 깁니다.",
+    "description": "Validation error shown when manual selector exceeds max length."
+  },
+  "zapper_error_selector_syntax_invalid": {
+    "message": "선택자 구문이 올바르지 않습니다.",
+    "description": "Validation error shown when selector cannot be parsed."
+  },
+  "zapper_toast_rule_exists": {
+    "message": "규칙이 이미 존재합니다.",
+    "description": "Toast shown when trying to add a duplicate manual rule."
+  },
+  "zapper_toast_already_hidden": {
+    "message": "이미 숨겨져 있습니다.",
+    "description": "Toast shown when picked element is already hidden by existing rule."
+  },
+  "zapper_toast_rule_saved": {
+    "message": "이 사이트에 대한 규칙이 저장되었습니다.",
+    "description": "Toast shown after successfully adding a manual rule."
+  },
+  "zapper_toast_hidden_and_saved": {
+    "message": "숨김 처리됨. 이 사이트에 대한 규칙이 저장되었습니다.",
+    "description": "Toast shown after hiding selected element and saving generated rule."
+  },
+  "zapper_toast_hidden_until_reload": {
+    "message": "새로고침 전까지 숨겨졌습니다.",
+    "description": "Toast shown after hiding an element that stays hidden only until the page reloads."
+  },
+  "zapper_prompt_enter_selector": {
+    "message": "이 사이트의 CSS 선택자를 입력하세요",
+    "description": "Prompt text shown when user adds a manual selector rule."
+  },
+  "zapper_toast_undone": {
+    "message": "되돌렸습니다.",
+    "description": "Toast shown after undoing the last zapper action."
+  },
+  "zapper_toast_unable_create_rule": {
+    "message": "해당 요소에 대한 규칙을 만들 수 없습니다.",
+    "description": "Toast shown when selector generation fails for selected element."
+  },
+  "zapper_toast_enabled": {
+    "message": "요소 제거기가 활성화되었습니다.",
+    "description": "Toast shown when zapper mode is enabled."
+  },
+  "zapper_toast_disabled": {
+    "message": "요소 제거기가 비활성화되었습니다.",
+    "description": "Toast shown when zapper mode is disabled."
+  },
+  "popup_userscripts": {
+    "message": "유저스크립트",
+    "description": "Section title for userscripts that match the current page in the popup."
+  },
+  "popup_userscripts_empty": {
+    "message": "이 페이지에서 실행 중인 유저스크립트가 없습니다.",
+    "description": "Empty state shown when no userscripts match or run on the current page."
+  },
+  "popup_error_update_userscript": {
+    "message": "유저스크립트 설정을 업데이트하지 못했습니다.",
+    "description": "Error shown when popup fails to update a per-site userscript setting."
+  },
+  "popup_paused_prompt_title": {
+    "message": "차단이 일시 중지됨",
+    "description": "Title shown in the popup when global blocking is paused."
+  },
+  "popup_paused_partial_prompt_title": {
+    "message": "일부 차단 구성요소가 일시 중지되었습니다",
+    "description": "Title shown in the popup when only some blocking components are paused."
+  },
+  "popup_paused_prompt_message": {
+    "message": "재개하면 모든 구성요소가 복원됩니다.",
+    "description": "Prompt explaining how to restore global blocking."
+  },
+  "popup_button_resume_blocking": {
+    "message": "차단 다시 시작",
+    "description": "Button that requests the containing app to resume global blocking."
+  },
+  "popup_status_resuming": {
+    "message": "다시 시작 중…",
+    "description": "Transient status shown while global blocking is being resumed."
+  },
+  "popup_status_error": {
+    "message": "오류",
+    "description": "Status shown when popup state cannot be loaded."
+  },
+  "popup_error_resume_blocking": {
+    "message": "차단을 다시 시작하지 못했습니다.",
+    "description": "Error shown when global blocking cannot be resumed."
+  },
+  "popup_error_resume_unavailable": {
+    "message": "차단을 다시 시작하려면 SafeGuard을 여세요. 앱이 실행 중이어야 합니다.",
+    "description": "Shown when the containing app is unavailable while resuming blocking."
+  },
+  "popup_button_update_filters": {
+    "message": "필터 업데이트",
+    "description": "Button label for starting a background filter update from the popup."
+  },
+  "popup_error_filter_update": {
+    "message": "필터 업데이트에 실패했습니다.",
+    "description": "Error status shown when a background filter update fails."
+  },
+  "popup_error_filter_update_start": {
+    "message": "필터 업데이트를 시작할 수 없습니다.",
+    "description": "Error shown when the background filter update cannot be started."
+  },
+  "popup_content_filtering": {
+    "message": "콘텐츠 필터링",
+    "description": "Label for the popup switch that turns filter lists on or off for the current site."
+  },
+  "popup_autoplay": {
+    "message": "자동 재생 차단",
+    "description": "Section title for the Autoplay controls in the popup; on by default."
+  },
+  "popup_autoplay_site": {
+    "message": "이 사이트에서 자동 재생 차단",
+    "description": "Label for the per-site autoplay switch; overrides the global default either way."
+  },
+  "popup_cosmetic_filtering": {
+    "message": "요소 숨김 필터링",
+    "description": "Label for the per-site cosmetic filtering switch inside the popup's More section."
+  },
+  "popup_status_pending": {
+    "message": "대기 중"
+  },
+  "popup_status_update_pending": {
+    "message": "업데이트 대기 중"
+  },
+  "popup_warning_open_app_to_finish_update": {
+    "message": "업데이트를 마치고 스크립트 및 코스메틱 차단을 복원하려면 SafeGuard을 여세요."
+  },
+  "popup_filter_categories_heading": {
+    "message": "카테고리",
+    "description": "Heading inside the Content Filtering popup dropdown when showing filter categories."
+  },
+  "popup_filter_lists_heading": {
+    "message": "필터 목록",
+    "description": "Heading inside the Content Filtering popup dropdown when showing individual filter lists."
+  },
+  "popup_show_lists": {
+    "message": "목록 보기",
+    "description": "Button to switch the Content Filtering dropdown from categories to individual filter lists."
+  },
+  "popup_show_categories": {
+    "message": "카테고리 보기",
+    "description": "Button to switch the Content Filtering dropdown from individual filter lists back to categories."
+  },
+  "popup_override_on_site": {
+    "message": "이 사이트에서만 켜짐",
+    "description": "Caption shown under a feature switch that is enabled only for the current site while off globally."
+  },
+  "popup_override_off_site": {
+    "message": "이 사이트에서 꺼짐",
+    "description": "Caption shown under a feature switch that is excluded on the current site while on globally."
+  },
+  "popup_override_saved": {
+    "message": "사이트 설정 저장됨",
+    "description": "Caption shown when a site has a saved override that currently matches the global default."
+  },
+  "popup_override_off_globally": {
+    "message": "설정에서 꺼짐",
+    "description": "Caption shown when a feature is disabled globally in Settings and has no override for this site."
+  },
+  "popup_follows_settings": {
+    "message": "설정 기본값 따름",
+    "description": "Footer summary shown when the current site has no per-site overrides."
+  },
+  "popup_override_count_one": {
+    "message": "이 사이트의 예외 1개",
+    "description": "Footer summary shown when the current site has one per-site override."
+  },
+  "popup_override_count_other": {
+    "message": "이 사이트의 예외 $COUNT$개",
+    "description": "Footer summary shown when the current site has multiple per-site overrides.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  }
+}

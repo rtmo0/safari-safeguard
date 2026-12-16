@@ -1,5 +1,5 @@
 import Foundation
-import NimbCore
+import SafeGuardCore
 
 public class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
     public func beginRequest(with context: NSExtensionContext) {

@@ -17,7 +17,7 @@ import {
 const suite = createSuite("popup checks");
 const { check } = suite;
 
-const rawPopupSource = readRepo("Nimb Extension", "Resources", "pages", "popup", "popup.js");
+const rawPopupSource = readRepo("SafeGuard Extension", "Resources", "pages", "popup", "popup.js");
 const instrumentedPopup = rawPopupSource.replace(
   "const load = refreshUi();",
   "const load = globalThis.__popupLoadPromise = refreshUi();",
@@ -156,7 +156,7 @@ async function createPopup({
       tabsQuery: async (q) => queryTabs(q),
       tabsGet: async (id) => { const t = tabsById.get(id); if (!t) throw new Error(`Tab ${id} not found`); return t; },
       tabSendMessage: async (tabId, msg) => {
-        if (msg?.type === "nimb:pageSupportProbe") {
+        if (msg?.type === "safeguard:pageSupportProbe") {
           const p = probeByTabId.get(tabId);
           if (!p) throw new Error("No content script");
           return p;
@@ -164,7 +164,7 @@ async function createPopup({
         return { ok: true };
       },
       runtimeSendMessage: async (msg) => {
-        if (msg?.action === "nimb:popup:nativeMessage") {
+        if (msg?.action === "safeguard:popup:nativeMessage") {
           nativeMessages.push(msg.message);
           if (msg.message.action === "getPopupState") {
             return {
@@ -377,16 +377,16 @@ async function createPopup({
     os: "mac",
     tabsQuery: async () => [activeTab],
     tabsGet: async () => activeTab,
-    tabSendMessage: async (_id, msg) => (msg?.type === "nimb:pageSupportProbe" ? { ok: true, protocol: "https:", host: "example.com" } : { ok: true }),
+    tabSendMessage: async (_id, msg) => (msg?.type === "safeguard:pageSupportProbe" ? { ok: true, protocol: "https:", host: "example.com" } : { ok: true }),
     runtimeSendMessage: async (message) => {
       runtimeMessages.push(message);
-      if (message?.action === "nimb:popup:nativeMessage") {
+      if (message?.action === "safeguard:popup:nativeMessage") {
         if (relayAsleep) return undefined;
         return { ok: true, response: await nativeHandler(message.message) };
       }
-      if (message?.action === "nimb:filterUpdate:getStatus") return { ok: true, state: "idle" };
-      if (message?.action === "nimb:menu:getCommands") return { ok: true, commands: [] };
-      if (message?.action === "nimb:zapper:getRules") return { ok: true, rules: zapperRules.slice(), disabled: componentsDisabled };
+      if (message?.action === "safeguard:filterUpdate:getStatus") return { ok: true, state: "idle" };
+      if (message?.action === "safeguard:menu:getCommands") return { ok: true, commands: [] };
+      if (message?.action === "safeguard:zapper:getRules") return { ok: true, rules: zapperRules.slice(), disabled: componentsDisabled };
       return { ok: true };
     },
     sendNativeMessage: async (_host, message) => {
@@ -421,28 +421,28 @@ async function createPopup({
 
   // Zapper relay acknowledgment & asleep fallback
   await vm.runInContext("setSiteZapperDisabled('example.com', true)", sandbox);
-  const savedTrue = storage.get("nimb.zapperMeta.v1:example.com")?.disabled === true;
+  const savedTrue = storage.get("safeguard.zapperMeta.v1:example.com")?.disabled === true;
   zapperMutationResponse = {};
   let rejected = false;
   try { await vm.runInContext("setSiteZapperDisabled('example.com', false)", sandbox); } catch { rejected = true; }
-  const keptTrue = storage.get("nimb.zapperMeta.v1:example.com")?.disabled === true;
+  const keptTrue = storage.get("safeguard.zapperMeta.v1:example.com")?.disabled === true;
   zapperMutationResponse = { ok: true, disabled: false };
   await vm.runInContext("setSiteZapperDisabled('example.com', false)", sandbox);
   check("zapper toggle persists valid acks and rejects malformed ones",
-    savedTrue && rejected && keptTrue && storage.get("nimb.zapperMeta.v1:example.com")?.disabled === false);
+    savedTrue && rejected && keptTrue && storage.get("safeguard.zapperMeta.v1:example.com")?.disabled === false);
 
   relayAsleep = true;
-  storage.set("nimbConfigCacheV2", { engineTimestamp: 1, entries: [] });
+  storage.set("safeguardConfigCacheV2", { engineTimestamp: 1, entries: [] });
   const asleepState = await vm.runInContext("sendNativeMessage({ action: 'getBlockingPausedState' })", sandbox);
   relayAsleep = false;
   check("asleep relay falls back to direct native and drops persisted config cache",
-    asleepState?.paused === false && !storage.has("nimbConfigCacheV2"));
+    asleepState?.paused === false && !storage.has("safeguardConfigCacheV2"));
 
   // Authoritative zapper counts override stale cache
-  storage.set("nimb.zapperRules.v1:example.com", []); zapperRules = [".ad", ".banner"];
+  storage.set("safeguard.zapperRules.v1:example.com", []); zapperRules = [".ad", ".banner"];
   await refresh();
   const nonEmptyOk = elements.get("zapper-count").textContent === "2" && elements.get("zapper-clear").disabled === false;
-  storage.set("nimb.zapperRules.v1:example.com", [".stale"]); zapperRules = [];
+  storage.set("safeguard.zapperRules.v1:example.com", [".stale"]); zapperRules = [];
   await refresh();
   check("authoritative zapper counts override stale local cache in both directions",
     nonEmptyOk && elements.get("zapper-count").textContent === "0" && elements.get("zapper-clear").disabled === true);
@@ -450,14 +450,14 @@ async function createPopup({
   // No Autoplay cache fidelity across site overrides
   noAutoplayGlobalEnabled = false; noAutoplaySiteAllowedOverride = false;
   await vm.runInContext("getNoAutoplayState('example.com')", sandbox);
-  const na1 = storage.get("nimb.noAutoplay.enabled.v1") === false && !storage.has("nimb.noAutoplayAllow.v1:example.com");
+  const na1 = storage.get("safeguard.noAutoplay.enabled.v1") === false && !storage.has("safeguard.noAutoplayAllow.v1:example.com");
   await vm.runInContext("setNoAutoplaySiteAllowed('example.com', false)", sandbox);
-  const na2 = storage.get("nimb.noAutoplay.enabled.v1") === false && !storage.has("nimb.noAutoplayAllow.v1:example.com");
+  const na2 = storage.get("safeguard.noAutoplay.enabled.v1") === false && !storage.has("safeguard.noAutoplayAllow.v1:example.com");
   noAutoplayGlobalEnabled = true; noAutoplaySiteAllowedOverride = true;
   await vm.runInContext("getNoAutoplayState('example.com')", sandbox);
-  const na3 = storage.get("nimb.noAutoplay.enabled.v1") === true && storage.get("nimb.noAutoplayAllow.v1:example.com") === true;
+  const na3 = storage.get("safeguard.noAutoplay.enabled.v1") === true && storage.get("safeguard.noAutoplayAllow.v1:example.com") === true;
   await vm.runInContext("setNoAutoplaySiteAllowed('example.com', true)", sandbox);
-  const na4 = storage.get("nimb.noAutoplay.enabled.v1") === true && storage.get("nimb.noAutoplayAllow.v1:example.com") === true;
+  const na4 = storage.get("safeguard.noAutoplay.enabled.v1") === true && storage.get("safeguard.noAutoplayAllow.v1:example.com") === true;
   noAutoplaySiteAllowedOverride = null;
   check("noAutoplay global cache stays intact under per-site block/allow overrides", na1 && na2 && na3 && na4);
 
@@ -488,7 +488,7 @@ async function createPopup({
   await changeToggle("site-enabled-toggle", false); failAfterCombinedSave = false;
   check("lost response reconciles committed whole-site state and reloads", !elements.get("site-enabled-toggle").checked && reloads.length > rBefore);
   combinedApplyWarning = true; await changeToggle("site-enabled-toggle", true); combinedApplyWarning = false;
-  check("whole-site toggle preserves apply warning", elements.get("error").textContent === "Open Nimb to finish applying filters.");
+  check("whole-site toggle preserves apply warning", elements.get("error").textContent === "Open SafeGuard to finish applying filters.");
 
   whitelisted = true; await sandbox.__refreshPopupForTest();
   const wlLocked = !elements.get("site-enabled-toggle").checked && elements.get("site-enabled-toggle").disabled;
@@ -552,12 +552,12 @@ async function createPopup({
     && elements.get("cosmetic-override-meta").hidden === true;
 
   const relBeforeCos = reloads.length;
-  const clrBeforeCos = runtimeMessages.filter((m) => m.action === "nimb:clearCache").length;
+  const clrBeforeCos = runtimeMessages.filter((m) => m.action === "safeguard:clearCache").length;
   elements.get("cosmetic-site-toggle").checked = false;
   elements.get("cosmetic-site-toggle").dispatchEvent({ type: "change" });
   await advance();
   const cosOffOk = nativeMessages.some((m) => m.action === "setSiteCosmeticFilteringState" && m.enabled === false)
-    && runtimeMessages.filter((m) => m.action === "nimb:clearCache").length > clrBeforeCos
+    && runtimeMessages.filter((m) => m.action === "safeguard:clearCache").length > clrBeforeCos
     && reloads.length > relBeforeCos && !elements.get("cosmetic-site-toggle").checked;
 
   cosmeticGlobalEnabled = false; cosmeticSiteEnabled = false;
@@ -587,28 +587,28 @@ async function createPopup({
   check("fallback refreshUi renders userscripts list once", elements.get("userscripts-list").innerHtmlSetCount === 1);
 
   const countNA = () => nativeMessages.filter((m) => m.action === "getNoAutoplayState").length;
-  storage.set("nimb.noAutoplay.nativeMigrated.v1", true);
+  storage.set("safeguard.noAutoplay.nativeMigrated.v1", true);
   let n0 = countNA(); await vm.runInContext("getNoAutoplayState('example.com')", sandbox);
   const mig1 = countNA() === n0 + 1;
-  storage.delete("nimb.noAutoplay.nativeMigrated.v1");
-  for (const k of [...storage.keys()]) if (k.startsWith("nimb.noAutoplayAllow.v1:")) storage.delete(k);
-  storage.set("nimb.noAutoplay.enabled.v1", false);
+  storage.delete("safeguard.noAutoplay.nativeMigrated.v1");
+  for (const k of [...storage.keys()]) if (k.startsWith("safeguard.noAutoplayAllow.v1:")) storage.delete(k);
+  storage.set("safeguard.noAutoplay.enabled.v1", false);
   n0 = countNA(); await vm.runInContext("getNoAutoplayState('example.com')", sandbox);
-  const mig2 = countNA() === n0 + 1 && storage.get("nimb.noAutoplay.nativeMigrated.v1") === true;
-  storage.delete("nimb.noAutoplay.nativeMigrated.v1");
-  storage.set("nimb.noAutoplayAllow.v1:legacy.test", true);
+  const mig2 = countNA() === n0 + 1 && storage.get("safeguard.noAutoplay.nativeMigrated.v1") === true;
+  storage.delete("safeguard.noAutoplay.nativeMigrated.v1");
+  storage.set("safeguard.noAutoplayAllow.v1:legacy.test", true);
   n0 = countNA(); const w0 = nativeMessages.filter((m) => m.action === "setNoAutoplaySiteAllowed" && m.host === "legacy.test").length;
   await vm.runInContext("getNoAutoplayState('example.com')", sandbox);
   const mig3 = countNA() === n0 + 2 && nativeMessages.filter((m) => m.action === "setNoAutoplaySiteAllowed" && m.host === "legacy.test").length === w0 + 1;
-  storage.delete("nimb.noAutoplayAllow.v1:legacy.test");
+  storage.delete("safeguard.noAutoplayAllow.v1:legacy.test");
   check("getNoAutoplayState skips redundant fetches unless legacy migration writes", mig1 && mig2 && mig3);
 
   // Batched getPopupState path, stale batch guard, error surfacing, quota resilience, scroll preservation, pause modes (#1227)
   supportBatchedPopupState = true; filterDisabled = false; whitelisted = false; componentsDisabled = false; paused = false;
   cosmeticGlobalEnabled = true; cosmeticSiteEnabled = false; noAutoplayGlobalEnabled = true; noAutoplaySiteAllowedOverride = true;
   zapperRules = [".ad-slot"];
-  storage.set("nimb.noAutoplay.nativeMigrated.v1", true);
-  storage.delete("nimb.zapperRules.v1:batched.test"); storage.delete("nimb.zapperMeta.v1:batched.test");
+  storage.set("safeguard.noAutoplay.nativeMigrated.v1", true);
+  storage.delete("safeguard.zapperRules.v1:batched.test"); storage.delete("safeguard.zapperMeta.v1:batched.test");
   showTab("https://batched.test/article", 12);
   const msgStart = nativeMessages.length, rtStart = runtimeMessages.length;
   elements.get("userscripts-list").innerHtmlSetCount = 0;
@@ -618,7 +618,7 @@ async function createPopup({
   check("batched getPopupState loads all controls in one native call and renders userscripts once",
     batchNative.filter((m) => m.action === "getPopupState" && m.host === "batched.test" && m.url === "https://batched.test/article").length === 1
       && batchNative.every((m) => !indiv.has(m.action))
-      && !runtimeMessages.slice(rtStart).some((m) => m.action === "nimb:zapper:getRules")
+      && !runtimeMessages.slice(rtStart).some((m) => m.action === "safeguard:zapper:getRules")
       && elements.get("userscripts-list").innerHtmlSetCount === 1
       && elements.get("site-host").textContent === "batched.test" && elements.get("blocking-status").textContent === "Active"
       && elements.get("enable-toggle").checked && elements.get("site-enabled-toggle").checked

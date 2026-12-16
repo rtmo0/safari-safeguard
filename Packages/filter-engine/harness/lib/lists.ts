@@ -1,6 +1,6 @@
 // Filter-list download, pinning, and uBO-style preprocessing for the benchmark harness.
-// Conditionals mirror NimbCore/ConditionalEvaluator.swift; includes mirror
-// NimbCore/IncludeResolver.swift and FilterPreprocessor.swift.
+// Conditionals mirror SafeGuardCore/ConditionalEvaluator.swift; includes mirror
+// SafeGuardCore/IncludeResolver.swift and FilterPreprocessor.swift.
 //
 // CLI: node harness/lib/lists.ts [--set NAME]... [--snapshot NAME] [--refresh]
 
@@ -29,16 +29,16 @@ const UBO_DEFAULT = [
   'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=1&mimetype=plaintext', // plowe-0
 ];
 
-// Nimb's effective default selection on macOS: FilterListLoader.recommendedFilterNames
+// Safe Guard's effective default selection on macOS: FilterListLoader.recommendedFilterNames
 // (overrides the inline isSelected flags).
-const NIMB_CURRENT = [
+const SAFEGUARD_CURRENT = [
   `${AG_SAFARI}/2_optimized.txt`, // AdGuard Base Filter
   `${AG_SAFARI}/3_optimized.txt`, // AdGuard Tracking Protection Filter
   `${AG_MAC}/17_optimized.txt`, // AdGuard URL Tracking Protection Filter
   `${AG_MAC}/251_optimized.txt`, // Actually Legitimate URL Shortener Tool
   `${AG_SAFARI}/204_optimized.txt`, // Peter Lowe's Blocklist
   `${AG_SAFARI}/18_optimized.txt`, // AdGuard Cookie Notices
-  'https://raw.githubusercontent.com/0xCUB3/Nimb/main/filters/ad-tracking-hosts.txt', // Nimb Ad and Tracking Hosts
+  'https://raw.githubusercontent.com/0xCUB3/SafeGuard/main/filters/ad-tracking-hosts.txt', // Safe Guard Ad and Tracking Hosts
 ];
 
 // Regional picks: the three largest of AdGuard's regional lists by size (Japanese, Chinese, Russian).
@@ -56,7 +56,7 @@ const HEAVY = [
 
 export const LIST_SETS: Record<string, { description: string; urls: string[] }> = {
   'ubo-default': { description: "uBlock Origin's default-enabled lists", urls: [...new Set(UBO_DEFAULT)] },
-  'nimb-current': { description: "Nimb's default-selected lists (macOS)", urls: [...new Set(NIMB_CURRENT)] },
+  'safeguard-current': { description: "SafeGuard's default-selected lists (macOS)", urls: [...new Set(SAFEGUARD_CURRENT)] },
   heavy: { description: 'ubo-default + uBO annoyances + AdGuard Base/Tracking/Annoyances + 3 regional', urls: [...new Set(HEAVY)] },
 };
 

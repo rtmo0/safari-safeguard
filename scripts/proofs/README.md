@@ -1,9 +1,9 @@
 # Policy proofs
 
 The native CI suite runs `npm ci` and `npm test` in this directory after building
-NimbCore. To run just these checks against an existing signed Xcode build,
+SafeGuardCore. To run just these checks against an existing signed Xcode build,
 use `npm --prefix scripts/proofs ci --ignore-scripts` followed by
-`npm --prefix scripts/proofs test`. Set `NIMB_CORE_PRODUCTS` to its
+`npm --prefix scripts/proofs test`. Set `SAFEGUARD_CORE_PRODUCTS` to its
 `Build/Products/Debug` directory if more than one build exists. Rebuild the core
 framework after changing core sources; the standalone command does not build it.
 

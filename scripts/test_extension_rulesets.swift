@@ -1,8 +1,8 @@
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // How selected lists split between the one content blocker and the
-// declarativeNetRequest rulesets bundled with the Nimb extension.
+// declarativeNetRequest rulesets bundled with the Safe Guard extension.
 
 private func fail(_ message: String) -> Never {
     fputs("FAIL: \(message)\n", stderr)

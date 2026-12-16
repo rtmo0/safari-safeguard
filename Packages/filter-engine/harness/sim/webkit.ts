@@ -364,7 +364,7 @@ function buildIndex(entries: { rule: number, literals: string[] }[]): Map<string
 }
 
 // `maxRules` is Safari's per-blocker cap; diff.ts lifts it to judge a whole list set
-// as one ordered list, which Nimb spreads over several blockers.
+// as one ordered list, which Safe Guard spreads over several blockers.
 export function compileRuleList(rules: unknown, { maxRules = MAX_RULES } = {}): CompiledRuleList {
     if (!Array.isArray(rules)) { throw new WebKitRuleError('top level must be an array'); }
     if (rules.length > maxRules) { throw new WebKitRuleError(`more than ${maxRules} rules`); }

@@ -1,3 +1,3 @@
 # Byte-exact vendored compiler artifacts and upstream license texts.
-NimbCore/Resources/UserStyleCompiler/stylus/stylus-jsc.js -whitespace
-NimbCore/Resources/UserStyleCompiler/stylus/licenses/** -whitespace
+SafeGuardCore/Resources/UserStyleCompiler/stylus/stylus-jsc.js -whitespace
+SafeGuardCore/Resources/UserStyleCompiler/stylus/licenses/** -whitespace

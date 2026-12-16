@@ -1,5 +1,5 @@
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 @main
 @MainActor
@@ -21,14 +21,14 @@ struct SiteAndFeaturePreferencesTests {
     }
 
     private static func withDefaultsSuite(_ name: String, _ body: (String, UserDefaults) -> Void) {
-        let suite = "test.nimb.\(name).\(UUID().uuidString)"
+        let suite = "test.safeguard.\(name).\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suite) else { check(false, "missing test defaults"); return }
         defer { defaults.removePersistentDomain(forName: suite) }
         body(suite, defaults)
     }
 
     private static func withTempDir(_ name: String, _ body: @MainActor (URL) async throws -> Void) async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try await body(dir)
@@ -38,9 +38,9 @@ struct SiteAndFeaturePreferencesTests {
 
     private static func testDarkReaderAppearancePreference() {
         withDefaultsSuite("dark-reader") { suite, _ in
-            check(DarkReaderAppearancePreference.storageSuiteName == "9RPGMR27AY.com.rtmo0.Nimb", "shared app-group suite")
+            check(DarkReaderAppearancePreference.storageSuiteName == "9RPGMR27AY.com.rtmo0.SafeGuard", "shared app-group suite")
             check(DarkReaderAppearancePreference.matches(scriptURL: URL(string: DarkReaderAppearancePreference.scriptURL)), "canonical URL matches")
-            check(!DarkReaderAppearancePreference.matches(scriptURL: URL(string: "https://bundled.nimb.invalid/dark-reader.user.js")), "legacy alias must not match")
+            check(!DarkReaderAppearancePreference.matches(scriptURL: URL(string: "https://bundled.safeguard.invalid/dark-reader.user.js")), "legacy alias must not match")
             check(DarkReaderAppearancePreference.followsSystemAppearance(groupIdentifier: suite), "defaults to system appearance")
 
             DarkReaderAppearancePreference.setFollowsSystemAppearance(false, groupIdentifier: suite)
@@ -49,9 +49,9 @@ struct SiteAndFeaturePreferencesTests {
                 "window.__darkReaderProbe = true;",
                 followsSystemAppearance: DarkReaderAppearancePreference.followsSystemAppearance(groupIdentifier: suite)
             )
-            check(forced.hasPrefix("const __nimbDarkReaderFollowsSystemAppearance = false;\n")
+            check(forced.hasPrefix("const __safeguardDarkReaderFollowsSystemAppearance = false;\n")
                   && forced.hasSuffix("window.__darkReaderProbe = true;")
-                  && !forced.contains("__nimbDarkReaderPreviousGlobal"), "forced-dark runtime header")
+                  && !forced.contains("__safeguardDarkReaderPreviousGlobal"), "forced-dark runtime header")
 
             DarkReaderAppearancePreference.setFollowsSystemAppearance(true, groupIdentifier: suite)
             check(DarkReaderAppearancePreference.followsSystemAppearance(groupIdentifier: suite), "follow-system restored")
@@ -64,8 +64,8 @@ struct SiteAndFeaturePreferencesTests {
                     let cfg = DarkReaderAppearancePreference.configuredExecutableContent(
                         "window.__darkReaderProbe = true;", followsSystemAppearance: follows, pureBlack: pureBlack
                     )
-                    check(cfg.hasPrefix("const __nimbDarkReaderFollowsSystemAppearance = \(follows);\n")
-                          && cfg.contains("const __nimbDarkReaderPureBlack = \(pureBlack);\n")
+                    check(cfg.hasPrefix("const __safeguardDarkReaderFollowsSystemAppearance = \(follows);\n")
+                          && cfg.contains("const __safeguardDarkReaderPureBlack = \(pureBlack);\n")
                           && cfg.hasSuffix("window.__darkReaderProbe = true;"), "pure-black runtime config")
                 }
             }
@@ -92,9 +92,9 @@ struct SiteAndFeaturePreferencesTests {
             check(TubeCleanerDeArrowPreference.settings(groupIdentifier: suite) == settings, "DeArrow round-trip")
 
             let configured = TubeCleanerDeArrowPreference.configuredExecutableContent("window.__probe = true;", settings: settings)
-            check(configured.hasPrefix("const __nimbTubeCleanerDeArrow = {\"enabled\":true,\"randomThumbnails\":true,\"replaceThumbnails\":true,\"replaceTitles\":true,\"showOriginalOnHover\":true};\n")
+            check(configured.hasPrefix("const __safeguardTubeCleanerDeArrow = {\"enabled\":true,\"randomThumbnails\":true,\"replaceThumbnails\":true,\"replaceTitles\":true,\"showOriginalOnHover\":true};\n")
                   && configured.hasSuffix("window.__probe = true;")
-                  && configured.contains("\nconst __nimbTubeCleanerFeatures = {\"backgroundPlayback\":true,\"captions\":true,\"chapters\":true,\"disableAmbientMode\":false,\"disableAutoplay\":false,\"disableStableVolume\":false,\"hideShorts\":false,\"pictureInPicture\":true,\"resumePosition\":true,\"sponsorBlock\":true,\"toolbar\":true};\n"),
+                  && configured.contains("\nconst __safeguardTubeCleanerFeatures = {\"backgroundPlayback\":true,\"captions\":true,\"chapters\":true,\"disableAmbientMode\":false,\"disableAutoplay\":false,\"disableStableVolume\":false,\"hideShorts\":false,\"pictureInPicture\":true,\"resumePosition\":true,\"sponsorBlock\":true,\"toolbar\":true};\n"),
                   "prepended DeArrow + default features constants")
 
             var features = TubeCleanerDeArrowPreference.Features()
@@ -157,7 +157,7 @@ struct SiteAndFeaturePreferencesTests {
             #"{"categorySelections":[],"disableSkipping":1}"#, #"{"categorySelections":[],"whitelistedChannels":[42]}"#,
             #"{"categorySelections":[{"name":"sponsor","option":9}]}"#,
             #"{"categorySelections":[{"name":"sponsor","option":2},{"name":"sponsor","option":1}]}"#,
-            #"{"format":"nimb-sponsorblock-settings","version":2,"settings":{}}"#,
+            #"{"format":"safeguard-sponsorblock-settings","version":2,"settings":{}}"#,
             "[]", "null", "not JSON"
         ] {
             check((try? Transfer.parse(Data(invalid.utf8))) == nil, "invalid SponsorBlock input accepted: \(invalid)")
@@ -386,9 +386,9 @@ struct SiteAndFeaturePreferencesTests {
                   && manager.areUserScriptsDisabled(onHost: host) && manager.isZapperDisabled(forHost: host)
                   && manager.isAutoplayAllowed(onHost: host), "whole-site off")
             _ = await manager.setAutoplayAllowed(false, onHost: host)
-            check(manager.areAllSiteComponentsDisabled(onHost: host), "autoplay block preserves Nimb off")
+            check(manager.areAllSiteComponentsDisabled(onHost: host), "autoplay block preserves Safe Guard off")
             _ = await manager.setAutoplayAllowed(true, onHost: host)
-            check(manager.areAllSiteComponentsDisabled(onHost: host), "autoplay allow preserves Nimb off")
+            check(manager.areAllSiteComponentsDisabled(onHost: host), "autoplay allow preserves Safe Guard off")
             _ = await manager.synchronizeZapperRules(forHost: host, rules: [])
             check(manager.areAllSiteComponentsDisabled(onHost: host), "empty zapper sync keeps zapper off")
             await manager.setZapperRules(forHost: host, rules: [".ad"])
@@ -405,13 +405,13 @@ struct SiteAndFeaturePreferencesTests {
                   "whole-site on restores all components")
             _ = await manager.setNoAutoplayEnabled(true)
             _ = await manager.setAllSiteComponentsDisabled(true, onHost: host)
-            check(!manager.isAutoplayAllowed(onHost: host), "Nimb off preserves global autoplay block")
+            check(!manager.isAutoplayAllowed(onHost: host), "Safe Guard off preserves global autoplay block")
             _ = await manager.setAutoplayAllowed(true, onHost: host)
-            check(manager.areAllSiteComponentsDisabled(onHost: host), "enabling autoplay keeps Nimb off")
+            check(manager.areAllSiteComponentsDisabled(onHost: host), "enabling autoplay keeps Safe Guard off")
             _ = await manager.setAllSiteComponentsDisabled(false, onHost: host)
-            check(manager.isAutoplayAllowed(onHost: host), "Nimb on preserves per-site autoplay allow")
+            check(manager.isAutoplayAllowed(onHost: host), "Safe Guard on preserves per-site autoplay allow")
             _ = await manager.setAutoplayAllowed(false, onHost: host)
-            check(!manager.areAllSiteComponentsDisabled(onHost: host), "blocking autoplay keeps Nimb on")
+            check(!manager.areAllSiteComponentsDisabled(onHost: host), "blocking autoplay keeps Safe Guard on")
             _ = await manager.setNoAutoplayEnabled(false)
 
             // Inherited exclusions & userscript parent clearing (#1220).

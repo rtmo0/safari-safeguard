@@ -1,6 +1,6 @@
 import Foundation
 import Network
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated userscript suite covering matching, payload, metadata, URL/content
 // validation, file storage, downloads/mirrors, dependencies, updates, persistence
@@ -100,7 +100,7 @@ private final class LocalHTTPServer {
 
 @MainActor
 private func withTempEnv(_ name: String, skipStartupDownloads: Bool = true, _ body: @MainActor (URL, URL) async throws -> Void) async throws {
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
     let scripts = root.appendingPathComponent("userscripts", isDirectory: true)
     try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: true)
     UserScriptManager.scriptsDirectoryOverrideForTesting = scripts
@@ -151,7 +151,7 @@ struct UserScriptsSuite {
         metadataLines.append(contentsOf: ["// @match *://namemc.com/*", "// @match *://*.namemc.com/*", "// ==/UserScript=="])
 
         let requiredPrefix = "/* required dependency */\n"
-        let body = "(() => { window.__nimbPayloadTest = true; })();\n"
+        let body = "(() => { window.__safeguardPayloadTest = true; })();\n"
         let source = requiredPrefix + metadataLines.joined(separator: "\n") + "\n" + body
 
         var script = UserScript(name: "fallback", content: source)
@@ -531,7 +531,7 @@ struct UserScriptsSuite {
         func header(version: String = "1.0") -> String {
             "// ==UserScript==\n// @name Header name\n// @description Header description\n// @author Header author\n// @version \(version)\n// @match *://example.com/*\n// @updateURL https://example.com/script.meta.js\n// ==/UserScript==\nconsole.log(1);"
         }
-        let plBundle = Bundle(path: URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Nimb/pl.lproj").path)!
+        let plBundle = Bundle(path: URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("SafeGuard/pl.lproj").path)!
 
         for def in BuiltInUserScripts.definitions {
             var script = UserScript(name: def.name, url: URL(string: def.url))
@@ -630,7 +630,7 @@ struct UserScriptsSuite {
             _ = try UserScriptURLSupport.urlListText(fromFile: file)
             fail("oversized URL list must fail")
         } catch {
-            expectEqual((error as NSError).domain, "Nimb.urlListImport", "oversized error domain")
+            expectEqual((error as NSError).domain, "SafeGuard.urlListImport", "oversized error domain")
         }
     }
 
@@ -671,7 +671,7 @@ struct UserScriptsSuite {
     // MARK: - 7. File Storage
 
     private static func testFileStorage() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("nimb-storage-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("safeguard-storage-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let shared = root.appendingPathComponent("shared"), app = root.appendingPathComponent("app"), ext = root.appendingPathComponent("ext")
         for d in [shared, app, ext] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }

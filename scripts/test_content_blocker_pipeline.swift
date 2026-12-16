@@ -1,6 +1,6 @@
 import Foundation
 internal import SwiftProtobuf
-@testable import NimbCore
+@testable import SafeGuardCore
 
 @main
 struct ContentBlockerPipelineTests {
@@ -46,9 +46,9 @@ struct ContentBlockerPipelineTests {
     }
 
     private static func withTempContainer<T>(_ name: String, _ body: (URL, String) throws -> T) throws -> T {
-        let group = "group.nimb.test.\(name).\(UUID().uuidString.prefix(8))"
+        let group = "group.safeguard.test.\(name).\(UUID().uuidString.prefix(8))"
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer {
             try? FileManager.default.removeItem(at: dir)
@@ -58,9 +58,9 @@ struct ContentBlockerPipelineTests {
     }
 
     private static func withTempContainerAsync<T>(_ name: String, _ body: (URL, String) async throws -> T) async throws -> T {
-        let group = "group.nimb.test.\(name).\(UUID().uuidString.prefix(8))"
+        let group = "group.safeguard.test.\(name).\(UUID().uuidString.prefix(8))"
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimb-\(name)-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("safeguard-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer {
             try? FileManager.default.removeItem(at: dir)
@@ -189,14 +189,14 @@ struct ContentBlockerPipelineTests {
     // MARK: - URL Identity (#681) & FilterList Site Exclusion Metadata
 
     private static func testURLIdentityAndSiteExclusionMetadata() {
-        let a = URL(string: "http://nimb.goat/list.txt")!
-        let b = URL(string: "https://nimb.goat/list.txt")!
-        let c = URL(string: "https://NIMB.goat:443/list.txt/")!
-        let d = URL(string: "https://nimb.goat/other.txt")!
-        let e = URL(string: "https://nimb.goat/%2E%2E/x/%2E%2E/y/.././%6Cist.txt?format=%68osts#copy")!
+        let a = URL(string: "http://safeguard.goat/list.txt")!
+        let b = URL(string: "https://safeguard.goat/list.txt")!
+        let c = URL(string: "https://SAFEGUARD.goat:443/list.txt/")!
+        let d = URL(string: "https://safeguard.goat/other.txt")!
+        let e = URL(string: "https://safeguard.goat/%2E%2E/x/%2E%2E/y/.././%6Cist.txt?format=%68osts#copy")!
         check(FilterListURLSupport.isSameList(a, b) && FilterListURLSupport.isSameList(b, c) && !FilterListURLSupport.isSameList(a, d), "URL identity basics")
-        check(FilterListURLSupport.isSameList(e, URL(string: "https://nimb.goat/list.txt?format=hosts")!)
-              && !FilterListURLSupport.isSameList(URL(string: "https://nimb.goat/a%2Fb")!, URL(string: "https://nimb.goat/a/b")!),
+        check(FilterListURLSupport.isSameList(e, URL(string: "https://safeguard.goat/list.txt?format=hosts")!)
+              && !FilterListURLSupport.isSameList(URL(string: "https://safeguard.goat/a%2Fb")!, URL(string: "https://safeguard.goat/a/b")!),
               "percent-encoding and encoded slash distinction")
 
         for only in [false, true] {
@@ -237,7 +237,7 @@ struct ContentBlockerPipelineTests {
         checkEqual(ContentBlockerMappingService.orderedForCompilation([small, never, mid, big]).map(\.name),
                    ["small-new", "mid", "big-old", "never-checked"], "compile order is newest first")
 
-        let pasted = list("pasted", rules: 2, updated: 6_000, url: URL(string: "nimb://userlist/local")!)
+        let pasted = list("pasted", rules: 2, updated: 6_000, url: URL(string: "safeguard://userlist/local")!)
         let fileImported = list("file", rules: 2, updated: 4_000, url: URL(fileURLWithPath: "/Users/example/list.txt"))
         checkEqual(ContentBlockerMappingService.orderedForCompilation([big, pasted, fileImported]).map(\.name),
                    ["pasted", "file", "big-old"], "local imports use stored update dates")
@@ -671,16 +671,16 @@ struct ContentBlockerPipelineTests {
 
     private static func testCompilationProvenanceAndMigration() throws {
         // Protobuf field 13 (uniqueRuleCount) vs field 16 (admittedSourceRuleCount).
-        var legacy = Nimb_Data_FilterListData()
+        var legacy = SafeGuard_Data_FilterListData()
         legacy.id = UUID().uuidString; legacy.name = "Legacy"; legacy.url = "https://example.com/legacy.txt"
         legacy.category = .custom; legacy.uniqueRuleCount = 123
-        let decLegacy = try Nimb_Data_FilterListData(serializedBytes: legacy.serializedData())
+        let decLegacy = try SafeGuard_Data_FilterListData(serializedBytes: legacy.serializedData())
         check(decLegacy.hasUniqueRuleCount && decLegacy.uniqueRuleCount == 123 && !decLegacy.hasAdmittedSourceRuleCount, "legacy protobuf field isolation")
 
-        var current = Nimb_Data_FilterListData()
+        var current = SafeGuard_Data_FilterListData()
         current.id = UUID().uuidString; current.name = "Current"; current.url = "https://example.com/current.txt"
         current.category = .privacy; current.admittedSourceRuleCount = 77
-        let decCurrent = try Nimb_Data_FilterListData(serializedBytes: current.serializedData())
+        let decCurrent = try SafeGuard_Data_FilterListData(serializedBytes: current.serializedData())
         check(decCurrent.hasAdmittedSourceRuleCount && decCurrent.admittedSourceRuleCount == 77 && !decCurrent.hasUniqueRuleCount, "admitted field round-trip")
 
         // FilterList Codable migration.
@@ -824,33 +824,33 @@ struct ContentBlockerPipelineTests {
             check(UpgradeStateStore.lastAppliedUpgradeSignature(storeURL: gateURL) == ContentBlockerService.upgradeSignature, "accepts current sig")
 
             let stateURL = container.appendingPathComponent("state.json")
-            let legacySuite = "test.nimb.upgrade-legacy.\(UUID().uuidString)"
+            let legacySuite = "test.safeguard.upgrade-legacy.\(UUID().uuidString)"
             let legacyDefaults = UserDefaults(suiteName: legacySuite)!
             defer { legacyDefaults.removePersistentDomain(forName: legacySuite) }
             let handoverID = UUID()
             check(!UpgradeStateStore.hasSeenUpgradeNotice(storeURL: stateURL)
-                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "Nimb.adGuardHandoverPending.4", storeURL: stateURL) == nil, "state starts clean")
-            legacyDefaults.set(true, forKey: "Nimb.upgradeNotice.4.0")
+                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "SafeGuard.adGuardHandoverPending.4", storeURL: stateURL) == nil, "state starts clean")
+            legacyDefaults.set(true, forKey: "SafeGuard.upgradeNotice.4.0")
             legacyDefaults.set("legacy-sig", forKey: SharedAutoUpdateManager.lastAppliedUpgradeSignatureKey)
-            legacyDefaults.set(true, forKey: "Nimb.changedDefaults.4.0.2")
-            legacyDefaults.set([handoverID.uuidString], forKey: "Nimb.adGuardHandoverPending.4")
+            legacyDefaults.set(true, forKey: "SafeGuard.changedDefaults.4.0.2")
+            legacyDefaults.set([handoverID.uuidString], forKey: "SafeGuard.adGuardHandoverPending.4")
             check(UpgradeStateStore.hasSeenUpgradeNotice(storeURL: stateURL, legacyDefaults: legacyDefaults)
                   && UpgradeStateStore.lastAppliedUpgradeSignature(storeURL: stateURL, legacyDefaults: legacyDefaults) == "legacy-sig"
-                  && UpgradeStateStore.hasCompletedMigration("Nimb.changedDefaults.4.0.2", storeURL: stateURL, legacyDefaults: legacyDefaults)
-                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "Nimb.adGuardHandoverPending.4", storeURL: stateURL, legacyDefaults: legacyDefaults) == [handoverID],
+                  && UpgradeStateStore.hasCompletedMigration("SafeGuard.changedDefaults.4.0.2", storeURL: stateURL, legacyDefaults: legacyDefaults)
+                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "SafeGuard.adGuardHandoverPending.4", storeURL: stateURL, legacyDefaults: legacyDefaults) == [handoverID],
                   "legacy UserDefaults keys migrate")
             legacyDefaults.removePersistentDomain(forName: legacySuite)
             check(UpgradeStateStore.hasSeenUpgradeNotice(storeURL: stateURL)
                   && UpgradeStateStore.lastAppliedUpgradeSignature(storeURL: stateURL) == "legacy-sig"
-                  && UpgradeStateStore.hasCompletedMigration("Nimb.changedDefaults.4.0.2", storeURL: stateURL)
-                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "Nimb.adGuardHandoverPending.4", storeURL: stateURL) == [handoverID],
+                  && UpgradeStateStore.hasCompletedMigration("SafeGuard.changedDefaults.4.0.2", storeURL: stateURL)
+                  && UpgradeStateStore.adGuardHandoverPending(legacyKey: "SafeGuard.adGuardHandoverPending.4", storeURL: stateURL) == [handoverID],
                   "migrated values persist in file alone")
             UpgradeStateStore.reset(storeURL: stateURL)
             check(!UpgradeStateStore.hasSeenUpgradeNotice(storeURL: stateURL) && UpgradeStateStore.lastAppliedUpgradeSignature(storeURL: stateURL) == nil, "reset clears state")
 
-            legacyDefaults.set("stale-fail", forKey: "Nimb.lastFailedUpgradeSignature")
+            legacyDefaults.set("stale-fail", forKey: "SafeGuard.lastFailedUpgradeSignature")
             check(UpgradeStateStore.lastFailedUpgradeSignature(storeURL: stateURL, legacyDefaults: legacyDefaults) == "stale-fail"
-                  && legacyDefaults.string(forKey: "Nimb.lastFailedUpgradeSignature") == nil, "failed sig migrates and clears legacy key")
+                  && legacyDefaults.string(forKey: "SafeGuard.lastFailedUpgradeSignature") == nil, "failed sig migrates and clears legacy key")
             UpgradeStateStore.setLastFailedUpgradeSignature(nil, storeURL: stateURL)
             check(UpgradeStateStore.lastFailedUpgradeSignature(storeURL: stateURL, legacyDefaults: legacyDefaults) == nil, "cleared failed sig stays nil")
 

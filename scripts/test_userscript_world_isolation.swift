@@ -8,7 +8,7 @@ import WebKit
     func start() throws {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        let world = WKContentWorld.world(name: "Nimb-security-probe")
+        let world = WKContentWorld.world(name: "SafeGuard-security-probe")
         configuration.userContentController.add(self, contentWorld: world, name: "probe")
         let descriptor: [String: Any] = [
             "id": "private-script", "name": "Private GM", "isEnabled": true,
@@ -27,7 +27,7 @@ import WebKit
           return {ok:true};
         }}};
         """
-        let injector = try String(contentsOfFile: "Nimb Extension/Resources/userscript-injector.js", encoding: .utf8)
+        let injector = try String(contentsOfFile: "SafeGuard Extension/Resources/userscript-injector.js", encoding: .utf8)
         configuration.userContentController.addUserScript(WKUserScript(
             source: bootstrap + injector, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world
         ))
@@ -55,9 +55,9 @@ import WebKit
                 precondition(leaked == false, "isolated authority must not appear in MAIN")
                 let originalCalls = nativeCalls.count
                 _ = try await webView.evaluateJavaScript("""
-                window.postMessage({type:'nimb-gm-xhr-request',bridgeId:'observed',scriptId:'private-script',id:'forged',url:'https://api.example/forged'},'*');
-                window.postMessage({type:'nimb-gm-storage-set',bridgeId:'observed',scriptId:'private-script',key:'private-key',rawValue:'false',requestId:'forged'},'*');
-                window.postMessage({type:'nimb:gm-port-message',portName:'observed::stream',message:'forged'},'*');
+                window.postMessage({type:'safeguard-gm-xhr-request',bridgeId:'observed',scriptId:'private-script',id:'forged',url:'https://api.example/forged'},'*');
+                window.postMessage({type:'safeguard-gm-storage-set',bridgeId:'observed',scriptId:'private-script',key:'private-key',rawValue:'false',requestId:'forged'},'*');
+                window.postMessage({type:'safeguard:gm-port-message',portName:'observed::stream',message:'forged'},'*');
                 true;
                 """)
                 try await Task.sleep(nanoseconds: 500_000_000)
@@ -67,7 +67,7 @@ import WebKit
                 let privateResponse: Bool = try await withCheckedThrowingContinuation { continuation in
                     webView.evaluateJavaScript(
                         "Boolean(window.__privateExecution && window.__privateResponse)",
-                        in: nil, in: WKContentWorld.world(name: "Nimb-security-probe")
+                        in: nil, in: WKContentWorld.world(name: "SafeGuard-security-probe")
                     ) { result in
                         switch result {
                         case .success(let value): continuation.resume(returning: value as? Bool == true)

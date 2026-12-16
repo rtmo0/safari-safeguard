@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runtimeMessageListener } from "./runtime-message.mjs";
 
 export const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const resDir = path.join(repoRoot, "Nimb Extension", "Resources");
+export const resDir = path.join(repoRoot, "SafeGuard Extension", "Resources");
 export const readRepo = (...parts) => readFileSync(path.join(repoRoot, ...parts), "utf8");
 
 export const BACKGROUND_FILES = [
@@ -369,7 +369,7 @@ export function makeFakeElement(tagName = "div", id = "") {
 }
 
 export function makeContentHarness({
-  source = readRepo("Nimb Extension", "Resources", "content.js"),
+  source = readRepo("SafeGuard Extension", "Resources", "content.js"),
   href = "https://example.com/", readyState = "complete", title = "page", topLevel = true,
   marker = "", querySelector = () => null, sendMessage = async () => ({}),
   wbeProcedural = null, fakeTimers = false, ElementClass = null,
@@ -401,7 +401,7 @@ export function makeContentHarness({
     URL, URLSearchParams, Promise, Node: class Node {}, Element: ElementClass ?? class Element {}, HTMLElement: class HTMLElement {},
     Event: class Event { constructor(n) { this.name = n; } }, CustomEvent: class CustomEvent { constructor(n) { this.name = n; } },
     MutationObserver: class { observe() {} disconnect() {} },
-    getComputedStyle: () => ({ getPropertyValue: (n) => (n === "--nimb-frame-styles" ? marker : "") }),
+    getComputedStyle: () => ({ getPropertyValue: (n) => (n === "--safeguard-frame-styles" ? marker : "") }),
     navigator: { userAgent: "test" }, CSS: { supports: () => false },
     location: locationObj, history: historyObj, document: documentObj, frameElement: topLevel ? null : {},
     ...(wbeProcedural ? { wbeProcedural } : {}),
@@ -447,8 +447,8 @@ export function makeUserscriptSandbox({
   docEl.appendChild = head.appendChild;
 
   const pageURL = new URL(href), windowEvents = new Map();
-  const session = makeWebStorage(initialSessionValue !== null ? { __nimb_warm_start_v1: initialSessionValue } : {});
-  const local = makeWebStorage(initialLocalValue !== null ? { __nimb_warm_start_v1: initialLocalValue } : {});
+  const session = makeWebStorage(initialSessionValue !== null ? { __safeguard_warm_start_v1: initialSessionValue } : {});
+  const local = makeWebStorage(initialLocalValue !== null ? { __safeguard_warm_start_v1: initialLocalValue } : {});
 
   const sandbox = {
     queueMicrotask, URL, TextDecoder, TextEncoder, crypto: webcrypto,

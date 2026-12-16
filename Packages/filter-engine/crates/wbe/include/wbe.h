@@ -1,6 +1,6 @@
 /*
  * C ABI of the wbe filter engine (crates/wbe/src/ffi.rs), used by
- * NimbCore through module.modulemap.
+ * SafeGuardCore through module.modulemap.
  *
  * Ownership: every pointer returned by a function named *_new, *_build,
  * *_open or *_lookup, or by wbe_classify_line, is owned by the caller and

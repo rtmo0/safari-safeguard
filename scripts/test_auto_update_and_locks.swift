@@ -2,7 +2,7 @@ import Combine
 import CryptoKit
 import Darwin
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated auto-update & locking suite: FilterUpdateWorkLifetime,
 // FilterUpdatePopupStatus, AutoUpdateStateStore, auto-update rule counts,
@@ -112,7 +112,7 @@ struct AutoUpdateAndLocksSuite {
             fatalError("hard-exit child unexpectedly returned")
         }
         if args.contains("--hold-lock") {
-            let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "9RPGMR27AY.com.rtmo0.Nimb")!
+            let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "9RPGMR27AY.com.rtmo0.SafeGuard")!
             let fd = open(container.appendingPathComponent("auto-update.run.lock").path, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR)
             precondition(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) == 0, "hold lease")
             try Data("ready".utf8).write(to: container.appendingPathComponent("lease-test.ready"))
@@ -120,7 +120,7 @@ struct AutoUpdateAndLocksSuite {
         }
 
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimb-autoupdate-locks-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("safeguard-autoupdate-locks-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -179,7 +179,7 @@ struct AutoUpdateAndLocksSuite {
 
     private static func testPopupStatus(root: URL) {
         try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let suite = "test.nimb.popup-status.\(UUID().uuidString)"
+        let suite = "test.safeguard.popup-status.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -193,7 +193,7 @@ struct AutoUpdateAndLocksSuite {
         expect(reopened.checkedFilters == 0 && reopened.updatedFilters == 0, "ack clears counts")
 
         // Cross-process exclusive claim
-        let concSuite = "test.nimb.popup-status.conc.\(UUID().uuidString)"
+        let concSuite = "test.safeguard.popup-status.conc.\(UUID().uuidString)"
         defer { UserDefaults(suiteName: concSuite)?.removePersistentDomain(forName: concSuite) }
         let r1 = root.appendingPathComponent("claim-1.txt"), r2 = root.appendingPathComponent("claim-2.txt")
         let children = [r1, r2].map { out -> Process in
@@ -227,10 +227,10 @@ struct AutoUpdateAndLocksSuite {
         // ProtobufDataManager integration
         let mgrDir = root.appendingPathComponent("mgr", isDirectory: true)
         try! FileManager.default.createDirectory(at: mgrDir, withIntermediateDirectories: true)
-        var legacyPb = Nimb_Data_AppData()
+        var legacyPb = SafeGuard_Data_AppData()
         legacyPb.autoUpdate.enabled = true; legacyPb.autoUpdate.intervalHours = 8; legacyPb.autoUpdate.backgroundAgentDisabled = true
         legacyPb.autoUpdate.lastCheckTime = 555; legacyPb.autoUpdate.filterEtags["f-old"] = "\"old-etag\""
-        let pbURL = mgrDir.appendingPathComponent("nimb_data.pb"), verURL = mgrDir.appendingPathComponent("nimb_data.version")
+        let pbURL = mgrDir.appendingPathComponent("safeguard_data.pb"), verURL = mgrDir.appendingPathComponent("safeguard_data.version")
         try! legacyPb.serializedData().write(to: pbURL); try! "7".write(to: verURL, atomically: true, encoding: .utf8)
 
         let mA = ProtobufDataManager.makeIsolatedForTesting(dataDirectoryURL: mgrDir); await mA.loadData()
@@ -262,7 +262,7 @@ struct AutoUpdateAndLocksSuite {
         expect(!pbChanged && bSaves == 0 && mB.autoUpdateLastSuccessfulTime == 888, "sidecar refresh silent")
 
         await mA.setIsBadgeCounterEnabled(false); _ = await mA.saveDataImmediately()
-        let stripped = try! Nimb_Data_AppData(serializedBytes: Data(contentsOf: pbURL))
+        let stripped = try! SafeGuard_Data_AppData(serializedBytes: Data(contentsOf: pbURL))
         expect(stripped.autoUpdate.enabled && stripped.autoUpdate.intervalHours == 8 && stripped.autoUpdate.backgroundAgentDisabled
                && stripped.autoUpdate.lastCheckTime == 0 && stripped.autoUpdate.filterEtags.isEmpty
                && mA.getFilterEtag("f-new") == "\"new-etag\"", "organic write strips volatile fields from pb")
@@ -275,7 +275,7 @@ struct AutoUpdateAndLocksSuite {
 
     private static func testAutoUpdateRuleCounts(root: URL) async throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let groupID = "group.nimb.test.rulecounts.\(UUID().uuidString.prefix(8))"
+        let groupID = "group.safeguard.test.rulecounts.\(UUID().uuidString.prefix(8))"
         CosmeticFilteringPreference.setEnabled(false, groupIdentifier: groupID)
         let targets = Array(ContentBlockerTargetManager.shared.allTargets(forPlatform: .macOS).prefix(2))
         let (bA, bB) = (targets[0], targets[1])
@@ -384,7 +384,7 @@ struct AutoUpdateAndLocksSuite {
         let vApp = ProtobufDataManager.makeIsolatedForTesting(dataDirectoryURL: verDir); await vApp.loadData()
         _ = await vApp.updateAppliedRuleCounts(countsByBundleIdentifier: [idA: 900, idB: 800], approachingIdentifiers: [], targets: targets)
         var vSync = ProtobufDataManager.AppliedRuleCountsSync(); vSync.matched(storeRevision: vApp.ruleCountsRevision)
-        let verURL = verDir.appendingPathComponent("nimb_data.version")
+        let verURL = verDir.appendingPathComponent("safeguard_data.version")
         try? FileManager.default.removeItem(at: verURL); try? FileManager.default.createDirectory(at: verURL, withIntermediateDirectories: true)
         expect(!(await vApp.updateAppliedRuleCounts(countsByBundleIdentifier: [idA: 5, idB: 6], approachingIdentifiers: [], targets: targets)), "blocked version reports false")
         vSync.refused(storeRevision: vApp.ruleCountsRevision)
@@ -528,7 +528,7 @@ struct AutoUpdateAndLocksSuite {
     // MARK: - 7. SharedAutoUpdateLease
 
     private static func testSharedAutoUpdateLease() async throws {
-        let groupID = "9RPGMR27AY.com.rtmo0.Nimb"
+        let groupID = "9RPGMR27AY.com.rtmo0.SafeGuard"
         let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)!
         let readyURL = container.appendingPathComponent("lease-test.ready")
         try? FileManager.default.removeItem(at: readyURL)

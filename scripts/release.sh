@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds, signs and publishes a Nimb release to GitHub Releases.
+# Builds, signs and publishes a SafeGuard release to GitHub Releases.
 #
 #   scripts/release.sh 1.0.1               build, sign and publish v1.0.1
 #   scripts/release.sh 1.0.1 --dry-run     build and sign only; nothing is pushed
@@ -7,24 +7,24 @@
 #   scripts/release.sh 1.0.1 --notes FILE  release notes (Markdown); default: commits since the last tag
 #
 # Installed copies update themselves with Sparkle from
-# https://github.com/rtmo0/nimb/releases/latest/download/appcast.xml,
+# https://github.com/rtmo0/safari-safeguard/releases/latest/download/appcast.xml,
 # so every release uploads the archive and a one-item appcast.xml. People
-# installing by hand get Nimb-X.Y.Z.dmg (scripts/make-dmg.sh), with a
+# installing by hand get SafeGuard-X.Y.Z.dmg (scripts/make-dmg.sh), with a
 # command and a read-me for removing the download quarantine.
 #
 # Needs: Xcode, rustup, gh (logged in), the "Apple Development" certificate for
-# team 9RPGMR27AY, and the Sparkle EdDSA key "safari-plus" in the login keychain
-# (created once with build/sparkle/bin/generate_keys --account safari-plus).
+# team 9RPGMR27AY, and the Sparkle EdDSA key "safari-safeguard" in the login keychain
+# (created once with build/sparkle/bin/generate_keys --account safari-safeguard).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO="rtmo0/nimb"
+REPO="rtmo0/safari-safeguard"
 TEAM_ID="9RPGMR27AY"
 SIGNING_IDENTITY="Apple Development"
 SPARKLE_VERSION="2.10.1"
 # The EdDSA signing key sits in the login keychain under the account it was
-# created with, before the project became Nimb.
-SPARKLE_ACCOUNT="safari-plus"
+# created with, before the project became SafeGuard.
+SPARKLE_ACCOUNT="safari-safeguard"
 MIN_SYSTEM_VERSION="26.0"
 
 VERSION="${1:-}"
@@ -65,8 +65,8 @@ fi
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 OUT="$ROOT/build/release/$VERSION"
 DERIVED_DATA="$ROOT/build/release/DerivedData"
-APP="$DERIVED_DATA/Build/Products/Release/Nimb.app"
-ARCHIVE_NAME="Nimb-$VERSION.zip"
+APP="$DERIVED_DATA/Build/Products/Release/SafeGuard.app"
+ARCHIVE_NAME="SafeGuard-$VERSION.zip"
 ARCHIVE="$OUT/$ARCHIVE_NAME"
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -86,9 +86,9 @@ step "Filter engine"
 # declarativeNetRequest rulesets. They are generated for this build only: the
 # manifest and index are put back as they were once the app is built.
 step "Extension rulesets"
-MANIFEST="$ROOT/Nimb Extension/Resources/manifest.json"
-RULESET_INDEX="$ROOT/NimbCore/Resources/dnr-rulesets.json"
-RULESETS="$ROOT/Nimb Extension/Resources/rulesets"
+MANIFEST="$ROOT/SafeGuard Extension/Resources/manifest.json"
+RULESET_INDEX="$ROOT/SafeGuardCore/Resources/dnr-rulesets.json"
+RULESETS="$ROOT/SafeGuard Extension/Resources/rulesets"
 cp "$MANIFEST" "$OUT/manifest.json.orig"
 cp "$RULESET_INDEX" "$OUT/dnr-rulesets.json.orig"
 restore_rulesets() {
@@ -98,17 +98,17 @@ restore_rulesets() {
 }
 trap restore_rulesets EXIT
 CORE_DERIVED_DATA="$ROOT/build/release/CoreDerivedData"
-xcodebuild -project "$ROOT/Nimb.xcodeproj" -scheme NimbCore -configuration Debug \
+xcodebuild -project "$ROOT/SafeGuard.xcodeproj" -scheme SafeGuardCore -configuration Debug \
   -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
   CODE_SIGNING_ALLOWED=NO -derivedDataPath "$CORE_DERIVED_DATA" \
   build > "$OUT/core.log" 2>&1 || die "core build failed; see $OUT/core.log"
 "$ROOT/scripts/build-dnr-rulesets.sh" "$CORE_DERIVED_DATA/Build/Products/Debug"
 rm -rf "$CORE_DERIVED_DATA"
 
-step "Building Nimb $VERSION ($BUILD_NUMBER)"
+step "Building SafeGuard $VERSION ($BUILD_NUMBER)"
 xcodebuild \
-  -project "$ROOT/Nimb.xcodeproj" \
-  -scheme Nimb \
+  -project "$ROOT/SafeGuard.xcodeproj" \
+  -scheme SafeGuard \
   -configuration Release \
   -destination 'generic/platform=macOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
   -derivedDataPath "$DERIVED_DATA" \
@@ -143,7 +143,7 @@ signature="$("$SPARKLE/bin/sign_update" --account "$SPARKLE_ACCOUNT" "$ARCHIVE")
 [[ "$signature" == *"sparkle:edSignature="* ]] || die "sign_update failed: $signature"
 
 step "Disk image"
-DMG="$OUT/Nimb-$VERSION.dmg"
+DMG="$OUT/SafeGuard-$VERSION.dmg"
 "$ROOT/scripts/make-dmg.sh" "$VERSION" "$APP" "$DMG" >/dev/null
 
 if [[ -n "$NOTES_FILE" ]]; then
@@ -160,10 +160,10 @@ cat > "$OUT/appcast.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Nimb</title>
+    <title>SafeGuard</title>
     <link>https://github.com/$REPO</link>
     <item>
-      <title>Nimb $VERSION</title>
+      <title>SafeGuard $VERSION</title>
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
       <sparkle:version>$BUILD_NUMBER</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
@@ -180,9 +180,9 @@ xmllint --noout "$OUT/appcast.xml"
 
 if [[ "$INSTALL" -eq 1 ]]; then
   step "Installing to /Applications"
-  osascript -e 'quit app "Nimb"' 2>/dev/null || true
-  rm -rf "/Applications/Nimb.app"
-  ditto "$APP" "/Applications/Nimb.app"
+  osascript -e 'quit app "SafeGuard"' 2>/dev/null || true
+  rm -rf "/Applications/SafeGuard.app"
+  ditto "$APP" "/Applications/SafeGuard.app"
 fi
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -194,10 +194,10 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 fi
 
 step "Publishing $TAG"
-git tag -a "$TAG" -m "Nimb $VERSION"
+git tag -a "$TAG" -m "SafeGuard $VERSION"
 git push origin main "$TAG"
 gh release create "$TAG" -R "$REPO" \
-  --title "Nimb $VERSION" \
+  --title "SafeGuard $VERSION" \
   --notes-file "$OUT/notes.md" \
   "$DMG" "$ARCHIVE" "$OUT/appcast.xml"
 

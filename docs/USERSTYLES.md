@@ -1,14 +1,14 @@
-# Userstyles in Nimb
+# Userstyles in Safe Guard
 
-Nimb 3.0.0 and later can install UserCSS userstyles, the `.user.css` themes you find on [userstyles.world](https://userstyles.world) and similar sites. A userstyle is plain CSS with a metadata block at the top, and Nimb injects it into matching pages as CSS. There is no JavaScript wrapper, so a userstyle works even on sites where scripts are blocked.
+Safe Guard 3.0.0 and later can install UserCSS userstyles, the `.user.css` themes you find on [userstyles.world](https://userstyles.world) and similar sites. A userstyle is plain CSS with a metadata block at the top, and Safe Guard injects it into matching pages as CSS. There is no JavaScript wrapper, so a userstyle works even on sites where scripts are blocked.
 
 This guide covers macOS, but the same steps apply on iOS, iPadOS, and visionOS.
 
 ## Installing a userstyle
 
-Open Nimb, go to Userscripts in the sidebar, and click the add button (Add Userscript or Userstyle). The sheet has three tabs.
+Open Safe Guard, go to Userscripts in the sidebar, and click the add button (Add Userscript or Userstyle). The sheet has three tabs.
 
-- URL: paste a direct link to the style. The link has to end in `.user.css`, `.css`, `.less`, or `.styl`. The Install link on a userstyles.world page is the right one. Nimb downloads the file, reads the metadata, and installs it.
+- URL: paste a direct link to the style. The link has to end in `.user.css`, `.css`, `.less`, or `.styl`. The Install link on a userstyles.world page is the right one. Safe Guard downloads the file, reads the metadata, and installs it.
 - Text: paste or write the style yourself. The editor recognizes the `/* ==UserStyle== */` block and fills in the name and description for you.
 - File: import a `.user.css` (or `.less`, `.styl`) file from disk. Files imported this way do not auto-update; import the file again to replace it.
 
@@ -16,7 +16,7 @@ Click Apply Changes when you are done so Safari picks up the new style. Reload a
 
 ## What the file needs
 
-Nimb only accepts a file as a userstyle when it carries a complete metadata block with at least a `@name`:
+Safe Guard only accepts a file as a userstyle when it carries a complete metadata block with at least a `@name`:
 
 ```css
 /* ==UserStyle==
@@ -33,7 +33,7 @@ Nimb only accepts a file as a userstyle when it carries a complete metadata bloc
 }
 ```
 
-The `@-moz-document` sections decide which pages get the CSS. `domain()`, `url()`, `url-prefix()`, and `regexp()` all work, and CSS written outside any `@-moz-document` block is applied to every page. If the metadata block carries `@match` or `@include` lines (the Userscripts app convention for plain `.css` files), those scope the whole style instead, and `@exclude-match` / `@exclude` are honored too. The file extension only tells Nimb to look for a userstyle; the metadata block is what actually gets parsed, so a `.css` file without the block is rejected.
+The `@-moz-document` sections decide which pages get the CSS. `domain()`, `url()`, `url-prefix()`, and `regexp()` all work, and CSS written outside any `@-moz-document` block is applied to every page. If the metadata block carries `@match` or `@include` lines (the Userscripts app convention for plain `.css` files), those scope the whole style instead, and `@exclude-match` / `@exclude` are honored too. The file extension only tells Safe Guard to look for a userstyle; the metadata block is what actually gets parsed, so a `.css` file without the block is rejected.
 
 ## Preprocessors and variables
 
@@ -43,9 +43,9 @@ The `@preprocessor` line picks how the style is compiled before injection.
 - `uso`: userstyles.org convention, `/*[[name]]*/` placeholders are substituted textually. `@advanced` variables are supported.
 - `less`, `stylus`: compiled offline on your device with a bundled compiler. Nothing is sent over the network.
 
-Variables declared with `@var` or `@advanced` are applied with their default values. There is no per-variable settings UI yet; to change a value, edit the style's source in Nimb and change the default.
+Variables declared with `@var` or `@advanced` are applied with their default values. There is no per-variable settings UI yet; to change a value, edit the style's source in Safe Guard and change the default.
 
-A few things are deliberately not supported. Stylus imports and plugins and Less inline JavaScript are rejected. Sass, SCSS, and PostCSS styles are not supported, since no other userstyle manager runs them; compile them to CSS before importing. Source is limited to 2 MiB and compiled output to 10 MiB, and compilation stops after 10 seconds. If a style hits one of these limits, Nimb shows the compiler error on the style's row.
+A few things are deliberately not supported. Stylus imports and plugins and Less inline JavaScript are rejected. Sass, SCSS, and PostCSS styles are not supported, since no other userstyle manager runs them; compile them to CSS before importing. Source is limited to 2 MiB and compiled output to 10 MiB, and compilation stops after 10 seconds. If a style hits one of these limits, Safe Guard shows the compiler error on the style's row.
 
 ## Updating, disabling, and removing
 

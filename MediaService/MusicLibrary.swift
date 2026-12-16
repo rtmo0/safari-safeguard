@@ -69,7 +69,7 @@ enum MusicLibrary {
             path: destination.path,
             playlistAdded: false,
             note: "Added through the Automatically Add to Music folder, without a playlist. " +
-                "Allow Nimb to control Music in System Settings › Privacy & Security › Automation."
+                "Allow Safe Guard to control Music in System Settings › Privacy & Security › Automation."
                 + ((reason?.isEmpty == false) ? " (\(reason!))" : "")
         )
     }

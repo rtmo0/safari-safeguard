@@ -1,5 +1,5 @@
 // Writes one self-contained file per uBO scriptlet (resources/resources.json)
-// into OUT_DIR, for Nimb to inject with
+// into OUT_DIR, for SafeGuard to inject with
 // `scripting.executeScript({ files, world: 'MAIN' })`, which page CSP does not
 // block. Each file runs every call queued for it under
 // `globalThis.__wbeScriptletCalls[name]` (set by background.js just before)
@@ -26,7 +26,7 @@ resources.push({
   content: readFileSync(path.join(here, 'youtube-backoff-recovery.js'), 'utf8'),
 });
 // The silent stand-ins are the bundled noop files, so the page and the redirect rules share one copy of each.
-const bundledRedirect = name => readFileSync(path.join(here, '../../../Nimb Extension/Resources/redirects', name)).toString('base64');
+const bundledRedirect = name => readFileSync(path.join(here, '../../../SafeGuard Extension/Resources/redirects', name)).toString('base64');
 resources.push({
   name: 'trusted-spotify-ad-media.js',
   content: readFileSync(path.join(here, 'spotify-ad-media.js'), 'utf8')

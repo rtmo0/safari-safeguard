@@ -1,5 +1,5 @@
 import Foundation
-@testable import NimbCore
+@testable import SafeGuardCore
 
 // Consolidated UserStyle parsing, matching, preprocessors (default, USO, Less, Stylus),
 // packaged compiler staging, remote Less import inlining, artifact caching, and
@@ -25,7 +25,7 @@ struct UserStyleCompilerSuite {
             testPackagedCompilersAndStaging()
 
             var overrides: [String: String] = [:]
-            for (name, envVar) in [("less.min", "NIMB_LESS_BUNDLE"), ("stylus-jsc", "NIMB_STYLUS_BUNDLE")] {
+            for (name, envVar) in [("less.min", "SAFEGUARD_LESS_BUNDLE"), ("stylus-jsc", "SAFEGUARD_STYLUS_BUNDLE")] {
                 guard let path = ProcessInfo.processInfo.environment[envVar],
                       let bundle = try? String(contentsOfFile: path, encoding: .utf8) else {
                     fail("\(envVar) must point to the vendored \(name) bundle")
@@ -196,7 +196,7 @@ struct UserStyleCompilerSuite {
         @name Vars
         @var color accent "Accent color" #ff0040
         @var checkbox compact "Compact mode" 1
-        @var text brand 'Brand' "Nimb"
+        @var text brand 'Brand' "SafeGuard"
         @var range fontSize "Font size" [14, 8, 30, 1, "px"]
         @var select theme "Theme" { "Light": "light", "Dark*": "dark" }
         @var select flavor "Flavor" ["latte:Latte", "frappe:Frappé", "mocha:Mocha*"]
@@ -205,7 +205,7 @@ struct UserStyleCompilerSuite {
         """
         let css = UserStyleSupport.effectiveCSS(forContent: defVars, url: "https://x.invalid/") ?? ""
         expect(css.hasPrefix(":root {") && css.contains("--accent: #ff0040;") && css.contains("--compact: 1;")
-               && css.contains("--brand: Nimb;") && css.contains("--fontSize: 14px;")
+               && css.contains("--brand: Safe Guard;") && css.contains("--fontSize: 14px;")
                && css.contains("--theme: dark;") && css.contains("--flavor: mocha;"), "default @var resolution (#578)")
 
         let uso = """
@@ -237,7 +237,7 @@ struct UserStyleCompilerSuite {
         @name Less compilation
         @preprocessor less
         @var color accent "Accent" #e91e63
-        @var text label "Label" "Nimb"
+        @var text label "Label" "SafeGuard"
         ==/UserStyle== */
         @outside: red;
         .outside-mixin() { border: 1px solid blue; }
@@ -248,7 +248,7 @@ struct UserStyleCompilerSuite {
         guard let parsed = UserStyleSupport.parsed(from: less), parsed.isCompiled else { fail("Less compile") }
         expect(!parsed.serializedConditions.contains("global"), "Less decls not global")
         let css = UserStyleSupport.effectiveCSS(forContent: less, url: "https://example.com/page") ?? ""
-        expect(css.contains("color: #e91e63") && css.contains("Nimb") && css.contains("border: 1px solid blue") && css.contains(".card .child"), "Less output")
+        expect(css.contains("color: #e91e63") && css.contains("SafeGuard") && css.contains("border: 1px solid blue") && css.contains(".card .child"), "Less output")
         expect(UserStyleSupport.effectiveCSS(forContent: less, url: "https://unrelated.invalid/") == nil, "scoped Less")
 
         let importedCSS = try! UserStyleCompiler.compile("@import url(\"https://example.com/theme.css\"); body { color: red; }", variables: [])

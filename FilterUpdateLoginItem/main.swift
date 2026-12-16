@@ -1,9 +1,9 @@
 import Foundation
 import Darwin
 import os.log
-import NimbCore
+import SafeGuardCore
 
-let logger = Logger(subsystem: "com.rtmo0.Nimb.FilterUpdateLoginItem", category: "AutoUpdate")
+let logger = Logger(subsystem: "com.rtmo0.SafeGuard.FilterUpdateLoginItem", category: "AutoUpdate")
 
 if #available(macOS 13.0, *) {
     logger.info("Legacy login item is not used on macOS 13 or newer")

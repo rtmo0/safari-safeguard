@@ -1,0 +1,344 @@
+{
+  "popup_site_enabled": {
+    "message": "Safe Guard σε αυτόν τον ιστότοπο"
+  },
+  "context_menu_zap_element": {
+    "message": "Αποκλεισμός στοιχείου",
+    "description": "Right-click context menu item that activates the Element Zapper on the clicked element."
+  },
+  "extension_name": {
+    "message": "Safe Guard",
+    "description": "The display name for the extension."
+  },
+  "extension_description": {
+    "message": "Αποκλείει τις πιο ενοχλητικές διαφημίσεις και μεθόδους παρακολούθησης, συμπεριλαμβανομένου του YouTube.",
+    "description": "Description of what the extension does."
+  },
+  "popup_status_loading": {
+    "message": "Φόρτωση…",
+    "description": "Popup status shown while loading state is being resolved."
+  },
+  "popup_element_zapper": {
+    "message": "Αποκλεισμός στοιχείου",
+    "description": "Section title for the element zapper controls in the popup."
+  },
+  "popup_button_activate": {
+    "message": "Ενεργοποίηση",
+    "description": "Button label to activate element zapper mode."
+  },
+  "popup_button_clear": {
+    "message": "Εκκαθάριση",
+    "description": "Button label to clear all zapper rules for the current site."
+  },
+  "popup_rules": {
+    "message": "Κανόνες",
+    "description": "Label for the disclosure button that expands saved zapper rules."
+  },
+  "popup_button_open_short": {
+    "message": "Άνοιγμα Safe Guard",
+    "description": "Button label in the popup header that opens the Safe Guard app. Keep the product name Safe Guard."
+  },
+  "popup_rules_empty": {
+    "message": "Δεν υπάρχουν κανόνες",
+    "description": "Empty-state text shown when no zapper rules exist for the current site."
+  },
+  "popup_rule_delete_aria": {
+    "message": "Διαγραφή κανόνα",
+    "description": "Accessible label for deleting a saved zapper rule."
+  },
+  "popup_error_load_rules": {
+    "message": "Αποτυχία φόρτωσης κανόνων.",
+    "description": "Error shown when popup fails to load zapper rules."
+  },
+  "popup_error_delete_rule": {
+    "message": "Αποτυχία διαγραφής κανόνα.",
+    "description": "Error shown when popup fails to delete a zapper rule."
+  },
+  "popup_status_disabling": {
+    "message": "Απενεργοποίηση…",
+    "description": "Transient status shown while disabling blocking on the current site."
+  },
+  "popup_status_enabling": {
+    "message": "Ενεργοποίηση…",
+    "description": "Transient status shown while enabling blocking on the current site."
+  },
+  "popup_status_disabled": {
+    "message": "Απενεργοποιημένο",
+    "description": "Status label indicating blocking is disabled on the current site."
+  },
+  "popup_status_paused": {
+    "message": "Σε παύση",
+    "description": "Status label indicating blocking is globally paused."
+  },
+  "popup_status_partially_paused": {
+    "message": "Μερική παύση",
+    "description": "Status label indicating that some blocking components are paused."
+  },
+  "popup_status_active": {
+    "message": "Ενεργή",
+    "description": "Status label indicating blocking is active on the current site."
+  },
+  "popup_error_update_site_setting": {
+    "message": "Αποτυχία ενημέρωσης ρύθμισης ιστότοπου.",
+    "description": "Error shown when popup fails to update per-site enabled state."
+  },
+  "popup_warning_open_app_to_apply": {
+    "message": "Άνοιξε το Safe Guard για να ολοκληρωθεί η εφαρμογή των φίλτρων.",
+    "description": "Warning shown when the site toggle persisted but a full filter apply is still required."
+  },
+  "popup_error_zapper_unavailable": {
+    "message": "Ο αποκλεισμός στοιχείου δεν είναι διαθέσιμος σε αυτή τη σελίδα.",
+    "description": "Error shown when zapper cannot be activated on the current tab."
+  },
+  "popup_error_clear_rules": {
+    "message": "Αποτυχία εκκαθάρισης των κανόνων αποκλεισμού.",
+    "description": "Error shown when popup fails to clear zapper rules for the current site."
+  },
+  "popup_status_unsupported": {
+    "message": "Δεν υποστηρίζεται",
+    "description": "Status label indicating current page does not support popup actions."
+  },
+  "popup_status_unavailable": {
+    "message": "Μη διαθέσιμη",
+    "description": "Status label indicating the current site setting could not be read."
+  },
+  "popup_status_checking": {
+    "message": "Έλεγχος…",
+    "description": "Status label shown while popup checks current page and state."
+  },
+  "popup_error_load_popup": {
+    "message": "Αποτυχία φόρτωσης αναδυόμενου παραθύρου.",
+    "description": "Error shown if popup initialization fails."
+  },
+  "zapper_aria_label": {
+    "message": "Αποκλεισμός στοιχείου Safe Guard",
+    "description": "Accessible label for the in-page element zapper toolbar."
+  },
+  "zapper_button_undo": {
+    "message": "Αναίρεση",
+    "description": "Button label to undo last zapper action."
+  },
+  "zapper_button_redo": {
+    "message": "Επανάληψη",
+    "description": "Button label to redo the last zapper action that was undone."
+  },
+  "zapper_button_more": {
+    "message": "Περισσότερες επιλογές",
+    "description": "Tooltip label for the overflow menu button in zapper toolbar."
+  },
+  "zapper_button_select_parent": {
+    "message": "Επιλογή γονικού στοιχείου",
+    "description": "Tooltip for choosing the parent element in refine mode."
+  },
+  "zapper_button_select_child": {
+    "message": "Επιλογή παιδικού στοιχείου",
+    "description": "Tooltip for choosing the child element in refine mode."
+  },
+  "zapper_button_add_custom_rule": {
+    "message": "Προσθήκη προσαρμοσμένου κανόνα CSS…",
+    "description": "Menu item label for adding a manual CSS selector rule."
+  },
+  "zapper_button_done": {
+    "message": "Ολοκληρώθηκε",
+    "description": "Button label to finish zapper mode."
+  },
+  "zapper_button_add_rule": {
+    "message": "Προσθήκη κανόνα",
+    "description": "Button label that hides the selected element and saves a permanent rule."
+  },
+  "zapper_button_hide_once": {
+    "message": "Απόκρυψη μία φορά",
+    "description": "Button label to hide the selected element until the page reloads, without saving a rule."
+  },
+  "zapper_button_cancel": {
+    "message": "Ακύρωση",
+    "description": "Button label to close the element zapper and undo every hide made in this session."
+  },
+  "zapper_error_enter_selector": {
+    "message": "Εισαγάγετε έναν επιλογέα CSS.",
+    "description": "Validation error shown when manual selector input is empty."
+  },
+  "zapper_error_rule_syntax_invalid": {
+    "message": "Η σύνταξη του κανόνα CSS δεν είναι έγκυρη.",
+    "description": "Validation error shown when manual CSS rule syntax is invalid."
+  },
+  "zapper_error_selector_too_long": {
+    "message": "Ο επιλογέας είναι πολύ μεγάλος.",
+    "description": "Validation error shown when manual selector exceeds max length."
+  },
+  "zapper_error_selector_syntax_invalid": {
+    "message": "Η σύνταξη του επιλογέα δεν είναι έγκυρη.",
+    "description": "Validation error shown when selector cannot be parsed."
+  },
+  "zapper_toast_rule_exists": {
+    "message": "Ο κανόνας υπάρχει ήδη.",
+    "description": "Toast shown when trying to add a duplicate manual rule."
+  },
+  "zapper_toast_already_hidden": {
+    "message": "Είναι ήδη κρυφό.",
+    "description": "Toast shown when picked element is already hidden by existing rule."
+  },
+  "zapper_toast_rule_saved": {
+    "message": "Ο κανόνας αποθηκεύτηκε για αυτόν τον ιστότοπο.",
+    "description": "Toast shown after successfully adding a manual rule."
+  },
+  "zapper_toast_hidden_and_saved": {
+    "message": "Κρύφτηκε. Ο κανόνας αποθηκεύτηκε για αυτόν τον ιστότοπο.",
+    "description": "Toast shown after hiding selected element and saving generated rule."
+  },
+  "zapper_toast_hidden_until_reload": {
+    "message": "Αποκρύφθηκε έως την επαναφόρτωση.",
+    "description": "Toast shown after hiding an element that stays hidden only until the page reloads."
+  },
+  "zapper_prompt_enter_selector": {
+    "message": "Εισαγάγετε επιλογέα CSS για αυτόν τον ιστότοπο",
+    "description": "Prompt text shown when user adds a manual selector rule."
+  },
+  "zapper_toast_undone": {
+    "message": "Αναιρέθηκε.",
+    "description": "Toast shown after undoing the last zapper action."
+  },
+  "zapper_toast_unable_create_rule": {
+    "message": "Δεν ήταν δυνατή η δημιουργία κανόνα για αυτό το στοιχείο.",
+    "description": "Toast shown when selector generation fails for selected element."
+  },
+  "zapper_toast_enabled": {
+    "message": "Ο αποκλεισμός στοιχείου ενεργοποιήθηκε.",
+    "description": "Toast shown when zapper mode is enabled."
+  },
+  "zapper_toast_disabled": {
+    "message": "Ο αποκλεισμός στοιχείου απενεργοποιήθηκε.",
+    "description": "Toast shown when zapper mode is disabled."
+  },
+  "popup_userscripts": {
+    "message": "Κώδικες χρήστη",
+    "description": "Section title for userscripts that match the current page in the popup."
+  },
+  "popup_userscripts_empty": {
+    "message": "Δεν εκτελούνται κώδικες χρήστη σε αυτήν τη σελίδα.",
+    "description": "Empty state shown when no userscripts match or run on the current page."
+  },
+  "popup_error_update_userscript": {
+    "message": "Αποτυχία ενημέρωσης της ρύθμισης κώδικα χρήστη.",
+    "description": "Error shown when popup fails to update a per-site userscript setting."
+  },
+  "popup_paused_prompt_title": {
+    "message": "Η φραγή είναι σε παύση",
+    "description": "Title shown in the popup when global blocking is paused."
+  },
+  "popup_paused_partial_prompt_title": {
+    "message": "Ορισμένα στοιχεία αποκλεισμού είναι σε παύση",
+    "description": "Title shown in the popup when only some blocking components are paused."
+  },
+  "popup_paused_prompt_message": {
+    "message": "Η συνέχιση επαναφέρει όλα τα στοιχεία.",
+    "description": "Prompt explaining how to restore global blocking."
+  },
+  "popup_button_resume_blocking": {
+    "message": "Συνέχιση φραγής",
+    "description": "Button that requests the containing app to resume global blocking."
+  },
+  "popup_status_resuming": {
+    "message": "Γίνεται συνέχιση…",
+    "description": "Transient status shown while global blocking is being resumed."
+  },
+  "popup_status_error": {
+    "message": "Σφάλμα",
+    "description": "Status shown when popup state cannot be loaded."
+  },
+  "popup_error_resume_blocking": {
+    "message": "Αδυναμία συνέχισης της φραγής.",
+    "description": "Error shown when global blocking cannot be resumed."
+  },
+  "popup_error_resume_unavailable": {
+    "message": "Άνοιξε το Safe Guard για να συνεχίσεις τη φραγή. Η εφαρμογή πρέπει να εκτελείται.",
+    "description": "Shown when the containing app is unavailable while resuming blocking."
+  },
+  "popup_button_update_filters": {
+    "message": "Ενημέρωση φίλτρων",
+    "description": "Button label for starting a background filter update from the popup."
+  },
+  "popup_error_filter_update": {
+    "message": "Η ενημέρωση φίλτρων απέτυχε.",
+    "description": "Error status shown when a background filter update fails."
+  },
+  "popup_error_filter_update_start": {
+    "message": "Δεν ήταν δυνατή η έναρξη της ενημέρωσης φίλτρων.",
+    "description": "Error shown when the background filter update cannot be started."
+  },
+  "popup_content_filtering": {
+    "message": "Φιλτράρισμα περιεχομένου",
+    "description": "Label for the popup switch that turns filter lists on or off for the current site."
+  },
+  "popup_autoplay": {
+    "message": "Αποκλεισμός αυτόματης αναπαραγωγής",
+    "description": "Section title for the Autoplay controls in the popup; on by default."
+  },
+  "popup_autoplay_site": {
+    "message": "Αποκλεισμός αυτόματης αναπαραγωγής σε αυτόν τον ιστότοπο",
+    "description": "Label for the per-site autoplay switch; overrides the global default either way."
+  },
+  "popup_cosmetic_filtering": {
+    "message": "Κοσμητικό φιλτράρισμα",
+    "description": "Label for the per-site cosmetic filtering switch inside the popup's More section."
+  },
+  "popup_status_pending": {
+    "message": "Σε εκκρεμότητα"
+  },
+  "popup_status_update_pending": {
+    "message": "Ενημέρωση σε εκκρεμότητα"
+  },
+  "popup_warning_open_app_to_finish_update": {
+    "message": "Άνοιξε το Safe Guard για να ολοκληρωθεί η ενημέρωση και να επανέλθει ο αποκλεισμός σεναρίων και αισθητικών φίλτρων."
+  },
+  "popup_filter_categories_heading": {
+    "message": "Κατηγορίες",
+    "description": "Heading inside the Content Filtering popup dropdown when showing filter categories."
+  },
+  "popup_filter_lists_heading": {
+    "message": "Λίστες φίλτρων",
+    "description": "Heading inside the Content Filtering popup dropdown when showing individual filter lists."
+  },
+  "popup_show_lists": {
+    "message": "Εμφάνιση λιστών",
+    "description": "Button to switch the Content Filtering dropdown from categories to individual filter lists."
+  },
+  "popup_show_categories": {
+    "message": "Εμφάνιση κατηγοριών",
+    "description": "Button to switch the Content Filtering dropdown from individual filter lists back to categories."
+  },
+  "popup_override_on_site": {
+    "message": "Ενεργό μόνο σε αυτόν τον ιστότοπο",
+    "description": "Caption shown under a feature switch that is enabled only for the current site while off globally."
+  },
+  "popup_override_off_site": {
+    "message": "Ανενεργό σε αυτόν τον ιστότοπο",
+    "description": "Caption shown under a feature switch that is excluded on the current site while on globally."
+  },
+  "popup_override_saved": {
+    "message": "Η επιλογή ιστότοπου αποθηκεύτηκε",
+    "description": "Caption shown when a site has a saved override that currently matches the global default."
+  },
+  "popup_override_off_globally": {
+    "message": "Ανενεργό στις Ρυθμίσεις",
+    "description": "Caption shown when a feature is disabled globally in Settings and has no override for this site."
+  },
+  "popup_follows_settings": {
+    "message": "Ακολουθεί τις προεπιλογές Ρυθμίσεων",
+    "description": "Footer summary shown when the current site has no per-site overrides."
+  },
+  "popup_override_count_one": {
+    "message": "1 εξαίρεση σε αυτόν τον ιστότοπο",
+    "description": "Footer summary shown when the current site has one per-site override."
+  },
+  "popup_override_count_other": {
+    "message": "$COUNT$ εξαιρέσεις σε αυτόν τον ιστότοπο",
+    "description": "Footer summary shown when the current site has multiple per-site overrides.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  }
+}

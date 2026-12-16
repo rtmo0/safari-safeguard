@@ -1,6 +1,6 @@
 //! Per-page engine for rules Safari cannot enforce natively: hides,
 //! procedural cosmetics, `:style`/`:remove` actions, and scriptlets. Queried
-//! by the Nimb extension's native handler for each frame.
+//! by the Safe Guard extension's native handler for each frame.
 //! Page exceptions (`$generichide` and the like), cosmetics and scriptlets
 //! are all matched here, by the same host index; scriptlets are returned
 //! as calls, because the extension must inject them as files (a script string
@@ -1601,7 +1601,7 @@ example.com##+js(set-constant, adsEnabled, false)
 
     /// The shipped compatibility rules, read from the Swift source they live in.
     fn embedded_compatibility_rules() -> &'static str {
-        let source = include_str!("../../../../../NimbCore/NimbCore.swift");
+        let source = include_str!("../../../../../SafeGuardCore/SafeGuardCore.swift");
         source.split("static let embeddedCompatibilityRules = \"\"\"").nth(1).unwrap().split("\"\"").next().unwrap()
     }
 

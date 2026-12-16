@@ -4,7 +4,7 @@ function youtubeBackoffRecovery() {
     // From AdGuard Base (AdguardFilters, GPL-3.0), also used with uBO lists.
     'use strict';
     if (location.hostname !== 'www.youtube.com') return;
-    const key = Symbol.for('nimb.youtubeBackoffRecovery');
+    const key = Symbol.for('safeguard.youtubeBackoffRecovery');
     const state = window[key] || (window[key] = { active: false, reloaded: false });
     if (state.active || state.reloaded) return;
     state.active = true;

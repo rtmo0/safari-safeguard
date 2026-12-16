@@ -5,7 +5,7 @@
 // lookup latency for the advanced (non-Safari) rules.
 //
 // Usage:
-//   node harness/bench/run.ts [--engines adguard,wbe] [--sets ubo-default,nimb-current]
+//   node harness/bench/run.ts [--engines adguard,wbe] [--sets ubo-default,safeguard-current]
 //     [--safari 18.0,16.4,15.4] [--runs 5] [--wk-runs 3] [--lookup-iterations 3]
 //     [--snapshot NAME] [--refresh] [--quick] [--no-build] [--no-lookup]
 // Writes harness/out/bench-<timestamp>.{json,md,html}. Raw outputs go to harness/.cache/runs/<timestamp>/.
@@ -53,7 +53,7 @@ interface Options {
 function parseOptions(argv: string[]): Options {
   const opts: Options = {
     engines: ALL_ENGINES,
-    sets: ['ubo-default', 'nimb-current'],
+    sets: ['ubo-default', 'safeguard-current'],
     safari: ['18.0', '16.4', '15.4'],
     runs: 5,
     wkRuns: 3,
@@ -258,7 +258,7 @@ async function runAdguard(set: PreparedSet, version: string, timed: boolean) {
   };
 }
 
-// uBO trusts its own lists (uAssets) with `trusted-*` scriptlets; Nimb does the same.
+// uBO trusts its own lists (uAssets) with `trusted-*` scriptlets; Safe Guard does the same.
 function wbeListArgs(set: PreparedSet): string[] {
   return set.lists.flatMap((l) => (new URL(l.url).hostname === 'ublockorigin.github.io' ? ['--trusted', l.file] : [l.file]));
 }
@@ -387,7 +387,7 @@ async function machineInfo(): Promise<Report['machine']> {
     memoryGB: Math.round(os.totalmem() / 2 ** 30),
     macOS: `${await sh('sw_vers', ['-productVersion'])} (${await sh('sw_vers', ['-buildVersion'])})`,
     node: process.version,
-    nimbCommit: `${await sh('git', ['rev-parse', '--short', 'HEAD'], REPO_DIR)}${dirty ? ' (dirty worktree)' : ''}`,
+    safeguardCommit: `${await sh('git', ['rev-parse', '--short', 'HEAD'], REPO_DIR)}${dirty ? ' (dirty worktree)' : ''}`,
     sclCommit: await sh('git', ['rev-parse', '--short', 'HEAD'], SCL_DIR),
     adguardBinary: ADGUARD_BIN,
     wkBinary: WK_BIN,

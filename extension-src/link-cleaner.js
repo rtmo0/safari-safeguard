@@ -1,4 +1,4 @@
-// Nimb link cleaner.
+// Safe Guard link cleaner.
 //
 // Right before a link is followed (click, middle click, context menu), the
 // link is rewritten in place:
@@ -10,15 +10,15 @@
 //
 // Navigation-time cleaning by the filter lists keeps working as before; this
 // adds what lists cannot see. keyboard.js uses cleanURL for copied
-// addresses. Off switch: storage key nimbLinkCleanerV1 { enabled }.
+// addresses. Off switch: storage key safeguardLinkCleanerV1 { enabled }.
 
 (() => {
   "use strict";
 
   const api = typeof browser !== "undefined" ? browser : chrome;
-  if (window.__nimbLinkCleaner) return;
+  if (window.__safeguardLinkCleaner) return;
 
-  const SETTINGS_KEY = "nimbLinkCleanerV1";
+  const SETTINGS_KEY = "safeguardLinkCleanerV1";
 
   const TRACKING_PARAMS = new Set([
     "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "ysclid",
@@ -96,7 +96,7 @@
     return url.href;
   };
 
-  window.__nimbLinkCleaner = { cleanURL };
+  window.__safeguardLinkCleaner = { cleanURL };
 
   let enabled = true;
   api.storage?.local?.get(SETTINGS_KEY).then((stored) => {

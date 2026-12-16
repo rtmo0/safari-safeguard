@@ -1,6 +1,6 @@
-//! Nimb filter engine: parses uBlock Origin (and uBO-compatible AdGuard /
+//! Safe Guard filter engine: parses uBlock Origin (and uBO-compatible AdGuard /
 //! ABP) filter lists and compiles them to Safari content-blocker JSON, plus
-//! the leftover rules the Nimb extension applies per page.
+//! the leftover rules the Safe Guard extension applies per page.
 
 pub mod apply;
 pub mod ast;

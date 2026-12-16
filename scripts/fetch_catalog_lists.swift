@@ -1,5 +1,5 @@
 import Foundation
-import NimbCore
+import SafeGuardCore
 
 /// Downloads every catalog list and preprocesses it as the app does
 /// (`!#if`, `!#include`), for `scripts/build-dnr-rulesets.sh`.
@@ -23,7 +23,7 @@ struct FetchCatalogLists {
             guard seen.insert(id).inserted else { continue }
             do {
                 var request = URLRequest(url: list.url, timeoutInterval: 120)
-                request.setValue("Nimb ruleset builder", forHTTPHeaderField: "User-Agent")
+                request.setValue("Safe Guard ruleset builder", forHTTPHeaderField: "User-Agent")
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else {
                     print("skip \(list.name): HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)")

@@ -52,8 +52,8 @@ function loadDynamicBg({
     executeScript: async () => [{ result: false }],
     registerScriptValidator: (s) => {
       if (rejectMatchOriginAsFallback && Object.hasOwn(s, "matchOriginAsFallback")) throw new Error("matchOriginAsFallback unsupported");
-      if (rejectUserscriptRegister && s.id === "nimb-userscripts") throw new Error("userscript registration failed");
-      if (rejectHostMatches && s.id === "nimb-zapper" && !s.matches.includes("<all_urls>")) throw new Error("invalid host pattern");
+      if (rejectUserscriptRegister && s.id === "safeguard-userscripts") throw new Error("userscript registration failed");
+      if (rejectHostMatches && s.id === "safeguard-zapper" && !s.matches.includes("<all_urls>")) throw new Error("invalid host pattern");
     },
     nativeHandler: async (msg) => {
       if (nativeHandler) {
@@ -89,8 +89,8 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
     const h = loadDynamicBg({ source });
     await settle(20);
     check(`[${label}] zero state leaves userscripts/zapper unregistered and caches zapperHasRules=false`,
-      !h.getRegistered().some((s) => s.id === "nimb-userscripts" || s.id === "nimb-zapper")
-        && h.storage["nimb.zapperHasRules.v1"] === false);
+      !h.getRegistered().some((s) => s.id === "safeguard-userscripts" || s.id === "safeguard-zapper")
+        && h.storage["safeguard.zapperHasRules.v1"] === false);
 
     const initReply = await h.onMessage(
       { type: "InitContentScript", includeUserScripts: true },
@@ -103,26 +103,26 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
         && initReply?.zapper?.ok === true && Array.isArray(initReply?.zapper?.rules));
 
     const beforeZapper = h.nativeMessages.filter((m) => m.action === "getZapperRules").length;
-    const zReply = await h.onMessage({ action: "nimb:zapper:getRules", hostname: "example.com" }, { tab: { id: 1, url: "https://example.com/" }, frameId: 0, url: "https://example.com/" });
-    check(`[${label}] nimb:zapper:getRules queries native even when zero state is cached`,
+    const zReply = await h.onMessage({ action: "safeguard:zapper:getRules", hostname: "example.com" }, { tab: { id: 1, url: "https://example.com/" }, frameId: 0, url: "https://example.com/" });
+    check(`[${label}] safeguard:zapper:getRules queries native even when zero state is cached`,
       zReply?.ok === true && h.nativeMessages.filter((m) => m.action === "getZapperRules").length === beforeZapper + 1);
 
     h.setDynamicState({ userScriptsActive: true, zapperActive: true, zapperHosts: ["example.com"], hasAnyZapperHostState: true });
-    h.pushNativePort({ action: "nimb:userscriptsChanged" });
-    h.pushNativePort({ action: "nimb:zapperRulesChanged" });
+    h.pushNativePort({ action: "safeguard:userscriptsChanged" });
+    h.pushNativePort({ action: "safeguard:zapperRulesChanged" });
     await settle(20);
-    const us = h.getRegistered().find((s) => s.id === "nimb-userscripts");
-    const zp = h.getRegistered().find((s) => s.id === "nimb-zapper");
+    const us = h.getRegistered().find((s) => s.id === "safeguard-userscripts");
+    const zp = h.getRegistered().find((s) => s.id === "safeguard-zapper");
     check(`[${label}] enabling userscripts & zapper registers both and flips zapperHasRules`,
       !!us?.matches.includes("<all_urls>") && JSON.stringify(zp?.matches) === '["*://*.example.com/*"]'
-        && h.storage["nimb.zapperHasRules.v1"] === true);
+        && h.storage["safeguard.zapperHasRules.v1"] === true);
 
     h.setDynamicState({ userScriptsActive: false, zapperActive: false, zapperHosts: [], hasAnyZapperHostState: false });
-    await h.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "syncZapperRules", hostname: "example.com", rules: [] } }, { origin: "null" });
-    h.pushNativePort({ action: "nimb:userscriptsChanged" });
+    await h.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "syncZapperRules", hostname: "example.com", rules: [] } }, { origin: "null" });
+    h.pushNativePort({ action: "safeguard:userscriptsChanged" });
     await settle(20);
     check(`[${label}] turning off userscripts and zapper unregisters both`,
-      !h.getRegistered().some((s) => s.id === "nimb-userscripts" || s.id === "nimb-zapper"));
+      !h.getRegistered().some((s) => s.id === "safeguard-userscripts" || s.id === "safeguard-zapper"));
 
     await withMockEnv(async () => {
       const hCached = loadDynamicBg({
@@ -132,8 +132,8 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
           ? { ok: true, enabled: false, version: "", count: 0, rules: [], unchanged: true }
           : undefined,
         storage: {
-          "nimb.zapperHasRules.v1": false,
-          nimbRemoveParamDNRVersion: {
+          "safeguard.zapperHasRules.v1": false,
+          safeguardRemoveParamDNRVersion: {
             version: "test",
             count: 0,
             countVersion: "false:",
@@ -141,7 +141,7 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
             runtimeKey: "30000:18.4",
             installedRedirects: 0,
           },
-          nimbRedirectDNRStatusReportV2: {
+          safeguardRedirectDNRStatusReportV2: {
             installedRedirects: 0,
             hostAccess: true,
             privateAccess: true,
@@ -151,7 +151,7 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
       });
       await settle(20);
       check(`[${label}] cold wake with cached zapperHasRules=false performs 0 storage.local.set writes`,
-        hCached.storageCalls.set === 0 && hCached.storage["nimb.zapperHasRules.v1"] === false);
+        hCached.storageCalls.set === 0 && hCached.storage["safeguard.zapperHasRules.v1"] === false);
     });
   }
 
@@ -163,10 +163,10 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
     });
     await settle(20);
     const beforeCalls = h.getRegisterCalls();
-    await h.onMessage({ action: "nimb:zapper:syncRules", hostname: "example.com", rules: [".ad"] }, { tab: { id: 2, url: "https://example.com/" }, frameId: 0, url: "https://example.com/" });
-    const zp = h.getRegistered().find((s) => s.id === "nimb-zapper");
+    await h.onMessage({ action: "safeguard:zapper:syncRules", hostname: "example.com", rules: [".ad"] }, { tab: { id: 2, url: "https://example.com/" }, frameId: 0, url: "https://example.com/" });
+    const zp = h.getRegistered().find((s) => s.id === "safeguard-zapper");
     check(`[${label}] host match rejection falls back to <all_urls> without thrashing`,
-      JSON.stringify(zp?.matches) === '["<all_urls>"]' && h.getRegisterCalls() === beforeCalls && h.storage["nimb.zapperHasRules.v1"] === true);
+      JSON.stringify(zp?.matches) === '["<all_urls>"]' && h.getRegisterCalls() === beforeCalls && h.storage["safeguard.zapperHasRules.v1"] === true);
   }
 
   // 3b. Transient startup failure retry + resume completion + getPopupState sync
@@ -184,19 +184,19 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
       },
     });
     await settle(20);
-    await h.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "resumeBlocking" } }, { origin: "null" });
+    await h.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "resumeBlocking" } }, { origin: "null" });
     await settle(20);
     check(`[${label}] transient startup failure does not lock out dynamic sync`,
       h.nativeMessages.filter((m) => m.action === "getDynamicScriptsState").length >= 2);
     h.setDynamicState({ userScriptsActive: true, zapperActive: true, zapperHosts: ["example.com"], zapperPaused: false });
-    await h.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "getResumeRequestStatus" } }, { origin: "null" });
+    await h.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "getResumeRequestStatus" } }, { origin: "null" });
     await settle(20);
     check(`[${label}] resume completion re-registers userscripts and zapper`,
-      h.getRegistered().some((s) => s.id === "nimb-userscripts") && h.getRegistered().some((s) => s.id === "nimb-zapper"));
+      h.getRegistered().some((s) => s.id === "safeguard-userscripts") && h.getRegistered().some((s) => s.id === "safeguard-zapper"));
     const beforePopup = h.nativeMessages.filter((m) => m.action === "getDynamicScriptsState").length;
-    await h.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "resumeBlocking" } }, { origin: "null" });
+    await h.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "resumeBlocking" } }, { origin: "null" });
     await settle(20);
-    const pop = await h.onMessage({ action: "nimb:popup:nativeMessage", message: { action: "getPopupState", host: "example.com", url: "https://example.com/" } }, { origin: "null" });
+    const pop = await h.onMessage({ action: "safeguard:popup:nativeMessage", message: { action: "getPopupState", host: "example.com", url: "https://example.com/" } }, { origin: "null" });
     await settle(20);
     check(`[${label}] getPopupState clears paused state and triggers dynamic sync`,
       pop?.ok === true && pop?.response?.pauseState?.paused === false
@@ -207,7 +207,7 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
   {
     const h = loadDynamicBg({
       source, rejectMatchOriginAsFallback: true,
-      initialRegisteredScripts: [{ id: "nimb-procedural-https-stale.example", matches: ["https://stale.example/*"], js: ["procedural.js"], runAt: "document_start", allFrames: true }],
+      initialRegisteredScripts: [{ id: "safeguard-procedural-https-stale.example", matches: ["https://stale.example/*"], js: ["procedural.js"], runAt: "document_start", allFrames: true }],
       nativeHandler: (m) => m.payload?.url === "https://proc.example/"
         ? { payload: { css: [], procedural: ['{"selector":[{"type":"css","arg":"div"}]}'], scriptlets: [], engineTimestamp: 2, disabled: false, paused: false } }
         : undefined,
@@ -215,15 +215,15 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
     await settle(20);
     await h.onMessage({ type: "InitContentScript" }, { tab: { id: 4, url: "https://stale.example/" }, frameId: 0, url: "https://stale.example/" });
     await settle(20);
-    const staleGone = !h.getRegistered().some((s) => s.id === "nimb-procedural-https-stale.example");
+    const staleGone = !h.getRegistered().some((s) => s.id === "safeguard-procedural-https-stale.example");
     await h.onMessage({ type: "InitContentScript" }, { tab: { id: 5, url: "https://proc.example/" }, frameId: 0, url: "https://proc.example/" });
     await settle(20);
-    const procReg = h.getRegistered().find((s) => s.id === "nimb-procedural-https-proc.example");
-    await h.onMessage({ action: "nimb:clearCache" }, { tab: { id: 5 }, frameId: 0 });
+    const procReg = h.getRegistered().find((s) => s.id === "safeguard-procedural-https-proc.example");
+    await h.onMessage({ action: "safeguard:clearCache" }, { tab: { id: 5 }, frameId: 0 });
     await settle(20);
     check(`[${label}] procedural warm registration hydrates stale, keeps matchAboutBlank, and clears on clearCache`,
       staleGone && procReg?.js[0] === "procedural.js" && procReg.matchAboutBlank === true
-        && !h.getRegistered().some((s) => s.id.startsWith("nimb-procedural-")));
+        && !h.getRegistered().some((s) => s.id.startsWith("safeguard-procedural-")));
   }
 
   // 5. Safari <16.4 fallback + macOS context menu on-demand injection
@@ -251,12 +251,12 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
         && !h.executed.some((e) => e.target?.tabId === 12));
 
     h.executed.length = 0; h.tabMessages.length = 0;
-    await h.clickContextMenu({ menuItemId: "nimb-zap-element", frameId: 0 }, { id: 11, url: "https://clean.example/" });
+    await h.clickContextMenu({ menuItemId: "safeguard-zap-element", frameId: 0 }, { id: 11, url: "https://clean.example/" });
     const ctxOk = h.executed.some((e) => e.target?.tabId === 11 && JSON.stringify(e.files) === '["zapper-content.js","zapper-picker.js"]')
-      && h.tabMessages.some((m) => m.tabId === 11 && m.message?.type === "nimb:zapper:activate" && m.message?.fromContextMenu === true);
+      && h.tabMessages.some((m) => m.tabId === 11 && m.message?.type === "safeguard:zapper:activate" && m.message?.fromContextMenu === true);
 
     h.executed.length = 0; h.tabMessages.length = 0;
-    await h.clickContextMenu({ menuItemId: "nimb-zap-element", frameId: 2, frameUrl: "https://inner.example/" }, { id: 12, url: "https://site.example/cdn-cgi/challenge-platform/h/b" });
+    await h.clickContextMenu({ menuItemId: "safeguard-zap-element", frameId: 2, frameUrl: "https://inner.example/" }, { id: 12, url: "https://site.example/cdn-cgi/challenge-platform/h/b" });
     check(`[${label}] Zap Element context menu injects picker on normal tabs and skips Cloudflare challenge tabs`,
       ctxOk && h.executed.length === 0 && h.tabMessages.length === 0);
   }
@@ -271,13 +271,13 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
       },
     });
     await settle(20);
-    const rg = h.getRegistered().find((s) => s.id === "nimb-redirect-guard");
+    const rg = h.getRegistered().find((s) => s.id === "safeguard-redirect-guard");
     h.setDynamicState({ redirectGuardOnlySelected: true, redirectGuardAllowedHosts: ["only-here.example"], redirectGuardExcludedHosts: [] });
-    h.pushNativePort({ action: "nimb:userscriptsChanged" });
+    h.pushNativePort({ action: "safeguard:userscriptsChanged" });
     await settle(20);
-    const rgOnly = h.getRegistered().find((s) => s.id === "nimb-redirect-guard");
+    const rgOnly = h.getRegistered().find((s) => s.id === "safeguard-redirect-guard");
     h.setDynamicState({ userScriptsActive: false, redirectGuardActive: false, redirectGuardOnlySelected: false, redirectGuardAllowedHosts: [] });
-    h.pushNativePort({ action: "nimb:userscriptsChanged" });
+    h.pushNativePort({ action: "safeguard:userscriptsChanged" });
     await settle(20);
     check(`[${label}] redirect guard registers MAIN document_start, honors host scoping, and unregisters`,
       JSON.stringify(rg?.js) === '["redirect-guard.js"]' && JSON.stringify(rg?.matches) === '["http://*/*","https://*/*"]'
@@ -285,7 +285,7 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
         && rg.excludeMatches.includes("*://*.trusted.example/*") && rg.excludeMatches.includes("*://challenges.cloudflare.com/*")
         && rg.excludeMatches.includes("*://search.brave.com/go/*")
         && JSON.stringify(rgOnly?.matches) === '["*://*.only-here.example/*"]'
-        && !h.getRegistered().some((s) => s.id === "nimb-redirect-guard"));
+        && !h.getRegistered().some((s) => s.id === "safeguard-redirect-guard"));
   }
 
   // 5c. iOS 18.5 fallback (#1217)
@@ -295,7 +295,7 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
     h.executed.length = 0;
     const sender = { tab: { id: 88, url: "https://m.youtube.com/watch?v=test" }, frameId: 0, url: "https://m.youtube.com/watch?v=test" };
     const initReply = await h.onMessage({ type: "InitContentScript", includeUserScripts: false }, sender);
-    const ensureReply = await h.onMessage({ action: "nimb:ensureUserscriptInjector" }, sender);
+    const ensureReply = await h.onMessage({ action: "safeguard:ensureUserscriptInjector" }, sender);
     check(`[${label}] iOS 18.5 fallback exposes userScriptsActive and injects on demand (#1217)`,
       initReply?.userScriptsActive === true && ensureReply?.ok === true && ensureReply?.injected === true
         && h.executed.some((c) => c.target?.tabId === 88 && c.files?.includes("userscript-injector.js")));
@@ -309,8 +309,8 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
       source,
       rejectUserscriptRegister: true,
       storage: {
-        "nimb.userScriptsActive.v1": true,
-        nimbConfigCacheV2: {
+        "safeguard.userScriptsActive.v1": true,
+        safeguardConfigCacheV2: {
           schemaVersion: 2,
           engineTimestamp: 100,
           entries: [["https://m.youtube.com/watch#", { css: [], styles: [], procedural: [], scriptlets: [], userScripts: [], engineTimestamp: 100, disabled: false, paused: false }]],
@@ -331,18 +331,18 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
     const sender = { tab: { id: 89, url: "https://m.youtube.com/watch" }, frameId: 0, url: "https://m.youtube.com/watch" };
     const initReply = await h.onMessage({ type: "InitContentScript", includeUserScripts: false }, sender);
     releaseStartup();
-    const ensureReply = await h.onMessage({ action: "nimb:ensureUserscriptInjector" }, sender);
+    const ensureReply = await h.onMessage({ action: "safeguard:ensureUserscriptInjector" }, sender);
     check(`[${label}] cold-wake persisted cache exposes userScriptsActive before startup sync completes`,
       initReply?.userScriptsActive === true && ensureReply?.ok === true && ensureReply?.injected === true
         && h.executed.some((c) => c.target?.tabId === 89 && c.files?.includes("userscript-injector.js")));
   }
 
-  // 5e. nimb:dnrRulesChanged and app-side pause/disable clear persisted warm scriptlets & resync redirect guard
+  // 5e. safeguard:dnrRulesChanged and app-side pause/disable clear persisted warm scriptlets & resync redirect guard
   {
     const h = loadDynamicBg({
       source,
       storage: {
-        nimbConfigCacheV2: { schemaVersion: 2, engineTimestamp: 1, entries: [] },
+        safeguardConfigCacheV2: { schemaVersion: 2, engineTimestamp: 1, entries: [] },
       },
       dynamicState: {
         userScriptsActive: true,
@@ -352,32 +352,32 @@ for (const [label, bgPath] of BACKGROUND_FILES) {
         warmFilterStateKey: "",
       },
       initialRegisteredScripts: [
-        { id: "nimb-early-https-news.example", js: ["early/warm-scriptlets.js", "scriptlets/set-constant.js"], matches: ["https://news.example/*"] },
+        { id: "safeguard-early-https-news.example", js: ["early/warm-scriptlets.js", "scriptlets/set-constant.js"], matches: ["https://news.example/*"] },
       ],
     });
     await settle(20);
-    const hadWarmInitially = h.getRegistered().some((s) => s.id === "nimb-early-https-news.example");
+    const hadWarmInitially = h.getRegistered().some((s) => s.id === "safeguard-early-https-news.example");
     h.setDynamicState({ redirectGuardExcludedHosts: ["news.example"], warmFilterStateKey: "news.example" });
-    h.pushNativePort({ action: "nimb:dnrRulesChanged" });
+    h.pushNativePort({ action: "safeguard:dnrRulesChanged" });
     await settle(25);
-    const clearedByDnrPort = !h.getRegistered().some((s) => s.id === "nimb-early-https-news.example");
-    const rgAfterDnr = h.getRegistered().find((s) => s.id === "nimb-redirect-guard");
+    const clearedByDnrPort = !h.getRegistered().some((s) => s.id === "safeguard-early-https-news.example");
+    const rgAfterDnr = h.getRegistered().find((s) => s.id === "safeguard-redirect-guard");
 
     const hPaused = loadDynamicBg({
       source,
       dynamicState: { userScriptsActive: false, filtersPaused: true, warmFilterStateKey: "paused" },
       initialRegisteredScripts: [
-        { id: "nimb-early-https-paused.example", js: ["early/warm-scriptlets.js"], matches: ["https://paused.example/*"] },
+        { id: "safeguard-early-https-paused.example", js: ["early/warm-scriptlets.js"], matches: ["https://paused.example/*"] },
       ],
     });
     await settle(25);
-    const clearedOnPausedWake = !hPaused.getRegistered().some((s) => s.id === "nimb-early-https-paused.example");
+    const clearedOnPausedWake = !hPaused.getRegistered().some((s) => s.id === "safeguard-early-https-paused.example");
     check(`[${label}] dnrRulesChanged and paused startup clear persisted warm scriptlets and resync redirect guard`,
       hadWarmInitially && clearedByDnrPort && rgAfterDnr?.excludeMatches?.includes("*://*.news.example/*") && clearedOnPausedWake);
   }
 }
 
-// 6. content.js nimb:pageSupportProbe & contextmenu target capture (canonical & minified)
+// 6. content.js safeguard:pageSupportProbe & contextmenu target capture (canonical & minified)
 for (const [label, contentPath] of CONTENT_FILES) {
   const h = makeContentHarness({
     source: readFileSync(contentPath, "utf8"),
@@ -389,12 +389,12 @@ for (const [label, contentPath] of CONTENT_FILES) {
     }),
   });
   await settle();
-  const probeReply = await h.onMessage({ type: "nimb:pageSupportProbe" });
+  const probeReply = await h.onMessage({ type: "safeguard:pageSupportProbe" });
   const targetEl = new h.sandbox.Element();
   for (const fn of h.docListeners.get("contextmenu") || []) fn({ target: targetEl });
-  check(`[${label}] content.js answers nimb:pageSupportProbe and captures contextmenu target`,
+  check(`[${label}] content.js answers safeguard:pageSupportProbe and captures contextmenu target`,
     probeReply?.ok === true && probeReply.host === "probe.example" && probeReply.protocol === "https:"
-      && h.sandbox.__nimbLastContextMenuTarget === targetEl);
+      && h.sandbox.__safeguardLastContextMenuTarget === targetEl);
 }
 
 // 7. Split zapper-content.js + zapper-picker.js activation, deactivation, and asleep-background fallback (#1041)
@@ -429,14 +429,14 @@ for (const [label, dir] of [["extension-src", path.join(repoRoot, "extension-src
       addEventListener() {}, removeEventListener() {},
     },
     addEventListener() {}, removeEventListener() {},
-    __nimbLastContextMenuTarget: pickedEl,
+    __safeguardLastContextMenuTarget: pickedEl,
     browser: {
       i18n: { getMessage: () => "" },
-      storage: { local: { get: async () => ({ "nimb.zapperHasRules.v1": false }), set: async () => {}, remove: async () => {} } },
+      storage: { local: { get: async () => ({ "safeguard.zapperHasRules.v1": false }), set: async () => {}, remove: async () => {} } },
       runtime: {
         sendMessage: async (msg) => {
-          if (msg.action === "nimb:getSiteDisabledState") return { ok: true, disabled: false };
-          if (msg.action === "nimb:zapper:getRules") return { ok: true, rules: [], inheritedRules: [], disabled: false, paused: false };
+          if (msg.action === "safeguard:getSiteDisabledState") return { ok: true, disabled: false };
+          if (msg.action === "safeguard:zapper:getRules") return { ok: true, rules: [], inheritedRules: [], disabled: false, paused: false };
           return { ok: true };
         },
         onMessage: { addListener: (fn) => listeners.push(fn), removeListener() {} },
@@ -466,16 +466,16 @@ for (const [label, dir] of [["extension-src", path.join(repoRoot, "extension-src
     if (!settled) resolve({ ret: undefined, payload: undefined });
   });
 
-  const act = await dispatchCallback({ type: "nimb:zapper:activate", fromContextMenu: true });
-  const mounted = elementsById.has("nimb-zapper-root");
-  const deact = await dispatchCallback({ type: "nimb:zapper:deactivate" });
-  const unmounted = !elementsById.has("nimb-zapper-root");
+  const act = await dispatchCallback({ type: "safeguard:zapper:activate", fromContextMenu: true });
+  const mounted = elementsById.has("safeguard-zapper-root");
+  const deact = await dispatchCallback({ type: "safeguard:zapper:deactivate" });
+  const unmounted = !elementsById.has("safeguard-zapper-root");
   sandbox.browser.runtime.sendMessage = async () => undefined;
-  const asleep = await dispatchCallback({ type: "nimb:zapper:activate", verifiedSiteActive: true });
+  const asleep = await dispatchCallback({ type: "safeguard:zapper:activate", verifiedSiteActive: true });
   check(`[${label}] split zapper-picker activates, deactivates, and handles asleep background (#1041)`,
     act.ret === true && act.payload?.ok === true && act.payload.handledBy === "zapper-content" && mounted
       && deact.ret === true && deact.payload?.ok === true && unmounted
-      && asleep.ret === true && asleep.payload?.ok === true && asleep.payload.handledBy === "zapper-content" && elementsById.has("nimb-zapper-root"));
+      && asleep.ret === true && asleep.payload?.ok === true && asleep.payload.handledBy === "zapper-content" && elementsById.has("safeguard-zapper-root"));
 }
 
 suite.finish();
