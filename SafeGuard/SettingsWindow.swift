@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The panes of the Settings window, in toolbar order.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, protection, websites, search, media, updates, backup, advanced
+    case general, protection, network, websites, search, media, updates, backup, advanced
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "General"
         case .protection: return "Protection"
+        case .network: return "Network"
         case .websites: return "Websites"
         case .search: return "Search"
         case .media: return "Media"
@@ -23,6 +24,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape"
         case .protection: return "shield.lefthalf.filled"
+        case .network: return "network"
         case .websites: return "globe"
         case .search: return "magnifyingglass"
         case .media: return "music.note"

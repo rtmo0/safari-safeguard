@@ -473,6 +473,7 @@ struct SettingsView: View {
         switch pane {
         case .general: generalPane
         case .protection: protectionPane
+        case .network: NetworkSettingsPane()
         case .websites: websitesPane
         case .search: SearchSettingsPane()
         case .media: MediaSettingsPane()

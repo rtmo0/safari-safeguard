@@ -1653,3 +1653,24 @@ To re-enable these filters, disable other large filters and apply changes again.
 "Model and Effort" = "Модель и усилие";
 "Getting ready…" = "Готовлюсь…";
 "Audio" = "Аудио";
+
+/* Settings › Network, security lists */
+"Encrypted DNS" = "Зашифрованный DNS";
+"Server" = "Сервер";
+"Other…" = "Другой…";
+"Use This Server" = "Использовать этот сервер";
+"Set Up" = "Настроить";
+"Set up, turned off" = "Настроено, выключено";
+"Not set up" = "Не настроено";
+"Open Network Settings…" = "Открыть настройки сети…";
+"Turn on Safe Guard under Filters & Proxies (DNS)." = "Включите Safe Guard в разделе «Фильтры и прокси» (DNS).";
+"Every app's name lookups go encrypted to this server, so the network and your provider cannot see or change them." = "Все программы будут узнавать адреса сайтов через этот сервер в зашифрованном виде: ни сеть, ни провайдер не увидят и не подменят запросы.";
+"Blocks ads and trackers for every app." = "Блокирует рекламу и трекеры во всех программах.";
+"Blocks ads and trackers; no logs." = "Блокирует рекламу и трекеры, не ведёт журналов.";
+"Blocks malicious domains; no logs." = "Блокирует вредоносные домены, не ведёт журналов.";
+"Blocks malware." = "Блокирует вредоносные сайты.";
+"Fast, blocks nothing." = "Быстрый, ничего не блокирует.";
+"Enter a DNS-over-HTTPS address that starts with https://." = "Введите адрес DNS-over-HTTPS, начинающийся с https://.";
+"macOS did not allow the DNS configuration. This build of Safe Guard lacks the Network Extension (DNS Settings) capability." = "macOS не разрешила настройку DNS: в этой сборке Safe Guard нет возможности Network Extension (DNS Settings).";
+"Blocks links that spread malware." = "Блокирует ссылки, по которым распространяются вирусы.";
+"Blocks in-browser crypto miners." = "Блокирует майнеры криптовалюты в браузере.";
