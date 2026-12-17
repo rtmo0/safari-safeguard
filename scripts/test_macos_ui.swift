@@ -765,26 +765,35 @@ struct MacOSUISuite {
 
         let savedFrame = NSRect(x: vf.minX + vf.width * 0.12, y: vf.minY + vf.height * 0.12, width: vf.width * 0.7, height: vf.height * 0.7)
         let w1 = makeWin(NSRect(x: 20, y: 20, width: 500, height: 400)); defer { w1.orderOut(nil) }
+        w1.identifier = NSUserInterfaceItemIdentifier("main-test")
+        let original = w1.frame
+        WindowStack.shared.add(w1)
+        expect(w1.isMovable && w1.level == .normal && w1.frame == original, "main window stays outside sidebar")
+        expect(WindowStack.fit([560, 440], into: 900, minimum: 220) == [460, 440], "sidebar fits short displays")
         let r1 = MainWindowFrameRestorer()
         expect(r1.adopt(w1), "adopts normal window")
         w1.setFrame(savedFrame, display: true); r1.saveFrame(for: w1)
         let pSaved = persisted()
 
-        let w2 = makeWin(NSRect(x: 400, y: 300, width: 320, height: 240)); defer { w2.orderOut(nil) }
+        func restoredFrame() -> NSRect {
+            guard var frame = MainWindowFrameRestorer.initialPlacement() else { fail("missing placement") }
+            frame.origin.y = NSScreen.screens[0].frame.maxY - frame.maxY
+            return frame
+        }
+        expect(framesMatch(restoredFrame(), pSaved), "scene starts at saved frame")
+        let w2 = makeWin(pSaved); defer { w2.orderOut(nil) }
         let r2 = MainWindowFrameRestorer()
-        expect(r2.adopt(w2) && framesMatch(w2.frame, pSaved), "restores saved frame")
-
-        let shrink = NSRect(x: vf.midX - 180, y: vf.midY - 140, width: 360, height: 280)
-        w2.setFrame(shrink, display: true); r2.saveFrame(for: w2)
-        expect(framesMatch(persisted(), pSaved), "ignores SwiftUI shrink")
-        pumpRunLoop(0.35)
-        expect(framesMatch(w2.frame, pSaved) && framesMatch(persisted(), pSaved), "re-applies after settle")
+        expect(r2.adopt(w2), "tracks new window")
 
         let userFrame = NSRect(x: vf.minX + vf.width * 0.18, y: vf.minY + vf.height * 0.16, width: vf.width * 0.62, height: vf.height * 0.6)
         w2.setFrame(userFrame, display: true); r2.saveFrame(for: w2)
         let pUser = persisted()
-        let w3 = makeWin(shrink); defer { w3.orderOut(nil) }
-        expect(MainWindowFrameRestorer().adopt(w3) && framesMatch(w3.frame, pUser), "later launch restores user frame")
+        expect(!framesMatch(pSaved, pUser), "immediate user resize is saved")
+        let resized = w2.frame
+        expect(r2.adopt(w2), "window regains focus")
+        pumpRunLoop(0.35)
+        expect(framesMatch(w2.frame, resized), "no delayed resize after activation")
+        expect(framesMatch(restoredFrame(), pUser), "later launch restores user frame")
 
         let panel = NSPanel(contentRect: NSRect(x: 10, y: 10, width: 300, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
         expect(!MainWindowFrameRestorer().adopt(panel), "ignores NSPanel")

@@ -25,7 +25,6 @@ enum AppWindows {
         show()
         if let window = NSApp.windows.first(where: isMainWindow) {
             window.makeKeyAndOrderFront(nil)
-            WindowStack.shared.add(window)
             return
         }
         // ⌘0 is the menu command that opens a new main window.
@@ -103,15 +102,18 @@ enum AppWindows {
     }
 
     /// Brings a window SwiftUI is about to show to the front once it is there.
-    private static func present(_ matches: @escaping (NSWindow) -> Bool) {
-        for delay in [0.0, 0.15, 0.4] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard let window = NSApp.windows.first(where: { matches($0) && $0.isVisible }) else { return }
-                WindowStack.shared.add(window)
+    static func present(_ matches: @escaping (NSWindow) -> Bool) {
+        NSApp.activate()
+        @MainActor func attempt(_ retries: Int) {
+            if let window = NSApp.windows.first(where: { matches($0) && $0.isVisible }) {
+                if WindowStack.belongs(window) { WindowStack.shared.add(window) }
                 window.orderFrontRegardless()
                 window.makeKey()
+            } else if retries > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { attempt(retries - 1) }
             }
         }
+        DispatchQueue.main.async { attempt(4) }
     }
 
     /// Runs the app menu command with this shortcut. SwiftUI builds the main

@@ -6,7 +6,6 @@ final class MainWindowFrameRestorer: NSObject {
 
     private weak var adoptedWindow: NSWindow?
     private var isInstalled = false
-    private var isRestoring = false
 
     func install(application: NSApplication) {
         guard !isInstalled else { return }
@@ -49,35 +48,12 @@ final class MainWindowFrameRestorer: NSObject {
         guard isMainWindowCandidate(window) else { return false }
 
         adoptedWindow = window
-        guard let restoredFrame = restoredFrame() else { return true }
-
-        isRestoring = true
-        apply(restoredFrame, to: window)
-
-        // SwiftUI may impose its initial scene size during more than one layout pass.
-        // Keep move and resize notifications muted until the final frame is reapplied.
-        DispatchQueue.main.async { [weak self, weak window] in
-            guard let self, let window, self.adoptedWindow === window else { return }
-            self.apply(restoredFrame, to: window)
-            DispatchQueue.main.async { [weak self, weak window] in
-                guard let self, let window, self.adoptedWindow === window else { return }
-                self.apply(restoredFrame, to: window)
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self, weak window] in
-            guard let self, let window, self.adoptedWindow === window else { return }
-            self.apply(restoredFrame, to: window)
-            DispatchQueue.main.async { [weak self, weak window] in
-                guard let self, let window, self.adoptedWindow === window else { return }
-                self.isRestoring = false
-            }
-        }
         return true
     }
 
     func saveFrame(for window: NSWindow) {
-        guard adoptedWindow === window, !isRestoring else { return }
-        guard let frame = clampedFrame(window.frame) else { return }
+        guard adoptedWindow === window else { return }
+        guard let frame = Self.clampedFrame(window.frame) else { return }
         UserDefaults.standard.set(NSStringFromRect(frame), forKey: Self.frameDefaultsKey)
     }
 
@@ -86,14 +62,18 @@ final class MainWindowFrameRestorer: NSObject {
         saveFrame(for: adoptedWindow)
     }
 
-    private func restoredFrame() -> NSRect? {
+    static func initialPlacement() -> NSRect? {
         guard let encoded = UserDefaults.standard.string(forKey: Self.frameDefaultsKey) else {
             return nil
         }
-        return clampedFrame(NSRectFromString(encoded))
+        guard var frame = clampedFrame(NSRectFromString(encoded)),
+              let primary = NSScreen.screens.first else { return nil }
+        // AppKit measures up from the primary display's bottom, SwiftUI down from its top.
+        frame.origin.y = primary.frame.maxY - frame.maxY
+        return frame
     }
 
-    private func clampedFrame(_ frame: NSRect) -> NSRect? {
+    private static func clampedFrame(_ frame: NSRect) -> NSRect? {
         let values = [frame.origin.x, frame.origin.y, frame.width, frame.height]
         guard values.allSatisfy(\.isFinite), !frame.isEmpty else { return nil }
 
@@ -106,15 +86,11 @@ final class MainWindowFrameRestorer: NSObject {
 
         let visibleFrame = targetScreen.visibleFrame
         // Never narrower than the content: a saved narrow frame cut the lists off at both sides.
-        let width = min(max(frame.width, 560), visibleFrame.width)
+        let width = min(max(frame.width, MacTabWindow.minimumWidth), visibleFrame.width)
         let height = min(max(frame.height, 560), visibleFrame.height)
         let x = min(max(frame.minX, visibleFrame.minX), visibleFrame.maxX - width)
         let y = min(max(frame.minY, visibleFrame.minY), visibleFrame.maxY - height)
         return NSRect(x: x, y: y, width: width, height: height)
-    }
-
-    private func apply(_ frame: NSRect, to window: NSWindow) {
-        window.setFrame(frame, display: true)
     }
 
     private func isMainWindowCandidate(_ window: NSWindow) -> Bool {
@@ -160,6 +136,5 @@ final class MainWindowFrameRestorer: NSObject {
         guard let window = notification.object as? NSWindow, adoptedWindow === window else { return }
         saveFrame(for: window)
         adoptedWindow = nil
-        isRestoring = false
     }
 }

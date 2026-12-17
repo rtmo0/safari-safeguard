@@ -17,34 +17,17 @@ struct FeatureOpeners {
     @MainActor func settings(_ pane: SettingsPane) {
         SettingsRouter.shared.pane = pane
         openSettings()
-        Self.present { $0.identifier?.rawValue.contains("Settings") == true }
+        AppWindows.present { $0.identifier?.rawValue.contains("Settings") == true }
     }
 
     @MainActor func downloads() {
         openWindow(id: DownloadsWindow.id)
-        Self.present { $0.identifier?.rawValue.hasPrefix(DownloadsWindow.id) == true }
+        AppWindows.present { $0.identifier?.rawValue.hasPrefix(DownloadsWindow.id) == true }
     }
-
-    /// Brings a window SwiftUI just opened to the front and into the window
-    /// column: Safe Guard is not always the active app (it is reached from Safari), so the
-    /// window may not become key on its own.
-    @MainActor private static func present(_ matches: @escaping (NSWindow) -> Bool) {
-        NSApp.activate()
-        // SwiftUI shows the window a moment later; bring it up once it is there.
-        for delay in [0.0, 0.15, 0.4] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard let window = NSApp.windows.first(where: { matches($0) && $0.isVisible }) else { return }
-                WindowStack.shared.add(window)
-                window.orderFrontRegardless()
-                window.makeKey()
-            }
-        }
-    }
-
 
     @MainActor static func mainWindow() {
         NSApp.activate()
-        if let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.identifier?.rawValue.contains("Settings") != true && !($0 is NSPanel) }) {
+        if let window = NSApp.windows.first(where: AppWindows.isMainWindow) {
             window.makeKeyAndOrderFront(nil)
         } else if let url = URL(string: "safeguard://open") {
             NSWorkspace.shared.open(url)

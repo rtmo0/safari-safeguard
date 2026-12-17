@@ -70,26 +70,7 @@ struct SettingsPaneLayout<Content: View>: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            // The window is as tall as the pane (within the column's bounds).
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                SettingsHeight.shared.content = height
-            }
         }
-        .frame(minWidth: 300, idealWidth: WindowStack.width, minHeight: 200, idealHeight: 480)
-    }
-}
-
-/// Settings tells the window column how tall it wants to be: the header and
-/// pane strip plus the open pane's content.
-@MainActor
-final class SettingsHeight {
-    static let shared = SettingsHeight()
-    var chrome: CGFloat = 0 { didSet { report() } }
-    var content: CGFloat = 0 { didSet { report() } }
-
-    private func report() {
-        guard chrome > 0, content > 0 else { return }
-        WindowStack.shared.setPreferredHeight(chrome + content, rank: 0)
     }
 }
 

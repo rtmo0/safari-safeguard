@@ -96,6 +96,13 @@ struct safeguardApp: App {
                     Text("This will remove all filters, userscripts, and preferences, then relaunch the onboarding flow.")
                 }
         }
+        // Restore before the first draw. Changing the frame on focus races SwiftUI layout.
+        .defaultWindowPlacement { _, _ in
+            if let frame = MainWindowFrameRestorer.initialPlacement() {
+                return WindowPlacement(frame.origin, size: frame.size)
+            }
+            return WindowPlacement(width: MacTabWindow.minimumWidth, height: 720)
+        }
         .handlesExternalEvents(matching: Set<String>())
         // The macOS and iPadOS menu bars, and hardware-keyboard shortcuts.
         .commands {
@@ -171,7 +178,7 @@ struct safeguardApp: App {
             DownloadsView(manager: MediaDownloadManager.shared)
                 .modifier(AppAppearanceModifier(appearance: appearance))
         }
-        .defaultSize(width: 560, height: 440)
+        .defaultSize(width: WindowStack.width, height: WindowStack.downloadsHeight)
         .handlesExternalEvents(matching: Set<String>())
 
         // Safari-style settings: a separate window with a toolbar of panes (⌘,).

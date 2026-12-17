@@ -68,7 +68,7 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
                 .tabItem { Label("Features", systemImage: "square.grid.2x2") }
         }
         .id(tabBarIdentity)
-        .frame(minWidth: MacTabWindow.minimumWidth, idealWidth: max(540, MacTabWindow.minimumWidth), minHeight: 550, idealHeight: 720)
+        .frame(minWidth: MacTabWindow.minimumWidth, idealWidth: MacTabWindow.minimumWidth, minHeight: 550, idealHeight: 720)
     }
 
     private var legacyTabs: some View {
@@ -164,6 +164,6 @@ enum MacTabWindow {
             .map { (String(localized: String.LocalizationValue($0)) as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
         // Three tabs: Filters, Userscripts or Extras, Features.
-        return max(520, (290 + 4 * 1.2 * widestTitle).rounded(.up))
+        return max(560, (290 + 4 * 1.2 * widestTitle).rounded(.up))
     }()
 }

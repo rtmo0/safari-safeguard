@@ -428,14 +428,12 @@ struct SettingsView: View {
                     .padding(.bottom, 6)
                 Divider().opacity(0.5)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                SettingsHeight.shared.chrome = height
-            }
             paneView(router.pane)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .id(router.pane)
                 .transition(.opacity)
         }
+        .frame(minWidth: 300, idealWidth: WindowStack.width, minHeight: 220, idealHeight: WindowStack.settingsHeight)
         .animation(.snappy(duration: 0.2), value: router.pane)
         .ignoresSafeArea(.container, edges: .top)
         .liquidGlassWindow()

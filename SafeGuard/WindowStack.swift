@@ -5,12 +5,16 @@
 //  Safe Guard's small windows line up in one column at the right of the screen,
 //  under the menu bar, where the widgets and Notification Center come out:
 //  always in the same order (Settings, Downloads, Chat, Call Assistant). Each
-//  is as tall as its content wants; only when they do not all fit do the
+//  has a stable height; only when they do not all fit do the
 //  tallest give up height, evenly. A window slides in from the right edge and
 //  back out when closed; the others slide into its room.
 //
 
 import AppKit
+
+enum DownloadsWindow {
+    static let id = "downloads"
+}
 
 @MainActor
 final class WindowStack {
@@ -25,13 +29,10 @@ final class WindowStack {
     /// Panels Safe Guard makes itself carry this identifier prefix.
     static let identifierPrefix = "safeguard.stack."
 
-    /// Settings and Downloads follow their content within these bounds;
-    /// Chat and the Call Assistant have a set height.
-    private static let heightBounds: [Int: ClosedRange<CGFloat>] = [0: 300...720, 1: 260...600]
-    private static let defaultHeights: [Int: CGFloat] = [0: 440, 1: 300, 2: 560, 3: 600, 4: 480]
-    private static let minimumHeight: CGFloat = 200
+    static let settingsHeight: CGFloat = 560
+    static let downloadsHeight: CGFloat = 440
+    private static let minimumHeight: CGFloat = 220
 
-    private var preferredHeights: [Int: CGFloat] = [:]
     private var windows: [NSWindow] = []
     private var targets: [ObjectIdentifier: NSRect] = [:]
     private var observers: [ObjectIdentifier: [NSObjectProtocol]] = [:]
@@ -69,27 +70,19 @@ final class WindowStack {
         return 4
     }
 
-    /// The height a kind of window wants (0 Settings, 1 Downloads, 2 Chat,
-    /// 3 Call Assistant); the column moves to fit.
-    func setPreferredHeight(_ height: CGFloat, rank: Int) {
-        var height = height.rounded()
-        if let bounds = Self.heightBounds[rank] { height = min(max(height, bounds.lowerBound), bounds.upperBound) }
-        guard preferredHeights[rank] != height else { return }
-        preferredHeights[rank] = height
-        if windows.contains(where: { Self.rank($0) == rank }) { animate() }
-    }
-
     private func preferredHeight(_ window: NSWindow) -> CGFloat {
-        let rank = Self.rank(window)
-        return preferredHeights[rank] ?? Self.defaultHeights[rank] ?? 480
+        switch Self.rank(window) {
+        case 0: Self.settingsHeight
+        case 1: Self.downloadsHeight
+        case 2: 560
+        case 3: 600
+        default: 480
+        }
     }
 
     /// Puts a window into the column; call before showing it so it slides in.
     func add(_ window: NSWindow) {
-        if windows.contains(window) {
-            animate()
-            return
-        }
+        guard Self.belongs(window), !windows.contains(window) else { return }
         windows.append(window)
         windows.sort { Self.rank($0) < Self.rank($1) }
         window.animationBehavior = .none
@@ -159,15 +152,16 @@ final class WindowStack {
         guard !isApplying, !window.inLiveResize, let target = targets[ObjectIdentifier(window)],
               window.frame.integral != target.integral else { return }
         DispatchQueue.main.async { [weak window] in
-            guard let window, !self.isApplying, self.windows.contains(window) else { return }
+            guard let window, !self.isApplying, !window.inLiveResize,
+                  self.targets[ObjectIdentifier(window)] == target,
+                  window.frame.integral != target.integral else { return }
             self.isApplying = true
             window.setFrame(target, display: true)
             self.isApplying = false
         }
     }
 
-    /// Each window's place: the column's width and the height its content
-    /// wants, top down from under the menu bar.
+    /// Each window's place: the column's width and the preferred height, top down from under the menu bar.
     private func computeTargets() {
         guard !windows.isEmpty,
               let screen = (NSScreen.main ?? windows.first?.screen)?.visibleFrame else { return }

@@ -95,7 +95,3 @@ extension MediaSettingsPane {
         if panel.runModal() == .OK, let url = panel.url { folder = url.path }
     }
 }
-
-enum DownloadsWindow {
-    static let id = "downloads"
-}

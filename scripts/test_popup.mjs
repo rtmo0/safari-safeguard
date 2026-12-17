@@ -9,7 +9,7 @@ import {
   createFakeTimers,
   createSuite,
   deferred,
-  makeFakeElement,
+  makeFakeElement as makeElement,
   readRepo,
   settle,
 } from "./helpers/extension-harness.mjs";
@@ -18,10 +18,24 @@ const suite = createSuite("popup checks");
 const { check } = suite;
 
 const rawPopupSource = readRepo("SafeGuard Extension", "Resources", "pages", "popup", "popup.js");
+// Run the imported privacy helpers in the same browser sandbox as popup.js.
+const privacySource = readRepo("SafeGuard Extension", "Resources", "privacy-core.js");
 const instrumentedPopup = rawPopupSource.replace(
+  /^import (\{.*\}) from '\.\.\/\.\.\/privacy-core\.js';/m,
+  (_, names) => `const ${names} = (() => {
+${privacySource.replace(/^export /gm, "")}
+return ${names}; })();`,
+).replace(
   "const load = refreshUi();",
   "const load = globalThis.__popupLoadPromise = refreshUi();",
 );
+
+function makeFakeElement(...args) {
+  const element = makeElement(...args);
+  element.style.setProperty = (key, value) => { element.style[key] = value; };
+  element.style.removeProperty = (key) => { delete element.style[key]; };
+  return element;
+}
 
 const POPUP_IDS = [
   "blocking-status", "enable-toggle", "site-enabled-toggle", "userscripts-site-toggle", "error",
@@ -488,7 +502,7 @@ async function createPopup({
   await changeToggle("site-enabled-toggle", false); failAfterCombinedSave = false;
   check("lost response reconciles committed whole-site state and reloads", !elements.get("site-enabled-toggle").checked && reloads.length > rBefore);
   combinedApplyWarning = true; await changeToggle("site-enabled-toggle", true); combinedApplyWarning = false;
-  check("whole-site toggle preserves apply warning", elements.get("error").textContent === "Open SafeGuard to finish applying filters.");
+  check("whole-site toggle preserves apply warning", elements.get("error").textContent === "Open Safe Guard to finish applying filters.");
 
   whitelisted = true; await sandbox.__refreshPopupForTest();
   const wlLocked = !elements.get("site-enabled-toggle").checked && elements.get("site-enabled-toggle").disabled;

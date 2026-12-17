@@ -1249,11 +1249,6 @@ html, body { font-size: 13px; }
 .userscript-name, .command-label { font-size: 13px; line-height: 16px; letter-spacing: 0; }
 .stepper-button { width: 22px; height: 18px; font-size: 13px; border-radius: 5px; }
 
-/* A fixed width on the Mac; the height follows what the popup shows. */
-@media (hover: hover) and (pointer: fine) {
-  body { width: 340px; min-width: 340px; }
-  .popup { width: 340px; max-width: 340px; height: auto; max-height: none; }
-}
 .call-open { flex: 0 0 auto; min-width: 72px; }
 
 /* Download progress in the Media pane. */
@@ -1285,11 +1280,17 @@ html, body { font-size: 13px; }
 }
 
 
-/* One block: the site switch and, on a video page, the download under it.
-   The popup is as tall as what it shows. */
-html, body { height: auto; }
-.popup { max-height: none; }
-.popup-body { flex: 0 0 auto; overflow: visible; padding-bottom: 10px; }
+/* Keep the Mac popover stable as site data and downloads arrive. */
+.popup-body { padding-bottom: 10px; }
+@supports not (-webkit-touch-callout: none) {
+  body { width: 340px; }
+  .popup { height: 520px; }
+}
+@supports (-webkit-touch-callout: none) {
+  html, body { height: auto; }
+  .popup { max-height: none; }
+  .popup-body { flex: 0 0 auto; overflow: visible; }
+}
 .top .title { font-size: 14px; }
 #blocked-count { font-size: 12px; }
 
