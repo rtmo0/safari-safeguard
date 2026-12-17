@@ -708,6 +708,20 @@
     }
     return response;
   };
+  async function showDashboard(message) {
+    const info = message.userInfo || message;
+    const base = browser.runtime.getURL("pages/settings/index.html");
+    const section = /^[a-z]+$/.test(info.section) ? info.section : "filters";
+    const url = base + "#" + section + "?" + new URLSearchParams({ value: info.value || "" });
+    const tabs = await browser.tabs.query({});
+    const existing = tabs.find(tab => !tab.incognito && tab.url?.split("#")[0] === base);
+    const tab = existing ? await browser.tabs.update(existing.id, { active: true, url })
+                         : await browser.tabs.create({ active: true, url });
+    if (tab?.windowId != null && browser.windows?.update) {
+      await browser.windows.update(tab.windowId, { focused: true });
+    }
+  }
+
   let nativeStatePort = null;
   let nativeStateReconnectTimer = null;
   const connectNativeStatePort = () => {
@@ -723,6 +737,10 @@
             message.messageName ||
             (message.userInfo && message.userInfo.action)
           );
+          if (action === "safeguard:dashboard") {
+            void showDashboard(message).catch(error => console.error("Could not open settings", error));
+            return;
+          }
           dynamicMutationEpoch += 1;
           forgetRecentNativeState();
           if (action === "safeguard:userscriptsChanged") {
@@ -2030,6 +2048,17 @@
           error: String(error && error.message ? error.message : error)
         };
       }
+    }
+    if (message?.action === "safeguard:settingsChanged") {
+      const dashboard = browser.runtime.getURL("pages/settings/index.html");
+      if (sender?.url?.split("#")[0] !== dashboard) return { ok: false };
+      if (message.section === "search") {
+        await refreshSearchConfig();
+        return { ok: true };
+      }
+      lastGPCSync = 0;
+      await Promise.all([syncGlobalPrivacyControl(), syncNoAutoplayScripts(true)]);
+      message = { action: "safeguard:clearCache" };
     }
     if (message && message.action === "safeguard:clearCache") {
       configurationGeneration += 1;

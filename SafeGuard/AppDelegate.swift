@@ -38,9 +38,8 @@ extension Notification.Name {
 
 @MainActor
 class AppDelegate: NSObject {
-    /// SwiftUI's delegate adaptor wraps this object, so `UIApplication.shared.delegate`
-    /// is not an `AppDelegate` on iOS.
     private(set) static weak var current: AppDelegate?
+    private var receivedLink = false
     private var filterManagerWaiters: [CheckedContinuation<AppFilterManager, Never>] = []
     var filterManager: AppFilterManager? {
         didSet {
@@ -50,7 +49,6 @@ class AppDelegate: NSObject {
             waiters.forEach { $0.resume(returning: filterManager) }
         }
     }
-    var hasPendingApplyNotification = false
     /// Trigger saved when a foreground catch-up was skipped for an upgrade rebuild or active apply.
     private var deferredForegroundCatchUpTrigger: String?
 
@@ -79,7 +77,6 @@ class AppDelegate: NSObject {
     private var lastAppLaunchCatchUpAt: Date?
     private var autoUpdateSaveObserver: AnyCancellable?
     private var lastObservedLaunchAgentDesiredState: Bool?
-    private var mainWindowFrameRestorer: MainWindowFrameRestorer?
 
 
     nonisolated static func shouldDeferForegroundCatchUp(skipReason: String) -> Bool {
@@ -275,7 +272,6 @@ extension AppDelegate: NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        mainWindowFrameRestorer?.saveAdoptedWindow()
         Task { await ConcurrentLogManager.shared.persistNow() }
 
         // Clean up periodic timer
@@ -315,15 +311,24 @@ extension AppDelegate: NSApplicationDelegate {
         }
         Task { await ConcurrentLogManager.shared.logLaunch() }
         if filterManager == nil { filterManager = AppFilterManager.app }
-        AppWindows.trackWindows()
+        Task { @MainActor in
+            await SafeGuardLaunchSetup.run()
+            let manager = AppFilterManager.app
+            await manager.waitUntilReady()
+            AppMode.seedIfNeeded(
+                hasCompletedOnboarding: ProtobufDataManager.shared.hasCompletedOnboarding,
+                hasCustomContent: AppMode.detectCustomContent(
+                    filterLists: manager.filterLists, isRetiredBuiltInURL: FilterListLoader.isRetiredBuiltInURL
+                )
+            )
+        }
         // A link from Safari starts the app with no window; updates are checked all the same.
         AppUpdater.shared.startIfNeeded()
         let isDefaultLaunch = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
         // Open at Login starts the app the way Finder does; it should stay out of sight.
-        LaunchWindow.launched(isDefault: isDefaultLaunch && !Self.launchedAsLoginItem())
-        let mainWindowFrameRestorer = MainWindowFrameRestorer()
-        mainWindowFrameRestorer.install(application: NSApp)
-        self.mainWindowFrameRestorer = mainWindowFrameRestorer
+        if isDefaultLaunch && !Self.launchedAsLoginItem() && !receivedLink {
+            AppWindows.main()
+        }
 
         UserScriptManager.invalidateDocumentStartExecutionCache()
         // Setup periodic auto-update system for macOS
@@ -472,21 +477,20 @@ extension AppDelegate: NSApplicationDelegate {
 
     /// Finder, the Dock or Spotlight opening the app again while it runs.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { AppWindows.showMainWindow() }
+        if !flag { AppWindows.main() }
         return false
     }
 
-    /// Every safeguard:// link lands here (SwiftUI's scenes take none), from
-    /// the Safari popup, the extension and filter subscription pages.
+    /// Safari sends native actions and filter subscriptions here.
     func application(_ application: NSApplication, open urls: [URL]) {
+        receivedLink = true
         for url in urls { handle(url) }
     }
 
     @MainActor
     private func handle(_ url: URL) {
         if let subscription = FilterListSubscriptionLink.parse(url) {
-            AppFilterManager.app.pendingFilterSubscription = subscription
-            AppWindows.main()
+            AppWindows.open("filters", value: subscription.location.absoluteString)
             return
         }
         guard url.scheme?.lowercased() == "safeguard" else { return }
@@ -501,6 +505,9 @@ extension AppDelegate: NSApplicationDelegate {
             return
         }
         switch url.host?.lowercased() {
+        case "browser-request":
+            guard let id = UUID(uuidString: url.lastPathComponent) else { return }
+            Task { await BrowserSettings.handle(id) }
         case "update-filters":
             // The popup wakes the app only so it can run the queued update;
             // pulling focus away from Safari for that is what users complain about.

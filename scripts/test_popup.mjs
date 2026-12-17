@@ -693,6 +693,20 @@ async function createPopup({
   await refresh();
   check("full pause locks autoplay+cosmetic; filters-only pause keeps autoplay usable (#1227)",
     fullPauseOk && !elements.get("no-autoplay-site-toggle").disabled && elements.get("cosmetic-site-toggle").disabled);
+
+  const tabs = [];
+  const base = "safari-web-extension://test/pages/settings/index.html";
+  sandbox.browser.runtime.getURL = path => "safari-web-extension://test/" + path;
+  sandbox.browser.tabs.query = async () => tabs;
+  sandbox.browser.tabs.create = async props => tabs.push({ id: 8, ...props });
+  sandbox.browser.tabs.update = async (id, props) => Object.assign(tabs.find(tab => tab.id === id), props);
+  await sandbox.openAppFromHeader();
+  check("header opens filters in a Safari tab", tabs.length === 1 && tabs[0].url.startsWith(base + "#filters"));
+  await sandbox.openAppWindow("downloads");
+  check("downloads reuse the same tab", tabs.length === 1 && tabs[0].url.startsWith(base + "#downloads"));
+  await sandbox.openSiteOverridesFromFooter("example.org");
+  check("site settings keep the host in the extension fragment",
+    tabs.length === 1 && tabs[0].url === base + "#websites?value=example.org");
 }
 
 suite.finish();

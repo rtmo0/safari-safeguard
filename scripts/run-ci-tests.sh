@@ -135,6 +135,7 @@ compile_direct_test() {
 }
 
 # Standalone AppKit / WebKit tests (run concurrently with the core framework build).
+compile_direct_test browser-settings scripts/test_browser_settings.swift
 compile_direct_test macos-ui \
   SafeGuard/InfoPresentation.swift \
   SafeGuard/MacReorderableList.swift \

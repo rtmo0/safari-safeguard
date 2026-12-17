@@ -553,33 +553,12 @@ async function openSafeGuardApp(host) {
     window.close();
 }
 
-// macOS navigating a tab to a custom scheme shows a prompt, so the containing app
-// is launched by the native handler there. iPadOS can also report 'mac', and the
-// native handler declines on iOS, so any failure falls back to the safeguard URL.
-async function openAppFromHeader() {
-    if (await isMacPlatform()) {
-        const response = await sendNativeMessage({ action: 'openApp' }).catch(() => null);
-        if (response && response.ok === true) {
-            window.close();
-            return;
-        }
-    }
-    await openSafeGuardApp('open');
+function openAppFromHeader() {
+    return openAppWindow('filters');
 }
 
-async function openSiteOverridesFromFooter(targetHost) {
-    const cleanHost = typeof targetHost === 'string' ? targetHost.trim() : '';
-    if (await isMacPlatform()) {
-        const message = { action: 'openApp', destination: 'site-overrides' };
-        if (cleanHost) message.host = cleanHost;
-        const response = await sendNativeMessage(message).catch(() => null);
-        if (response && response.ok === true) {
-            window.close();
-            return;
-        }
-    }
-    const suffix = cleanHost ? `site-overrides?host=${encodeURIComponent(cleanHost)}` : 'site-overrides';
-    await openSafeGuardApp(suffix);
+function openSiteOverridesFromFooter(targetHost) {
+    return openAppWindow('websites', targetHost);
 }
 
 function hasTabId(tab) {
@@ -3907,13 +3886,14 @@ function followActiveTab() {
 // the app's windows and pause blocking everywhere.
 let pauseInFlight = false;
 
-async function openAppWindow(destination) {
-    const response = await sendNativeMessage({ action: 'openApp', destination }).catch(() => null);
-    if (response && response.ok === true) {
-        window.close();
-        return;
-    }
-    await openSafeGuardApp(destination === 'open' ? 'open' : destination);
+async function openAppWindow(section, value = '') {
+    const base = browser.runtime.getURL('pages/settings/index.html');
+    const url = base + '#' + section + '?' + new URLSearchParams({ value });
+    const tabs = await browser.tabs.query({ currentWindow: true });
+    const existing = tabs.find(tab => tab.url?.split('#')[0] === base);
+    if (existing) await browser.tabs.update(existing.id, { url, active: true });
+    else await browser.tabs.create({ url, active: true });
+    window.close();
 }
 
 async function pauseAllBlocking() {
@@ -3966,7 +3946,7 @@ function setupAppLinks() {
         pauseButton.hidden = false;
         pauseButton.addEventListener('click', () => { void pauseAllBlocking(); });
     }
-    const links = { 'open-downloads': 'downloads', 'open-filters': 'open', 'open-settings': 'settings' };
+    const links = { 'open-downloads': 'downloads', 'open-filters': 'filters', 'open-settings': 'settings' };
     for (const [id, destination] of Object.entries(links)) {
         const button = document.getElementById(id);
         if (!button) continue;
