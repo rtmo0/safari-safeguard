@@ -11,7 +11,7 @@
 import CryptoKit
 import Foundation
 import SafeGuardCore
-import os.log
+import os
 
 enum MediaToolError: LocalizedError {
     case download(String)
@@ -50,6 +50,21 @@ actor MediaTools {
 
     private(set) var status = MediaToolsStatus()
     private var installTask: Task<Void, Error>?
+    /// The tool download under way, read for its progress.
+    private var activeDownload: (name: String, watch: DownloadWatch, started: Date)?
+
+    /// `status` with how far the tool download under way has got.
+    var liveStatus: MediaToolsStatus {
+        var current = status
+        guard let active = activeDownload else { return current }
+        let received = active.watch.received
+        let elapsed = Date().timeIntervalSince(active.started)
+        current.downloadingTool = active.name
+        current.downloadedBytes = received
+        current.downloadTotalBytes = active.watch.expected
+        current.downloadBytesPerSecond = elapsed >= 1 && received > 0 ? Double(received) / elapsed : nil
+        return current
+    }
 
     /// yt-dlp must keep up with site changes; it updates itself at most this often.
     private let ytDlpUpdateInterval: TimeInterval = 24 * 60 * 60
@@ -222,8 +237,11 @@ actor MediaTools {
 
     private func download(_ url: URL, name: String) async throws -> (location: URL, finalURL: URL) {
         log.info("Downloading \(name, privacy: .public) from \(url.absoluteString, privacy: .public)")
+        let watch = DownloadWatch()
+        activeDownload = (name, watch, Date())
+        defer { if activeDownload?.watch === watch { activeDownload = nil } }
         do {
-            let (temp, response) = try await URLSession.shared.download(from: url)
+            let (temp, response) = try await URLSession.shared.download(from: url, delegate: watch)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw MediaToolError.download(name)
             }
@@ -314,5 +332,22 @@ actor MediaTools {
         try? fileManager.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
         fileManager.createFile(atPath: stampURL.path, contents: Data())
         try? fileManager.setAttributes([.modificationDate: Date()], ofItemAtPath: stampURL.path)
+    }
+}
+
+/// Keeps hold of a tool download's task so its byte counts can be read while it runs.
+private final class DownloadWatch: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let task = OSAllocatedUnfairLock<URLSessionTask?>(initialState: nil)
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        self.task.withLock { $0 = task }
+    }
+
+    var received: Int64 { task.withLock { $0?.countOfBytesReceived } ?? 0 }
+
+    /// The archive's size once the server has said it; nil before that.
+    var expected: Int64? {
+        let total = task.withLock { $0?.countOfBytesExpectedToReceive } ?? 0
+        return total > 0 ? total : nil
     }
 }

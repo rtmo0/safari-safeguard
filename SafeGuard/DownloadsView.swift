@@ -214,7 +214,21 @@ private struct DownloadRow: View {
     private var statusLine: String {
         switch job.state {
         case .queued: return String(localized: "Waiting…")
-        case .preparingTools: return String(localized: "Preparing download tools…")
+        case .preparingTools:
+            // Which tool is coming and how fast: on a slow link this takes minutes.
+            let tools = manager.tools
+            guard let tool = tools.downloadingTool, let done = tools.downloadedBytes else {
+                return String(localized: "Preparing download tools…")
+            }
+            var amount = ByteCountFormatter.string(fromByteCount: done, countStyle: .file)
+            if let total = tools.downloadTotalBytes {
+                amount = String(localized: "\(amount) of \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))")
+            }
+            var parts = [String(localized: "Downloading \(tool)"), amount]
+            if let speed = job.speedBytesPerSecond, speed > 0 {
+                parts.append(ByteCountFormatter.string(fromByteCount: Int64(speed), countStyle: .file) + "/s")
+            }
+            return parts.joined(separator: " · ")
         case .downloading:
             var parts: [String] = []
             if let progress = job.progress { parts.append(progress.formatted(.percent.precision(.fractionLength(0)))) }

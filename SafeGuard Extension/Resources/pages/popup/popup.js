@@ -2889,7 +2889,9 @@ function setupMediaDownloads(tab, showStatus) {
             button.title = '';
             if (!mine) { setText(button, startLabel); continue; }
             if (active) {
-                const percent = job.state === 'downloading' && job.progress >= 0 ? Math.round(job.progress * 100) : null;
+                // Getting the tools has a percentage too: on a slow link it takes minutes.
+                const percent = (job.state === 'downloading' || job.state === 'preparingTools') && job.progress >= 0
+                    ? Math.round(job.progress * 100) : null;
                 button.classList.add('is-busy');
                 if (percent === null) button.classList.add('is-indeterminate');
                 else button.style.setProperty('--progress', `${percent}%`);

@@ -42,8 +42,16 @@ actor MediaQueue {
 
     func snapshot() async -> MediaServiceSnapshot {
         await loadIfNeeded()
-        let tools = await MediaTools.shared.status
-        return MediaServiceSnapshot(jobs: jobs, tools: tools)
+        let tools = await MediaTools.shared.liveStatus
+        // A job waiting for the tools shows how far their download has got.
+        let shown = jobs.map { job -> MediaJob in
+            guard job.state == .preparingTools else { return job }
+            var job = job
+            job.progress = tools.downloadFraction
+            job.speedBytesPerSecond = tools.downloadBytesPerSecond
+            return job
+        }
+        return MediaServiceSnapshot(jobs: shown, tools: tools)
     }
 
     func cancel(_ id: String) async {

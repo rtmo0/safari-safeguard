@@ -140,6 +140,17 @@ public struct MediaToolsStatus: Codable, Sendable, Equatable {
     public var isUpdating: Bool
     public var lastError: String?
     public var lastUpdated: Date?
+    /// The tool being downloaded now and how far along it is: on a slow link
+    /// the tools take minutes, and a bare spinner looks stuck.
+    public var downloadingTool: String?
+    public var downloadedBytes: Int64?
+    public var downloadTotalBytes: Int64?
+    public var downloadBytesPerSecond: Double?
+
+    public var downloadFraction: Double? {
+        guard let done = downloadedBytes, let total = downloadTotalBytes, total > 0 else { return nil }
+        return min(Double(done) / Double(total), 1)
+    }
 
     public init(ytDlpVersion: String? = nil, ffmpegInstalled: Bool = false, denoInstalled: Bool = false,
                 isUpdating: Bool = false, lastError: String? = nil, lastUpdated: Date? = nil) {

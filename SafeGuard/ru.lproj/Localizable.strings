@@ -1357,6 +1357,8 @@ To re-enable these filters, disable other large filters and apply changes again.
 "Remove from List" = "Убрать из списка";
 "Waiting…" = "Ожидание…";
 "Preparing download tools…" = "Готовлю инструменты загрузки…";
+"Downloading %@" = "Загружаю %@";
+"%@ of %@" = "%1$@ из %2$@";
 "Converting…" = "Конвертация…";
 "Adding to Music…" = "Добавляю в «Музыку»…";
 "Added to Music" = "Добавлено в «Музыку»";
