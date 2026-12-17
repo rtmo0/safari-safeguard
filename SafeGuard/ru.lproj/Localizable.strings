@@ -1676,3 +1676,6 @@ To re-enable these filters, disable other large filters and apply changes again.
 "macOS did not allow the DNS configuration. This build of Safe Guard lacks the Network Extension (DNS Settings) capability." = "macOS не разрешила настройку DNS: в этой сборке Safe Guard нет возможности Network Extension (DNS Settings).";
 "Blocks links that spread malware." = "Блокирует ссылки, по которым распространяются вирусы.";
 "Blocks in-browser crypto miners." = "Блокирует майнеры криптовалюты в браузере.";
+"Choose…" = "Выбрать…";
+"Choose" = "Выбрать";
+"Use Default" = "По умолчанию";

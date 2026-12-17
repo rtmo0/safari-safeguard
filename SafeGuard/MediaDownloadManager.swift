@@ -18,6 +18,7 @@ enum MediaSettings {
     static let addToMusicKey = "media.addToMusic"
     static let playlistKey = "media.playlist"
     static let notifyKey = "media.notify"
+    static let folderKey = "media.folder"
 
     static func request(for url: String, kind: MediaKind, defaults: UserDefaults = .standard) -> MediaDownloadRequest {
         MediaDownloadRequest(
@@ -26,7 +27,8 @@ enum MediaSettings {
             audioFormat: defaults.string(forKey: audioFormatKey).flatMap(MediaAudioFormat.init(rawValue:)) ?? .m4a,
             videoQuality: defaults.string(forKey: videoQualityKey).flatMap(MediaVideoQuality.init(rawValue:)) ?? .p1080,
             addToMusic: defaults.object(forKey: addToMusicKey) as? Bool ?? true,
-            playlist: (defaults.string(forKey: playlistKey) ?? "SafeGuard").trimmingCharacters(in: .whitespacesAndNewlines)
+            playlist: (defaults.string(forKey: playlistKey) ?? "SafeGuard").trimmingCharacters(in: .whitespacesAndNewlines),
+            outputFolder: defaults.string(forKey: folderKey).flatMap { $0.isEmpty ? nil : $0 }
         )
     }
 }
@@ -47,7 +49,11 @@ final class MediaDownloadManager: ObservableObject {
     private var hasLoaded = false
     private var recentEnqueues: [String: Date] = [:]
 
-    private init() {}
+    private let notificationDelegate = MediaNotificationDelegate()
+
+    private init() {
+        UNUserNotificationCenter.current().delegate = notificationDelegate
+    }
 
     var activeCount: Int { jobs.filter { $0.state.isActive }.count }
 
@@ -188,11 +194,40 @@ final class MediaDownloadManager: ObservableObject {
         content.title = title
         content.body = job.title ?? job.request.url
         if job.state == .failed, let error = job.error { content.body += "\n" + error }
+        if job.state == .finished, let path = job.outputPath {
+            content.body += "\n" + (path as NSString).abbreviatingWithTildeInPath
+            content.userInfo = ["path": path]
+        }
         let request = UNNotificationRequest(identifier: "media-\(job.id)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
 
     private func requestNotificationPermissionIfNeeded() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+}
+
+
+/// A click on a download notification shows the file in Finder, or opens
+/// Downloads when there is no file (a failure).
+final class MediaNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let path = response.notification.request.content.userInfo["path"] as? String
+        DispatchQueue.main.async {
+            if let path, FileManager.default.fileExists(atPath: path) {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+            } else {
+                AppWindows.downloads()
+            }
+            completionHandler()
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
     }
 }

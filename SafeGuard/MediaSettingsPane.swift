@@ -3,6 +3,7 @@
 //  Safe Guard
 //
 
+import AppKit
 import SafeGuardCore
 import SwiftUI
 
@@ -13,6 +14,7 @@ struct MediaSettingsPane: View {
     @AppStorage(MediaSettings.addToMusicKey) private var addToMusic = true
     @AppStorage(MediaSettings.playlistKey) private var playlist = "SafeGuard"
     @AppStorage(MediaSettings.notifyKey) private var notify = true
+    @AppStorage(MediaSettings.folderKey) private var folder = ""
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -54,8 +56,14 @@ struct MediaSettingsPane: View {
             }
 
             SettingsRow("Folders") {
-                Text(verbatim: "~/Music/SafeGuard · ~/Movies/SafeGuard")
+                Text(verbatim: folder.isEmpty
+                     ? "~/Music/SafeGuard · ~/Movies/SafeGuard"
+                     : (folder as NSString).abbreviatingWithTildeInPath)
                     .textSelection(.enabled)
+                HStack(spacing: 8) {
+                    Button("Choose…") { chooseFolder() }
+                    Button("Use Default") { folder = "" }.disabled(folder.isEmpty)
+                }
                 SettingsCheckbox(title: "Notify when a download finishes", isOn: $notify)
             }
 
@@ -73,6 +81,18 @@ struct MediaSettingsPane: View {
         }
         .onAppear { manager.viewAppeared() }
         .onDisappear { manager.viewDisappeared() }
+    }
+}
+
+extension MediaSettingsPane {
+    fileprivate func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Choose")
+        if !folder.isEmpty { panel.directoryURL = URL(fileURLWithPath: folder) }
+        if panel.runModal() == .OK, let url = panel.url { folder = url.path }
     }
 }
 

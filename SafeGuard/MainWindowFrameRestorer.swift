@@ -105,8 +105,9 @@ final class MainWindowFrameRestorer: NSObject {
         guard let targetScreen else { return nil }
 
         let visibleFrame = targetScreen.visibleFrame
-        let width = min(frame.width, visibleFrame.width)
-        let height = min(frame.height, visibleFrame.height)
+        // Never narrower than the content: a saved narrow frame cut the lists off at both sides.
+        let width = min(max(frame.width, 560), visibleFrame.width)
+        let height = min(max(frame.height, 560), visibleFrame.height)
         let x = min(max(frame.minX, visibleFrame.minX), visibleFrame.maxX - width)
         let y = min(max(frame.minY, visibleFrame.minY), visibleFrame.maxY - height)
         return NSRect(x: x, y: y, width: width, height: height)
