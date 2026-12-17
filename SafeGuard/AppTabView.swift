@@ -2,15 +2,19 @@ import SwiftUI
 
 @MainActor
 final class AppTabSelection: ObservableObject {
+    // Shared with incoming Safari links, including requests before ContentView appears.
+    static let shared = AppTabSelection()
+    static let settingsTab = 3
     @Published var value = 0
 }
 
 /// Owns selection invalidation while keeping the supplied page values unchanged.
-struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: View>: View {
+struct AppTabView<Filters: View, Userscripts: View, Features: View, Preferences: View, Accessory: View>: View {
     @ObservedObject var selection: AppTabSelection
     let filters: Filters
     let userscripts: Userscripts
     let features: Features
+    let settings: Preferences
     var secondTabTitle: LocalizedStringKey = "Userscripts"
     var tabBarIdentity: String = "advanced"
     var isBottomAccessoryEnabled: Bool = false
@@ -21,6 +25,7 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
         filters: Filters,
         userscripts: Userscripts,
         features: Features,
+        settings: Preferences,
         secondTabTitle: LocalizedStringKey = "Userscripts",
         tabBarIdentity: String = "advanced",
         isBottomAccessoryEnabled: Bool = false,
@@ -30,6 +35,7 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
         self.filters = filters
         self.userscripts = userscripts
         self.features = features
+        self.settings = settings
         self.secondTabTitle = secondTabTitle
         self.tabBarIdentity = tabBarIdentity
         self.isBottomAccessoryEnabled = isBottomAccessoryEnabled
@@ -66,6 +72,9 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
             features
                 .tag(2)
                 .tabItem { Label("Features", systemImage: "square.grid.2x2") }
+            settings
+                .tag(AppTabSelection.settingsTab)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .id(tabBarIdentity)
         .frame(minWidth: MacTabWindow.minimumWidth, idealWidth: MacTabWindow.minimumWidth, minHeight: 550, idealHeight: 720)
@@ -78,6 +87,8 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
                 userscripts
             case 2:
                 features
+            case AppTabSelection.settingsTab:
+                settings
             default:
                 filters
             }
@@ -89,10 +100,11 @@ struct AppTabView<Filters: View, Userscripts: View, Features: View, Accessory: V
                     Text("Filters").tag(0)
                     Text(secondTabTitle).tag(1)
                     Text("Features").tag(2)
+                    Text("Settings").tag(AppTabSelection.settingsTab)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 300)
+                .frame(width: 420)
             }
         }
     }
@@ -104,6 +116,7 @@ extension AppTabView where Accessory == EmptyView {
         filters: Filters,
         userscripts: Userscripts,
         features: Features,
+        settings: Preferences,
         secondTabTitle: LocalizedStringKey = "Userscripts"
     ) {
         self.init(
@@ -111,6 +124,7 @@ extension AppTabView where Accessory == EmptyView {
             filters: filters,
             userscripts: userscripts,
             features: features,
+            settings: settings,
             secondTabTitle: secondTabTitle,
             isBottomAccessoryEnabled: false,
             bottomAccessory: { EmptyView() }
@@ -163,7 +177,7 @@ enum MacTabWindow {
         let widestTitle = ["Filters", "Userscripts", "Extras", "Features", "Settings"]
             .map { (String(localized: String.LocalizationValue($0)) as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
-        // Three tabs: Filters, Userscripts or Extras, Features.
+        // Four tabs, including Settings.
         return max(560, (290 + 4 * 1.2 * widestTitle).rounded(.up))
     }()
 }

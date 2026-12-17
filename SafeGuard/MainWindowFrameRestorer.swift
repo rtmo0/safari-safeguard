@@ -101,9 +101,6 @@ final class MainWindowFrameRestorer: NSObject {
             let name = NSStringFromClass(type(of: controller))
             if name.hasPrefix("SU") || name.hasPrefix("SPU") || name.contains("Sparkle") { return false }
         }
-        // Settings, Downloads and the panels belong to the window column (WindowStack).
-        let identifier = window.identifier?.rawValue ?? ""
-        guard !identifier.contains("Settings"), !identifier.hasPrefix("downloads"), !identifier.hasPrefix("safeguard.stack.") else { return false }
         guard window.styleMask.contains(.titled), window.level == .normal else { return false }
         guard window.sheetParent == nil else { return false }
         guard !window.styleMask.contains(.utilityWindow), !window.styleMask.contains(.hudWindow) else { return false }

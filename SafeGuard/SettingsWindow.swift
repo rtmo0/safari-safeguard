@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The panes of the Settings window, in toolbar order.
+/// The panes of the Settings tab, in toolbar order.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, protection, network, websites, search, media, updates, backup, advanced
+    case general, protection, network, websites, search, media, downloads, updates, backup, advanced
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .websites: return "Websites"
         case .search: return "Search"
         case .media: return "Media"
+        case .downloads: return "Downloads"
         case .updates: return "Updates"
         case .backup: return "Backup"
         case .advanced: return "Advanced"
@@ -28,6 +29,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .websites: return "globe"
         case .search: return "magnifyingglass"
         case .media: return "music.note"
+        case .downloads: return "arrow.down.circle"
         case .updates: return "arrow.triangle.2.circlepath"
         case .backup: return "externaldrive"
         case .advanced: return "gearshape.2"
@@ -35,7 +37,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 }
 
-/// Which pane the Settings window shows, and any sheet a deep link asked for.
+/// Which pane the Settings tab shows, and any sheet a deep link asked for.
 /// It outlives the window, so a request made before the window opens still lands.
 @MainActor
 final class SettingsRouter: ObservableObject {
@@ -62,7 +64,6 @@ struct SettingsPaneLayout<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        // The window has the column's size; a long pane scrolls.
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 content
@@ -179,6 +180,8 @@ struct SettingsPaneStrip: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(pane.title))
+                .accessibilityAddTraits(pane == selection ? .isSelected : [])
                 .help(Text(pane.title))
             }
         }

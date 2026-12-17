@@ -157,7 +157,8 @@ private struct TabFixture: View {
         AppTabView(selection: selection,
                    filters: TabPage(name: "Filters", value: model.value, counts: counts),
                    userscripts: TabPage(name: "Userscripts", value: model.value, counts: counts),
-                   features: TabPage(name: "Features", value: model.value, counts: counts))
+                   features: TabPage(name: "Features", value: model.value, counts: counts),
+                   settings: TabPage(name: "Settings", value: model.value, counts: counts))
     }
 }
 
@@ -732,13 +733,13 @@ struct MacOSUISuite {
         host.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
         func step() { host.layoutSubtreeIfNeeded(); pumpRunLoop(0.15); host.layoutSubtreeIfNeeded() }
         step()
-        for t in [1, 2, 0] { selection.value = t; step() }
+        for t in [1, 2, 3, 0] { selection.value = t; step() }
         let p0 = counts.parents, pages0 = counts.pages, ids0 = counts.identities
-        expect(Set(pages0.keys) == ["Filters", "Userscripts", "Features"], "all tabs realized")
-        for t in [1, 2, 0, 2, 1, 0] { selection.value = t; step() }
+        expect(Set(pages0.keys) == ["Filters", "Userscripts", "Features", "Settings"], "all tabs realized")
+        for t in [1, 2, 3, 0, 3, 2, 1, 0] { selection.value = t; step() }
         expect(counts.parents == p0 && counts.pages == pages0 && counts.identities == ids0, "tab switching isolated")
         model.value = 1; step()
-        for t in [1, 2, 0] { selection.value = t; step() }
+        for t in [1, 2, 3, 0] { selection.value = t; step() }
         expect(counts.values.values.allSatisfy { $0 == 1 } && counts.identities == ids0, "model updates preserve page state")
     }
 
@@ -766,10 +767,6 @@ struct MacOSUISuite {
         let savedFrame = NSRect(x: vf.minX + vf.width * 0.12, y: vf.minY + vf.height * 0.12, width: vf.width * 0.7, height: vf.height * 0.7)
         let w1 = makeWin(NSRect(x: 20, y: 20, width: 500, height: 400)); defer { w1.orderOut(nil) }
         w1.identifier = NSUserInterfaceItemIdentifier("main-test")
-        let original = w1.frame
-        WindowStack.shared.add(w1)
-        expect(w1.isMovable && w1.level == .normal && w1.frame == original, "main window stays outside sidebar")
-        expect(WindowStack.fit([560, 440], into: 900, minimum: 220) == [460, 440], "sidebar fits short displays")
         let r1 = MainWindowFrameRestorer()
         expect(r1.adopt(w1), "adopts normal window")
         w1.setFrame(savedFrame, display: true); r1.saveFrame(for: w1)

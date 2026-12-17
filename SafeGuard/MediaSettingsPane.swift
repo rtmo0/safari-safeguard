@@ -15,7 +15,6 @@ struct MediaSettingsPane: View {
     @AppStorage(MediaSettings.playlistKey) private var playlist = "SafeGuard"
     @AppStorage(MediaSettings.notifyKey) private var notify = true
     @AppStorage(MediaSettings.folderKey) private var folder = ""
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         SettingsPaneLayout {
@@ -74,7 +73,7 @@ struct MediaSettingsPane: View {
                 HStack(spacing: 8) {
                     Button("Update Tools") { manager.updateTools() }
                         .disabled(manager.isUpdatingTools || manager.tools.isUpdating)
-                    Button("Show Downloads") { openWindow(id: DownloadsWindow.id) }
+                    Button("Show Downloads") { AppWindows.downloads() }
                 }
                 SettingsNote("yt-dlp, ffmpeg and deno from their official releases, checksum-verified. DRM-protected streams can't be saved.")
             }

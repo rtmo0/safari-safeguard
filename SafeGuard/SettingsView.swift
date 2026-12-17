@@ -418,25 +418,22 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var settingsContent: some View {
-        // A narrow window, like the widgets column: the pane's name on the
-        // window's top row and the panes as a row of icons under it.
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                StackWindowHeader(title: router.pane.title)
-                SettingsPaneStrip(selection: $router.pane)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 6)
-                Divider().opacity(0.5)
+            SettingsPaneStrip(selection: $router.pane)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+            Divider()
+            HStack {
+                Text(router.pane.title).font(.title2.bold())
+                Spacer()
             }
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
             paneView(router.pane)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .id(router.pane)
                 .transition(.opacity)
         }
-        .frame(minWidth: 300, idealWidth: WindowStack.width, minHeight: 220, idealHeight: WindowStack.settingsHeight)
-        .animation(.snappy(duration: 0.2), value: router.pane)
-        .ignoresSafeArea(.container, edges: .top)
-        .liquidGlassWindow()
         .onAppear {
             showAllListsSwitch = (appMode == .advanced)
             syncCosmeticFilteringState()
@@ -475,6 +472,7 @@ struct SettingsView: View {
         case .websites: websitesPane
         case .search: SearchSettingsPane()
         case .media: MediaSettingsPane()
+        case .downloads: DownloadsView(manager: .shared)
         case .updates: updatesPane
         case .backup: backupPane
         case .advanced: advancedPane

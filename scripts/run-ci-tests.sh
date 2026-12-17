@@ -144,7 +144,6 @@ compile_direct_test macos-ui \
   SafeGuard/ListDisplayOrder.swift \
   SafeGuard/StableSnapshot.swift \
   SafeGuard/AppTabView.swift \
-  SafeGuard/WindowStack.swift \
   SafeGuard/MainWindowFrameRestorer.swift \
   SafeGuard/SwipeBackNavigation.swift \
   scripts/test_macos_ui.swift

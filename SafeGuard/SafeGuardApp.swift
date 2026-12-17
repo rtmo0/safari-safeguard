@@ -106,6 +106,10 @@ struct safeguardApp: App {
         .handlesExternalEvents(matching: Set<String>())
         // The macOS and iPadOS menu bars, and hardware-keyboard shortcuts.
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { AppWindows.settings() }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") {
                     AppUpdater.shared.checkForUpdates()
@@ -155,7 +159,8 @@ struct safeguardApp: App {
                 Button("Show Enabled Only") { post(.safeguardToggleEnabledOnlyRequest) }
                     .keyboardShortcut("e", modifiers: [.command, .option])
                     .disabled(appMode == .basic)
-                OpenDownloadsButton()
+                Button("Downloads") { AppWindows.downloads() }
+                    .keyboardShortcut("d", modifiers: [.command, .option])
                 Button("Logs") { post(.safeguardShowLogsRequest) }
                     .keyboardShortcut("l", modifiers: [.command, .option])
                 Button(filterManager.isBlockingPaused ? "Resume Blocking" : "Pause Blocking") {
@@ -174,19 +179,6 @@ struct safeguardApp: App {
             }
         }
 
-        Window("Downloads", id: DownloadsWindow.id) {
-            DownloadsView(manager: MediaDownloadManager.shared)
-                .modifier(AppAppearanceModifier(appearance: appearance))
-        }
-        .defaultSize(width: WindowStack.width, height: WindowStack.downloadsHeight)
-        .handlesExternalEvents(matching: Set<String>())
-
-        // Safari-style settings: a separate window with a toolbar of panes (⌘,).
-        Settings {
-            SettingsView(filterManager: filterManager)
-                .modifier(AppAppearanceModifier(appearance: appearance))
-        }
-        .windowResizability(.contentMinSize)
     }
 
     private func post(_ name: Notification.Name, _ object: Int? = nil) {
@@ -202,22 +194,12 @@ private struct OpenMainWindowButton: View {
     var body: some View {
         Button("Safe Guard") {
             if let window = NSApp.windows.first(where: AppWindows.isMainWindow) {
-                window.makeKeyAndOrderFront(nil)
+                AppWindows.restore(window)
             } else {
                 openWindow(id: "main")
             }
         }
         .keyboardShortcut("0", modifiers: .command)
-    }
-}
-
-/// View › Downloads (⌥⌘D). Commands cannot read the environment, so a view does.
-private struct OpenDownloadsButton: View {
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Button("Downloads") { openWindow(id: DownloadsWindow.id) }
-            .keyboardShortcut("d", modifiers: [.command, .option])
     }
 }
 

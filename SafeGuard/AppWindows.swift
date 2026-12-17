@@ -19,12 +19,16 @@ extension AppFilterManager {
 
 @MainActor
 enum AppWindows {
-    /// The main window: filter lists, userscripts, features.
     static func main() {
+        AppTabSelection.shared.value = 0
+        showMainWindow()
+    }
+
+    static func showMainWindow() {
         LaunchWindow.keep()
         show()
         if let window = NSApp.windows.first(where: isMainWindow) {
-            window.makeKeyAndOrderFront(nil)
+            restore(window)
             return
         }
         // ⌘0 is the menu command that opens a new main window.
@@ -33,32 +37,31 @@ enum AppWindows {
         }
     }
 
+    static func restore(_ window: NSWindow) {
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        } else {
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
     static func settings(pane: String? = nil) {
         if let pane, let settingsPane = SettingsPane(rawValue: pane) {
             SettingsRouter.shared.pane = settingsPane
+        } else if SettingsRouter.shared.pane == .downloads {
+            SettingsRouter.shared.pane = .general
         }
-        openSettings()
+        AppTabSelection.shared.value = AppTabSelection.settingsTab
+        showMainWindow()
     }
 
     static func siteOverrides(host: String?) {
         SettingsRouter.shared.showSiteOverrides(host: host)
-        openSettings()
+        settings()
     }
 
     static func downloads() {
-        show()
-        if performMenuItem(key: "d", modifiers: [.command, .option]) {
-            present { $0.identifier?.rawValue.hasPrefix(DownloadsWindow.id) == true }
-        }
-    }
-
-    private static func openSettings() {
-        show()
-        // SwiftUI's Settings scene opens from its menu item (⌘,); there is no
-        // other public way to open it without a view on screen.
-        if performMenuItem(key: ",", modifiers: [.command]) {
-            present { $0.identifier?.rawValue.contains("Settings") == true }
-        }
+        settings(pane: SettingsPane.downloads.rawValue)
     }
 
     // MARK: - Dock and menu bar
@@ -66,7 +69,7 @@ enum AppWindows {
     /// Starts showing the app in the Dock while one of its windows is open.
     static func trackWindows() {
         let center = NotificationCenter.default
-        for name in [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification, NSWindow.didMiniaturizeNotification] {
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification, NSWindow.didDeminiaturizeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { _ in
                 // A closing window is still visible while this posts.
                 DispatchQueue.main.async { MainActor.assumeIsolated { refreshPresence() } }
@@ -76,7 +79,8 @@ enum AppWindows {
 
     static func refreshPresence() {
         guard !HeadlessLaunch.isHeadlessProcess else { return }
-        let shown = NSApp.windows.contains { isAppWindow($0) && $0.isVisible }
+        // A minimized window stays in the Dock until the user closes it.
+        let shown = NSApp.windows.contains { isAppWindow($0) && ($0.isVisible || $0.isMiniaturized) }
         let wanted: NSApplication.ActivationPolicy = shown ? .regular : .accessory
         guard NSApp.activationPolicy() != wanted else { return }
         NSApp.setActivationPolicy(wanted)
@@ -91,22 +95,20 @@ enum AppWindows {
     }
 
     static func isMainWindow(_ window: NSWindow) -> Bool {
-        isAppWindow(window)
-            && window.identifier?.rawValue.contains("Settings") != true
-            && window.identifier?.rawValue.hasPrefix(DownloadsWindow.id) != true
-            && window.identifier?.rawValue.hasPrefix(WindowStack.identifierPrefix) != true
+        isAppWindow(window) && window.sheetParent == nil
+            && window.identifier?.rawValue.hasPrefix("main") == true
     }
 
     private static func isAppWindow(_ window: NSWindow) -> Bool {
-        window.canBecomeMain && !(window is NSPanel) && window.styleMask.contains(.titled)
+        // AppKit reports canBecomeMain == false while the window is minimized.
+        (window.canBecomeMain || window.isMiniaturized) && !(window is NSPanel) && window.styleMask.contains(.titled)
     }
 
     /// Brings a window SwiftUI is about to show to the front once it is there.
-    static func present(_ matches: @escaping (NSWindow) -> Bool) {
+    private static func present(_ matches: @escaping (NSWindow) -> Bool) {
         NSApp.activate()
         @MainActor func attempt(_ retries: Int) {
             if let window = NSApp.windows.first(where: { matches($0) && $0.isVisible }) {
-                if WindowStack.belongs(window) { WindowStack.shared.add(window) }
                 window.orderFrontRegardless()
                 window.makeKey()
             } else if retries > 0 {

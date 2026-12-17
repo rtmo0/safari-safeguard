@@ -2,7 +2,7 @@
 //  DownloadsView.swift
 //  Safe Guard
 //
-//  The Downloads window: paste a link to save its audio to Music or the video
+//  The Downloads pane: paste a link to save its audio to Music or the video
 //  to disk, and follow every download, as Safari's own Downloads list does.
 //
 
@@ -15,11 +15,13 @@ struct DownloadsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            StackWindowHeader(title: "Downloads") {
+            HStack {
+                Spacer()
                 Button("Clear") { manager.clearFinished() }
                     .controlSize(.small)
                     .disabled(!manager.jobs.contains { !$0.state.isActive })
             }
+            .padding(.horizontal, 18)
             linkBar
             Divider().opacity(0.5)
             if manager.jobs.isEmpty {
@@ -36,9 +38,6 @@ struct DownloadsView: View {
             Divider()
             footer
         }
-        .frame(minWidth: 300, idealWidth: WindowStack.width, minHeight: 220, idealHeight: WindowStack.downloadsHeight)
-        .ignoresSafeArea(.container, edges: .top)
-        .liquidGlassWindow()
         .onAppear { manager.viewAppeared() }
         .onDisappear { manager.viewDisappeared() }
     }

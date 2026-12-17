@@ -324,7 +324,6 @@ extension AppDelegate: NSApplicationDelegate {
         let mainWindowFrameRestorer = MainWindowFrameRestorer()
         mainWindowFrameRestorer.install(application: NSApp)
         self.mainWindowFrameRestorer = mainWindowFrameRestorer
-        WindowStack.shared.start()
 
         UserScriptManager.invalidateDocumentStartExecutionCache()
         // Setup periodic auto-update system for macOS
@@ -473,7 +472,7 @@ extension AppDelegate: NSApplicationDelegate {
 
     /// Finder, the Dock or Spotlight opening the app again while it runs.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { AppWindows.main() }
+        if !flag { AppWindows.showMainWindow() }
         return false
     }
 

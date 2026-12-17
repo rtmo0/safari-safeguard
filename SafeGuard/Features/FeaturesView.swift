@@ -9,39 +9,9 @@
 import SafeGuardCore
 import SwiftUI
 
-/// Opens the parts of Safe Guard from any view: settings panes, windows and panels.
-struct FeatureOpeners {
-    let openWindow: OpenWindowAction
-    let openSettings: OpenSettingsAction
-
-    @MainActor func settings(_ pane: SettingsPane) {
-        SettingsRouter.shared.pane = pane
-        openSettings()
-        AppWindows.present { $0.identifier?.rawValue.contains("Settings") == true }
-    }
-
-    @MainActor func downloads() {
-        openWindow(id: DownloadsWindow.id)
-        AppWindows.present { $0.identifier?.rawValue.hasPrefix(DownloadsWindow.id) == true }
-    }
-
-    @MainActor static func mainWindow() {
-        NSApp.activate()
-        if let window = NSApp.windows.first(where: AppWindows.isMainWindow) {
-            window.makeKeyAndOrderFront(nil)
-        } else if let url = URL(string: "safeguard://open") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-}
-
 struct FeaturesView: View {
     @ObservedObject private var downloads = MediaDownloadManager.shared
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @State private var search = SearchPreferences.load()
-
-    private var open: FeatureOpeners { FeatureOpeners(openWindow: openWindow, openSettings: openSettings) }
 
     private let columns = [GridItem(.adaptive(minimum: 230, maximum: 420), spacing: 14)]
 
@@ -56,7 +26,7 @@ struct FeaturesView: View {
                         Text(job.title ?? job.request.url).font(.caption).lineLimit(1)
                     }
                 } actions: {
-                    Button("Show Downloads") { open.downloads() }
+                    Button("Show Downloads") { AppWindows.downloads() }
                 }
 
                 FeatureCard("Search", systemImage: "magnifyingglass", tint: .orange) {
@@ -68,7 +38,7 @@ struct FeaturesView: View {
                             .foregroundStyle(.secondary)
                     }
                 } actions: {
-                    Button("Search Settings…") { open.settings(.search) }
+                    Button("Search Settings…") { AppWindows.settings(pane: SettingsPane.search.rawValue) }
                 }
             }
             .padding(18)

@@ -13,8 +13,6 @@ import SwiftUI
 struct UpdatesMenuContent: View {
     @ObservedObject var filterManager: AppFilterManager
     @ObservedObject private var data = ProtobufDataManager.shared
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     private var isBusy: Bool {
         filterManager.isReloadBusy || filterManager.showingApplyProgressSheet
@@ -44,7 +42,7 @@ struct UpdatesMenuContent: View {
         Button(automaticLine) {}
             .disabled(true)
         Button("Update Settings…") {
-            FeatureOpeners(openWindow: openWindow, openSettings: openSettings).settings(.updates)
+            AppWindows.settings(pane: SettingsPane.updates.rawValue)
         }
 
         Divider()

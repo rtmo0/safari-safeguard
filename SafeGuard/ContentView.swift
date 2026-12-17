@@ -65,7 +65,7 @@ struct ContentView: View {
     @State private var recentlyDisabledForeignFilterIDs: Set<UUID> = []
     @State private var showingCapacityPopover = false
     // Only AppTabView observes selection. A tab click must not invalidate every row.
-    @State private var tabSelection = AppTabSelection()
+    private let tabSelection = AppTabSelection.shared
     private var selectedTab: Int {
         get { tabSelection.value }
         nonmutating set { tabSelection.value = newValue }
@@ -75,7 +75,6 @@ struct ContentView: View {
     // and sorting the catalog there stalled older iPads until the watchdog fired (#860).
     @State private var filterPresentation = FilterListPresentation()
     @Environment(\.locale) private var locale
-    @Environment(\.openSettings) private var openSettings
 
     private var filterPresentationInput: FilterListPresentation.Input {
         .init(filters: filterManager.filterLists, order: filterDisplayOrder,
@@ -346,6 +345,7 @@ struct ContentView: View {
             filters: filtersView,
             userscripts: userscriptsView,
             features: FeaturesView(),
+            settings: SettingsView(filterManager: filterManager),
             secondTabTitle: appMode == .basic ? "Extras" : "Userscripts",
             tabBarIdentity: appMode.rawValue,
             isBottomAccessoryEnabled: showBottomAccessory
