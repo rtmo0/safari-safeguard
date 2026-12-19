@@ -314,3 +314,57 @@ pub struct ScriptletRule {
     pub name: String,
     pub args: Vec<String>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn host(h: &str) -> DomainMatcher {
+        DomainMatcher::Hostname(h.into())
+    }
+
+    #[test]
+    fn domain_matcher_text() {
+        assert_eq!(host("a.com").text(), "a.com");
+        assert_eq!(DomainMatcher::Entity("google".into()).text(), "google.*");
+        assert_eq!(DomainMatcher::Regex("ab+".into()).text(), "/ab+/");
+        assert_eq!(DomainMatcher::Ancestor(Box::new(host("a.com"))).text(), "a.com>>");
+    }
+
+    #[test]
+    fn unreachable_excludes_are_dropped() {
+        let list = DomainList { include: vec![host("a.com")], exclude: vec![host("b.com"), host("x.a.com")] };
+        assert_eq!(list.without_unreachable_excludes().exclude, vec![host("x.a.com")]);
+    }
+
+    #[test]
+    fn parent_exclude_still_cancels_include() {
+        let list = DomainList { include: vec![host("b.a.com")], exclude: vec![host("a.com")] };
+        assert_eq!(list.without_unreachable_excludes().exclude, vec![host("a.com")]);
+    }
+
+    #[test]
+    fn suffix_without_label_boundary_is_not_within() {
+        let list = DomainList { include: vec![host("ba.com")], exclude: vec![host("a.com")] };
+        assert!(list.without_unreachable_excludes().exclude.is_empty());
+    }
+
+    #[test]
+    fn non_hostname_or_empty_includes_keep_excludes() {
+        let entity = DomainList { include: vec![DomainMatcher::Entity("g".into())], exclude: vec![host("b.com")] };
+        assert_eq!(entity.without_unreachable_excludes().exclude.len(), 1);
+        let everywhere = DomainList { include: vec![], exclude: vec![host("b.com")] };
+        assert_eq!(everywhere.clone().without_unreachable_excludes(), everywhere);
+        assert!(DomainList::default().is_empty());
+    }
+
+    #[test]
+    fn pattern_match_all() {
+        let p = |kind, body: &str, right| Pattern { kind, body: body.into(), right_anchored: right };
+        assert!(p(PatternKind::Plain, "", false).is_match_all());
+        assert!(p(PatternKind::Hostname, "*", false).is_match_all());
+        assert!(!p(PatternKind::Plain, "*", true).is_match_all());
+        assert!(!p(PatternKind::Regex, "", false).is_match_all());
+        assert!(!p(PatternKind::Plain, "ads", false).is_match_all());
+    }
+}
