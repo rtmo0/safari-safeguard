@@ -16,6 +16,8 @@ import os.log
 /// and manage content blocker extensions.
 public enum ContentBlockerService {
 
+private static let failureLog = Logger(subsystem: "com.rtmo0.SafeGuard", category: "ContentBlockerService")
+
 public struct ContentBlockerTargetOutcome: Sendable {
     public let safariRulesCount: Int
     public let truncatedRuleCount: Int
@@ -706,7 +708,7 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
         let advancedURL = containerURL.appendingPathComponent(
             ContentBlockerIncrementalCache.baseAdvancedRulesFilename(for: targetRulesFilename)
         )
-        try? withContentBlockerOutputLock(at: containerURL, targetRulesFilename: targetRulesFilename) {
+        do { try withContentBlockerOutputLock(at: containerURL, targetRulesFilename: targetRulesFilename) {
             guard let baseIdentity = FileStamp.capture(at: baseURL),
                   expectedBaseIdentity.map({ baseIdentity.matchesContent(of: $0) }) ?? true,
                   let outputIdentity = FileStamp.capture(at: outputURL),
@@ -730,8 +732,10 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
                 jsonBytes: jsonBytes,
                 runtimeRuleCount: runtimeRuleCount
             )
-            guard let data = try? JSONEncoder().encode(state) else { return }
-            try? FilterArtifactStorage.write(data, to: stateURL)
+            let data = try JSONEncoder().encode(state)
+            try FilterArtifactStorage.write(data, to: stateURL)
+        } } catch {
+            failureLog.error("Cannot record published output state for \(targetRulesFilename, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -811,7 +815,11 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
         else {
             return
         }
-        try? timestamp.write(to: stampURL, options: .atomic)
+        do {
+            try timestamp.write(to: stampURL, options: .atomic)
+        } catch {
+            failureLog.error("Cannot mark disabled-sites apply as started: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Clears the Scripts-extension disabled-sites update marker.
@@ -1601,10 +1609,16 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
         var failedSaveNames: [String] = [], failedReloadNames: [String] = [], skippedReloadNames: [String] = []
         var failedSaveIDs: Set<String> = [], failedReloadIDs: Set<String> = []
         for target in targets {
-            let saved = try? saveContentBlockerIfChanged(
-                jsonRules: inertBytes, groupIdentifier: groupIdentifier,
-                targetRulesFilename: target.rulesFilename, knownRuleCount: inertContentBlockerRuleCount
-            )
+            let saved: ContentBlockerSaveResult?
+            do {
+                saved = try saveContentBlockerIfChanged(
+                    jsonRules: inertBytes, groupIdentifier: groupIdentifier,
+                    targetRulesFilename: target.rulesFilename, knownRuleCount: inertContentBlockerRuleCount
+                )
+            } catch {
+                failureLog.error("Cannot clear blocker output \(target.rulesFilename, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                saved = nil
+            }
             if saved?.ruleCount == inertContentBlockerRuleCount {
                 savedTargets.append(target)
             } else {
@@ -1654,12 +1668,16 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
             containerURL: containerURL
         )
         let reloadLockURL = containerURL.appendingPathComponent(".\(targetRulesFilename).lock")
-        try? withContentBlockerOutputLock(
-            at: containerURL,
-            targetRulesFilename: targetRulesFilename,
-            lockURL: reloadLockURL
-        ) {
-            try? FileManager.default.removeItem(at: markerURL)
+        do {
+            try withContentBlockerOutputLock(
+                at: containerURL,
+                targetRulesFilename: targetRulesFilename,
+                lockURL: reloadLockURL
+            ) {
+                try? FileManager.default.removeItem(at: markerURL)
+            }
+        } catch {
+            failureLog.error("Cannot invalidate reload marker for \(targetRulesFilename, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -1870,13 +1888,17 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
            existing == stored {
             return
         }
-        guard let data = try? JSONEncoder().encode(stored) else { return }
-        try? saveBlockerListFile(
-            contents: String(decoding: data, as: UTF8.self),
-            groupIdentifier: groupIdentifier,
-            filename: filename,
-            containerURL: containerURL
-        )
+        do {
+            let data = try JSONEncoder().encode(stored)
+            try saveBlockerListFile(
+                contents: String(decoding: data, as: UTF8.self),
+                groupIdentifier: groupIdentifier,
+                filename: filename,
+                containerURL: containerURL
+            )
+        } catch {
+            failureLog.error("Cannot save rule provenance \(filename, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private static func memoizedRedirectCarveOuts(containerURL: URL) -> String {
