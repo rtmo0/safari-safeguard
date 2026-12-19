@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Build and test (macOS)
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Build Xcode project (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project SafeGuard.xcodeproj -scheme SafeGuard \
+            -configuration Debug -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: scripts/run-ci-tests.sh
+        env:
+          SAFEGUARD_DERIVED_DATA: ${{ runner.temp }}/DerivedData
+        run: scripts/run-ci-tests.sh
+
+  filter-engine:
+    name: filter-engine (cargo and JS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: cargo test
+        working-directory: Packages/filter-engine
+        run: cargo test
+
+      - name: JS tests
+        working-directory: Packages/filter-engine/js
+        run: |
+          npm ci --no-audit --no-fund
+          npm test

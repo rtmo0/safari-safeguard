@@ -11,7 +11,7 @@
     "proofs": "node proofs/precedence.ts"
   },
   "dependencies": {
-    "gdp-wired": "^0.30.0",
+    "gdp-wired": "0.30.0",
     "tldts": "^7.4.19"
   }
 }
