@@ -163,7 +163,7 @@ actor MediaTools {
             let zip = "https://github.com/denoland/deno/releases/latest/download/deno-aarch64-apple-darwin.zip"
             let file = try await download(URL(string: zip)!, name: "deno")
             let sums = try await text(URL(string: zip + ".sha256sum")!, name: "deno checksum")
-            try verify(file.location, expected: checksum(in: sums, for: nil), name: "deno")
+            try verify(file.location, expected: Self.checksum(in: sums, for: nil), name: "deno")
             try await unzip(file.location, tool: "deno", to: deno)
         }
         let ffmpegTools = [("ffmpeg", ffmpeg), ("ffprobe", ffprobe)].filter { force || !isExecutable($0.1) }
@@ -177,7 +177,7 @@ actor MediaTools {
             }
             let file = try await download(url, name: tool)
             let sums = try await text(url.appendingPathExtension("sha256"), name: "\(tool) checksum")
-            try verify(file.location, expected: checksum(in: sums, for: nil), name: tool)
+            try verify(file.location, expected: Self.checksum(in: sums, for: nil), name: tool)
             try await unzip(file.location, tool: tool, to: destination)
         }
     }
@@ -187,7 +187,7 @@ actor MediaTools {
         let base = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
         let file = try await download(URL(string: base + "yt-dlp_macos.zip")!, name: "yt-dlp")
         let sums = try await text(URL(string: base + "SHA2-256SUMS")!, name: "yt-dlp checksums")
-        try verify(file.location, expected: checksum(in: sums, for: "yt-dlp_macos.zip"), name: "yt-dlp")
+        try verify(file.location, expected: Self.checksum(in: sums, for: "yt-dlp_macos.zip"), name: "yt-dlp")
         let folder = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer {
             try? fileManager.removeItem(at: folder)
@@ -270,7 +270,7 @@ actor MediaTools {
     }
 
     /// The first SHA-256 on the line naming `file`, or in the text when `file` is nil.
-    private func checksum(in text: String, for file: String?) -> String? {
+    static func checksum(in text: String, for file: String?) -> String? {
         let lines = text.split(whereSeparator: \.isNewline).map(String.init)
         let candidates = file.map { name in lines.filter { $0.hasSuffix(" \(name)") || $0.hasSuffix("*\(name)") } } ?? lines
         for line in candidates {
@@ -283,17 +283,21 @@ actor MediaTools {
 
     private func verify(_ file: URL, expected: String?, name: String) throws {
         guard let expected else { throw MediaToolError.checksum(name) }
+        guard try Self.sha256(of: file) == expected else {
+            try? fileManager.removeItem(at: file)
+            throw MediaToolError.checksum(name)
+        }
+    }
+
+    /// Lowercase hex SHA-256 of a file, read a megabyte at a time.
+    static func sha256(of file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         var hasher = SHA256()
         while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
             hasher.update(data: chunk)
         }
-        let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        guard actual == expected else {
-            try? fileManager.removeItem(at: file)
-            throw MediaToolError.checksum(name)
-        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     private func unzip(_ archive: URL, tool: String, to destination: URL) async throws {
