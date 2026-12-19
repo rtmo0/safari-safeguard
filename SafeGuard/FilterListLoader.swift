@@ -326,7 +326,7 @@ class FilterListLoader {
             URL(string: "https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock.txt")!,
         registryURL(225): URL(string: "https://secure.fanboy.co.nz/fanboy-antifacebook.txt")!,
         registryURL(231): URL(string: "https://easylist-downloads.adblockplus.org/easylistspanish.txt")!,
-        registryURL(255): URL(string: "https://curbengh.github.io/phishing-filter/phishing-filter.txt")!,
+        registryURL(255): phishingURL,
         registryURL(257): URL(string: "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt")!,
         registryURL(102):
             URL(string: "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt")!,

@@ -99,10 +99,21 @@ public enum UpgradeStateStore {
         UserDefaults(suiteName: groupIdentifier)
     }
 
+    private static let storeLog = Logger(subsystem: "com.rtmo0.SafeGuard", category: "UpgradeStateStore")
+
     private static func withStoreLock<T>(url: URL, _ body: () -> T) -> T {
         lock.lock(); defer { lock.unlock() }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? FileLock.withLock(at: url.appendingPathExtension("lock"), timeout: fileLockTimeout, body)) ?? body()
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        } catch {
+            storeLog.error("Cannot create upgrade-state directory: \(error.localizedDescription, privacy: .public)")
+        }
+        do {
+            return try FileLock.withLock(at: url.appendingPathExtension("lock"), timeout: fileLockTimeout, body)
+        } catch {
+            storeLog.error("Upgrade-state file lock failed, continuing without it: \(error.localizedDescription, privacy: .public)")
+            return body()
+        }
     }
 
     private static func loadUnlocked(from url: URL) -> LoadResult {
@@ -149,19 +160,27 @@ public enum UpgradeStateStore {
     private static func quarantineCorruptFile(at url: URL) {
         let corruptURL = url.appendingPathExtension("corrupt")
         try? FileManager.default.removeItem(at: corruptURL)
-        try? FileManager.default.moveItem(at: url, to: corruptURL)
+        do {
+            try FileManager.default.moveItem(at: url, to: corruptURL)
+            storeLog.error("Quarantined corrupt upgrade state at \(corruptURL.lastPathComponent, privacy: .public)")
+        } catch {
+            storeLog.error("Cannot quarantine corrupt upgrade state: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     @discardableResult
     private static func saveUnlocked(_ state: State, to url: URL) -> Bool {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(state) else { return false }
         do {
+            let data = try encoder.encode(state)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
             cachedStates[url.path] = (FileStamp.capture(at: url), state)
             return true
-        } catch { return false }
+        } catch {
+            storeLog.error("Cannot save upgrade state: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 
     private static func read<T>(

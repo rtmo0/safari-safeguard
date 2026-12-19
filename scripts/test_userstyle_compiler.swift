@@ -196,7 +196,7 @@ struct UserStyleCompilerSuite {
         @name Vars
         @var color accent "Accent color" #ff0040
         @var checkbox compact "Compact mode" 1
-        @var text brand 'Brand' "SafeGuard"
+        @var text brand 'Brand' "Safe Guard"
         @var range fontSize "Font size" [14, 8, 30, 1, "px"]
         @var select theme "Theme" { "Light": "light", "Dark*": "dark" }
         @var select flavor "Flavor" ["latte:Latte", "frappe:Frappé", "mocha:Mocha*"]

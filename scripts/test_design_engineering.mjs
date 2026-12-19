@@ -114,9 +114,9 @@ function check(name, cond, detail = '') {
     'UpgradeNoticeView must post .safeguardSetAppModeRequest instead of mutating appMode directly',
   );
   const noticeBodies = [
-    'SafeGuard now opens with a simpler layout, with a few switches in place of the long list. It uses the same engine, and your enabled protection stays active. Turn on Show All Lists in Settings → General anytime, or choose Show All Lists below.',
-    'SafeGuard has a new simpler layout with a few switches in place of the long list. Because you have custom lists or userscripts, SafeGuard kept showing all your lists. Try the simpler layout below or toggle Show All Lists anytime in Settings → General.',
-    "This upgrade replaces the AdGuard converter with SafeGuard's own engine built for uBlock Origin rules, so more rules work in Safari. Your enabled AdGuard lists are swapped for matching uBO lists once downloaded.",
+    'Safe Guard now opens with a simpler layout, with a few switches in place of the long list. It uses the same engine, and your enabled protection stays active. Turn on Show All Lists in Settings → General anytime, or choose Show All Lists below.',
+    'Safe Guard has a new simpler layout with a few switches in place of the long list. Because you have custom lists or userscripts, Safe Guard kept showing all your lists. Try the simpler layout below or toggle Show All Lists anytime in Settings → General.',
+    "This upgrade replaces the AdGuard converter with Safe Guard's own engine built for uBlock Origin rules, so more rules work in Safari. Your enabled AdGuard lists are swapped for matching uBO lists once downloaded.",
     'Your custom lists, userscripts, Element Zapper rules, and site settings stay with you, aside from a few retired lists removed for compatibility. Most AdGuard lists remain available under Show All Lists if you want them back.',
   ];
   for (const dir of readdirSync(resolve(root, 'SafeGuard')).filter((d) => d.endsWith('.lproj'))) {
@@ -133,9 +133,10 @@ function check(name, cond, detail = '') {
   const safeguardApp = read('SafeGuard/SafeGuardApp.swift');
   check(
     'safeguardApp menu toggle routes mode switch through unified notification',
-    !safeguardApp.includes('appMode = newMode')
-      && safeguardApp.includes('.safeguardSetAppModeRequest'),
-    'safeguardApp menu bar Show All Lists toggle must post .safeguardSetAppModeRequest',
+    // The app has no main window or menu-bar mode toggle anymore; only guard
+    // against reintroducing a direct appMode mutation.
+    !safeguardApp.includes('appMode = newMode'),
+    'safeguardApp must not mutate appMode directly; post .safeguardSetAppModeRequest',
   );
 
   const contentView = read('SafeGuard/ContentView.swift');

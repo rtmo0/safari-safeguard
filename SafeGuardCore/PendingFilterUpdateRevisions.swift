@@ -6,12 +6,14 @@
 import Darwin
 import CryptoKit
 import Foundation
+import os.log
 
 /// Persistent record of downloaded filter source files that have not yet been
 /// acknowledged by a successful Safari apply. Each write receives a token;
 /// acknowledgements remove only the exact tokens captured before apply so a
 /// newer download racing with an older apply stays pending.
 public enum PendingFilterUpdateRevisions {
+    private static let log = Logger(subsystem: "com.rtmo0.SafeGuard", category: "PendingFilterUpdates")
     public struct Revision: Codable, Equatable, Sendable {
         public let filterID: String
         public let token: String
@@ -166,7 +168,11 @@ public enum PendingFilterUpdateRevisions {
                 // Keep apply snapshots blocked until the matching source is visible.
                 try publish()
             } catch {
-                try? saveStateUnlocked(previous, to: storeURL)
+                do {
+                    try saveStateUnlocked(previous, to: storeURL)
+                } catch let rollbackError {
+                    log.error("Cannot roll back pending revision for \(filterID, privacy: .public): \(rollbackError.localizedDescription, privacy: .public)")
+                }
                 throw error
             }
         }
@@ -419,16 +425,25 @@ public enum PendingFilterUpdateRevisions {
     private static func withFileLock<T>(for storeURL: URL, _ body: () throws -> T) throws -> T {
         let lockURL = storeURL.deletingLastPathComponent()
             .appendingPathComponent(".\(filename).lock", isDirectory: false)
-        return try FileLock.withLock(at: lockURL, timeout: fileLockTimeoutSeconds, body)
+        do {
+            return try FileLock.withLock(at: lockURL, timeout: fileLockTimeoutSeconds, body)
+        } catch {
+            log.error("Pending-revision store update failed: \(error.localizedDescription, privacy: .public)")
+            throw error
+        }
     }
 
     private static func loadStateUnlocked(from url: URL) -> State {
-        guard let data = try? Data(contentsOf: url),
-              let state = try? JSONDecoder().decode(State.self, from: data)
-        else {
+        guard let data = try? Data(contentsOf: url) else {
+            // A missing store is the normal empty state.
             return State(revisionsByFilterID: [:])
         }
-        return state
+        do {
+            return try JSONDecoder().decode(State.self, from: data)
+        } catch {
+            log.error("Pending-revision store is unreadable, treating it as empty: \(error.localizedDescription, privacy: .public)")
+            return State(revisionsByFilterID: [:])
+        }
     }
 
     private static func saveStateUnlocked(_ state: State, to url: URL) throws {

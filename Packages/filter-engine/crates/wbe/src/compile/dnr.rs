@@ -312,3 +312,108 @@ fn top_url_host(regex: &str) -> Option<String> {
     }
     (!host.is_empty()).then_some(host)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::webkit::SafariVersion;
+
+    fn dnr(text: &str) -> (Vec<Value>, DnrOutput) {
+        let out = compile_dnr(
+            &[ListInput { text, trusted: false }],
+            &CompileOptions { safari: SafariVersion::new(18, 0) },
+        );
+        let rules: Vec<Value> = serde_json::from_str(&out.json).expect("valid DNR JSON");
+        (rules, out)
+    }
+
+    fn condition(rule: &Value) -> &Map<String, Value> {
+        rule["condition"].as_object().expect("condition object")
+    }
+
+    #[test]
+    fn ids_are_sequential_from_one_and_count_matches() {
+        let (rules, out) = dnr("||ads.example^\n||track.example^$script\n@@||ads.example/ok^\n");
+        assert_eq!(rules.len(), out.rules);
+        assert_eq!(out.stats.native_rules as usize, out.rules);
+        for (i, rule) in rules.iter().enumerate() {
+            assert_eq!(rule["id"], json!(i + 1));
+        }
+    }
+
+    #[test]
+    fn block_and_exception_actions_and_priority_band() {
+        let (rules, _) = dnr("||ads.example^\n@@||ads.example/ok^\n");
+        let actions: Vec<&str> = rules.iter().map(|r| r["action"]["type"].as_str().unwrap()).collect();
+        assert!(actions.contains(&"block"));
+        assert!(actions.contains(&"allow"));
+        for r in &rules {
+            let p = r["priority"].as_u64().unwrap() as u32;
+            assert!((PRIORITY_BASE..ALLOWLIST_PRIORITY).contains(&p), "priority {p}");
+        }
+        let block = rules.iter().find(|r| r["action"]["type"] == "block").unwrap();
+        let allow = rules.iter().find(|r| r["action"]["type"] == "allow").unwrap();
+        assert!(allow["priority"].as_u64() > block["priority"].as_u64(), "exception outranks block");
+    }
+
+    #[test]
+    fn resource_types_and_party_map_to_dnr() {
+        let (rules, _) = dnr("||cdn.example^$script,third-party\n");
+        let c = condition(&rules[0]);
+        assert_eq!(c["resourceTypes"], json!(["script"]));
+        assert_eq!(c["domainType"], json!("thirdParty"));
+    }
+
+    #[test]
+    fn domain_option_becomes_domains_or_excluded_domains() {
+        let (rules, _) = dnr("||x.example^$domain=site.example\n||y.example^$domain=~other.example\n");
+        assert!(rules.iter().any(|r| condition(r).get("domains") == Some(&json!(["site.example"]))));
+        assert!(rules.iter().any(|r| condition(r).get("excludedDomains") == Some(&json!(["other.example"]))));
+    }
+
+    #[test]
+    fn cosmetic_and_scriptlet_rules_go_to_runtime() {
+        let (rules, out) = dnr("example.com##.banner\n##.ad\nexample.com##+js(nobab)\n");
+        assert!(rules.is_empty(), "DNR cannot hide elements");
+        assert_eq!(out.runtime.len(), 3);
+        assert_eq!(out.stats.runtime_rules, 3);
+    }
+
+    #[test]
+    fn invalid_selector_is_dropped_not_sent_to_runtime() {
+        let (_, out) = dnr("example.com##div[\n");
+        assert!(out.runtime.is_empty());
+    }
+
+    #[test]
+    fn empty_input_is_an_empty_array() {
+        let (rules, out) = dnr("");
+        assert!(rules.is_empty());
+        assert_eq!(out.json, "[]");
+    }
+
+    #[test]
+    fn resource_type_mapping() {
+        let Types::Typed(t) = resource_types(Some(&[WkResourceType::Raw]), Frames::Any) else { panic!() };
+        assert_eq!(t, vec!["xmlhttprequest", "websocket", "other"]);
+        let Types::Typed(t) = resource_types(Some(&[WkResourceType::Document]), Frames::Child) else { panic!() };
+        assert_eq!(t, vec!["sub_frame"]);
+        assert!(matches!(resource_types(Some(&[WkResourceType::Image]), Frames::Top), Types::Inexpressible));
+        assert!(matches!(resource_types(None, Frames::Any), Types::Untyped));
+        assert!(matches!(resource_types(None, Frames::Child), Types::Inexpressible));
+    }
+
+    #[test]
+    fn top_url_host_parses_only_host_regexes() {
+        let host = format!("{}ads\\.example[/:?#]", super::super::regex::HOST_START);
+        assert_eq!(top_url_host(&host).as_deref(), Some("ads.example"));
+        assert_eq!(top_url_host("^https?://.*evil"), None);
+        let bad = format!("{}a.b[/:?#]", super::super::regex::HOST_START);
+        assert_eq!(top_url_host(&bad), None, "unescaped dot is a regex, not a host");
+    }
+
+    #[test]
+    fn strip_stars_removes_leading_wildcard() {
+        assert_eq!(strip_stars(&["*sub.example".into(), "plain.example".into()]), vec!["sub.example", "plain.example"]);
+    }
+}
