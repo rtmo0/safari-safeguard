@@ -25,6 +25,13 @@ jobs:
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal
 
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode_*.app
+          newest=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+
       - name: Build WBE.xcframework
         run: Packages/filter-engine/scripts/build-xcframework.sh
 
