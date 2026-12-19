@@ -29,6 +29,7 @@ enum BrowserSettings {
         }
         if let bytes = try? JSONSerialization.data(withJSONObject: result) {
             try? bytes.write(to: output, options: .atomic)
+            BrowserExchange.postReply()
             Task {
                 try? await Task.sleep(for: .seconds(90))
                 try? FileManager.default.removeItem(at: output)

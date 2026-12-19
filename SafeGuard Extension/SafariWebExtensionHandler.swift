@@ -46,12 +46,7 @@ private extension SafariWebExtensionHandler {
         config.createsNewApplicationInstance = false
         let url = URL(string: "safeguard://browser-request/\(id)")!
         _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: config)
-        for _ in 0..<600 {
-            if let result = try? Data(contentsOf: output) {
-                return try JSONSerialization.jsonObject(with: result)
-            }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        throw URLError(.timedOut)
+        let result = try await BrowserExchange.waitForReply(at: output)
+        return try JSONSerialization.jsonObject(with: result)
     }
 }

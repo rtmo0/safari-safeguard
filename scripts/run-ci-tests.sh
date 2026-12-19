@@ -160,6 +160,7 @@ compile_core_test content-blocker-pipeline scripts/test_content_blocker_pipeline
   scripts/helpers/content_blocker_verdict.swift SafeGuard/ListDisplayOrder.swift
 compile_core_test content-blocker-cache-fast-paths scripts/test_content_blocker_cache_fast_paths.swift
 compile_core_test zapper scripts/test_zapper.swift
+compile_core_test browser-exchange scripts/test_browser_exchange.swift
 compile_core_test site-and-feature-preferences scripts/test_site_and_feature_preferences.swift
 compile_core_test userscripts scripts/test_userscripts.swift
 compile_core_test backup-restore scripts/test_backup_restore.swift SafeGuard/BackupManager.swift
