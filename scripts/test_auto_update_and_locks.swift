@@ -537,6 +537,15 @@ struct AutoUpdateAndLocksSuite {
     private static func testSharedAutoUpdateLease() async throws {
         let groupID = "9RPGMR27AY.com.rtmo0.SafeGuard"
         let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)!
+        // Unsigned builds (CI) may not reach the real app-group container; the lease
+        // lives there, so the test can only run where it is writable.
+        let probe = container.appendingPathComponent("lease-test.probe")
+        guard (try? FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)) != nil,
+              FileManager.default.createFile(atPath: probe.path, contents: Data()) else {
+            print("SKIP: SharedAutoUpdateLease (app-group container not writable)")
+            return
+        }
+        try? FileManager.default.removeItem(at: probe)
         let readyURL = container.appendingPathComponent("lease-test.ready")
         try? FileManager.default.removeItem(at: readyURL)
 

@@ -610,7 +610,7 @@ struct CatalogAndAppPresentationSuite {
 
         var lists = FilterListLoader().getDefaultFilterLists()
         for c in CoreProtectionBundle.allCases { expect(BasicBundle.core(c).state(in: lists) == .on, "core \(c.rawValue) .on") }
-        expectEqual(BasicBundle.core(.security).memberFilters(in: lists).map(\.name), ["uBlock filters – Badware risks"], "security member")
+        expectEqual(BasicBundle.core(.security).memberFilters(in: lists).map(\.name), ["uBlock filters – Badware risks", "Phishing URL Blocklist", "Malicious URL Blocklist"], "security member")
         lists[lists.firstIndex { $0.name == "EasyList" }!].isSelected = false; expect(BasicBundle.core(.ads).state(in: lists) == .partlyOn, "subset partlyOn")
         for i in lists.indices where !lists[i].isCustom && lists[i].category == .ads { lists[i].isSelected = false }
         expect(BasicBundle.core(.ads).state(in: lists) == .off, "empty off")
