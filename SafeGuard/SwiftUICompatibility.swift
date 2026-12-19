@@ -423,11 +423,16 @@ private struct CustomizableToolbarVisibilityPriorityContent<Base: CustomizableTo
     let priority: ToolbarVisibilityPriorityCompat
 
     var body: some CustomizableToolbarContent {
+        // The toolbar-content modifier is in the Xcode 27 SDK; older SDKs build without it.
+        #if compiler(>=6.4)
         if #available(macOS 26.1, *) {
             base.visibilityPriority(priority == .high ? .high : .low)
         } else {
             base
         }
+        #else
+        base
+        #endif
     }
 }
 
@@ -439,11 +444,16 @@ private struct ToolbarVisibilityPriorityContent<Base: ToolbarContent>: ToolbarCo
     let priority: ToolbarVisibilityPriorityCompat
 
     var body: some ToolbarContent {
+        // The toolbar-content modifier is in the Xcode 27 SDK; older SDKs build without it.
+        #if compiler(>=6.4)
         if #available(macOS 26.1, *) {
             base.visibilityPriority(priority == .high ? .high : .low)
         } else {
             base
         }
+        #else
+        base
+        #endif
     }
 }
 
