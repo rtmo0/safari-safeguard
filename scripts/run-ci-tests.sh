@@ -149,6 +149,7 @@ compile_direct_test macos-ui \
   SafeGuard/SwipeBackNavigation.swift \
   scripts/test_macos_ui.swift
 compile_direct_test userscript-world-isolation scripts/test_userscript_world_isolation.swift
+compile_direct_test process-runner MediaService/ProcessRunner.swift scripts/test_process_runner.swift
 
 # Core-module API tests (linked against the freshly built SafeGuardCore framework).
 job core "policy proofs and Swift conformance"

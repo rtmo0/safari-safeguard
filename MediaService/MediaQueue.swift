@@ -167,6 +167,8 @@ actor MediaQueue {
                 onStderr: { line in errors.append(line) }
             )
         } catch {
+            streams[id] = nil
+            if error is CancellationError || handle.isCancelled { return await cancelled(id) }
             fail(id, error.localizedDescription)
             return await finish(id)
         }

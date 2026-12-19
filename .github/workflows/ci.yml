@@ -25,6 +25,9 @@ jobs:
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal
 
+      - name: Build WBE.xcframework
+        run: Packages/filter-engine/scripts/build-xcframework.sh
+
       - name: Build Xcode project (unsigned)
         run: |
           set -o pipefail
