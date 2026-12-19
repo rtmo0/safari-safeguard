@@ -196,6 +196,9 @@ actor MediaQueue {
             }
         }
 
+        // Cancelled while it was being added to Music: it stays cancelled.
+        if handle.isCancelled { return await cancelled(id) }
+
         update(id) { job in
             job.state = .finished
             job.progress = 1
