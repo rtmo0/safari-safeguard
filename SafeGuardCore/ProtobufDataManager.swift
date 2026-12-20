@@ -1757,6 +1757,8 @@ public class ProtobufDataManager: ObservableObject {
         }
     }
     
+    private let userScriptStorage: UserScriptStorageManager
+
     // MARK: - Initialization
     init(
         dataDirectoryOverride: URL? = nil,
@@ -1770,6 +1772,9 @@ public class ProtobufDataManager: ObservableObject {
         self.dataVersionFileURL = directory.appendingPathComponent(dataVersionFileName)
         self.dataFilePath = dataURL.path
         self.autoUpdateFilePath = AutoUpdateStateStore.fileURL(in: directory).path
+        // An overridden (test or isolated) store keeps its userscript storage beside it
+        // instead of resetting the shared app-group copy.
+        self.userScriptStorage = dataDirectoryOverride.map { UserScriptStorageManager(directoryURL: $0) } ?? .shared
         logger.info("🔧 ProtobufDataManager initializing...")
         setupDataDirectory()
         guard startInitialLoad else { return }
@@ -2055,7 +2060,7 @@ public class ProtobufDataManager: ObservableObject {
         lastLoadedFileStamp = nil
         setAutoUpdateStateIfChanged(SafeGuard_Data_AutoUpdateMetadata())
         lastLoadedAutoUpdateStamp = nil
-        let storageResetResult = await UserScriptStorageManager.shared.reset()
+        let storageResetResult = await userScriptStorage.reset()
         guard storageGeneration == resetGeneration else { return false }
         let storageResetError = storageResetResult.ok
             ? nil

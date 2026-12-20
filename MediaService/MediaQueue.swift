@@ -167,6 +167,8 @@ actor MediaQueue {
                 onStderr: { line in errors.append(line) }
             )
         } catch {
+            streams[id] = nil
+            if error is CancellationError || handle.isCancelled { return await cancelled(id) }
             fail(id, error.localizedDescription)
             return await finish(id)
         }
@@ -193,6 +195,9 @@ actor MediaQueue {
                 update(id) { $0.error = "The file was saved but could not be added to Music." }
             }
         }
+
+        // Cancelled while it was being added to Music: it stays cancelled.
+        if handle.isCancelled { return await cancelled(id) }
 
         update(id) { job in
             job.state = .finished

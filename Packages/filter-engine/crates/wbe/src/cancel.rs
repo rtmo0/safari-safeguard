@@ -67,3 +67,47 @@ pub(crate) fn with_token<R>(token: Option<CancelToken>, f: impl FnOnce() -> R) -
     let _guard = Restore(previous);
     f()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn token_starts_clear_and_cancels_across_clones() {
+        let token = CancelToken::new();
+        let clone = token.clone();
+        assert!(!clone.is_cancelled());
+        token.cancel();
+        assert!(clone.is_cancelled());
+    }
+
+    #[test]
+    fn with_token_installs_and_restores_ambient_token() {
+        assert!(current().is_none());
+        let outer = CancelToken::new();
+        with_token(Some(outer.clone()), || {
+            assert!(current().is_some());
+            let inner = CancelToken::new();
+            inner.cancel();
+            with_token(Some(inner), || assert!(is_cancelled()));
+            assert!(!is_cancelled(), "outer token restored after nested scope");
+        });
+        assert!(current().is_none());
+    }
+
+    #[test]
+    fn token_is_restored_even_when_the_body_unwinds() {
+        let token = CancelToken::new();
+        token.cancel();
+        let result = std::panic::catch_unwind(|| with_token(Some(token), check));
+        let payload = result.expect_err("check unwinds when cancelled");
+        assert!(payload.downcast_ref::<Cancelled>().is_some(), "unwinds with the private Cancelled marker");
+        assert!(current().is_none(), "token cleared after unwind");
+    }
+
+    #[test]
+    fn check_is_a_no_op_without_cancellation() {
+        check();
+        with_token(Some(CancelToken::new()), check);
+    }
+}

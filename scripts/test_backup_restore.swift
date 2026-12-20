@@ -490,7 +490,10 @@ enum AppAppearance: String {
                 }
             )
             fatalError("second inline write failure must abort restore")
-        } catch {}
+        } catch let error as BackupCustomFilterRestorer.RestoreWriteError where (error.original as? CocoaError)?.code == .fileWriteUnknown {
+        } catch {
+            fatalError("restore failed with an unexpected error: \(error)")
+        }
         let firstAfterFailure = try String(contentsOf: file, encoding: .utf8)
         let secondAfterFailure = try String(contentsOf: file2, encoding: .utf8)
         precondition(firstAfterFailure == "||backup.example^\n")
@@ -523,7 +526,10 @@ enum AppAppearance: String {
                 }
             )
             fatalError("injected concurrent failure must abort restore")
-        } catch {}
+        } catch let error as BackupCustomFilterRestorer.RestoreWriteError where (error.original as? CocoaError)?.code == .fileWriteUnknown {
+        } catch {
+            fatalError("restore failed with an unexpected error: \(error)")
+        }
         guard let firstPublishedURL else { fatalError("first transaction write must occur") }
         let concurrentContent = try String(contentsOf: firstPublishedURL, encoding: .utf8)
         precondition(concurrentContent == "||concurrent-newer.example^",

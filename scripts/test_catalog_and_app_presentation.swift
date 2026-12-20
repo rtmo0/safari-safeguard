@@ -443,7 +443,8 @@ struct CatalogAndAppPresentationSuite {
         expect(!FilterListLoader.isRetiredBuiltIn(FilterList(name: "Pro Mini", url: URL(string: "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt")!, category: .custom, isCustom: true)), "user HaGeZi kept")
 
         // New defaults, returning regional lists, registry copies, RU AdList folding, Fanboy exclusion, uAssets mirror folding, LogRetentionPeriod
-        for n in ["EasyList – Chat Widgets", "EasyList – Newsletter Notices", "EasyList – Notifications", "uBlock filters – Experimental", "Phishing URL Blocklist", "Dan Pollock's hosts file"] { expect(byName[n]?.isSelected == false, "off by default \(n)") }
+        for n in ["EasyList – Chat Widgets", "EasyList – Newsletter Notices", "EasyList – Notifications", "uBlock filters – Experimental", "Dan Pollock's hosts file"] { expect(byName[n]?.isSelected == false, "off by default \(n)") }
+        expect(byName["Phishing URL Blocklist"]?.isSelected == true, "Phishing URL Blocklist recommended by default")
         expect(!defaults.contains { $0.name.contains("AI Widgets") } && byName["uBlock filters – Experimental"]?.category == .experimental && byName["Phishing URL Blocklist"]?.category == .security && byName["Dan Pollock's hosts file"]?.category == .multipurpose, "categories")
 
         for (n, u) in [("Adblock List for Albania", "https://raw.githubusercontent.com/AnXh3L0/blocklist/master/albanian-easylist-addition/Albania.txt"), ("Slovenian List", "https://raw.githubusercontent.com/betterwebleon/slovenian-list/master/filters.txt")] {
@@ -609,7 +610,7 @@ struct CatalogAndAppPresentationSuite {
 
         var lists = FilterListLoader().getDefaultFilterLists()
         for c in CoreProtectionBundle.allCases { expect(BasicBundle.core(c).state(in: lists) == .on, "core \(c.rawValue) .on") }
-        expectEqual(BasicBundle.core(.security).memberFilters(in: lists).map(\.name), ["uBlock filters – Badware risks"], "security member")
+        expectEqual(BasicBundle.core(.security).memberFilters(in: lists).map(\.name), ["uBlock filters – Badware risks", "Phishing URL Blocklist", "Malicious URL Blocklist"], "security member")
         lists[lists.firstIndex { $0.name == "EasyList" }!].isSelected = false; expect(BasicBundle.core(.ads).state(in: lists) == .partlyOn, "subset partlyOn")
         for i in lists.indices where !lists[i].isCustom && lists[i].category == .ads { lists[i].isSelected = false }
         expect(BasicBundle.core(.ads).state(in: lists) == .off, "empty off")
