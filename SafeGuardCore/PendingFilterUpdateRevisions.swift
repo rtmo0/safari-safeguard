@@ -160,7 +160,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         try withFileLock(for: storeURL) {
-            let previous = loadStateUnlocked(from: storeURL)
+            let previous = try loadStateUnlocked(from: storeURL)
             var next = previous
             next.revisionsByFilterID[filterID] = revision
             try saveStateUnlocked(next, to: storeURL)
@@ -196,14 +196,19 @@ public enum PendingFilterUpdateRevisions {
     }
 
     public static func hasPendingRevisions(storeURL: URL) -> Bool {
-        !loadStateUnlocked(from: storeURL).revisionsByFilterID.isEmpty
+        do {
+            return !(try loadStateUnlocked(from: storeURL).revisionsByFilterID.isEmpty)
+        } catch {
+            // loadStateUnlocked already logged the failure.
+            return false
+        }
     }
 
     public static func contains(filterID: String, storeURL: URL) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            loadStateUnlocked(from: storeURL).revisionsByFilterID[filterID] != nil
+            try loadStateUnlocked(from: storeURL).revisionsByFilterID[filterID] != nil
         }) ?? false
     }
 
@@ -221,7 +226,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            var state = loadStateUnlocked(from: storeURL)
+            var state = try loadStateUnlocked(from: storeURL)
             var pending = Set(state.revisionsByFilterID.keys).intersection(selectedFilterIDs)
             // A revision whose source and staged copy both no longer match its
             // digest (e.g. the list was renamed) can never publish; drop it so it
@@ -255,7 +260,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            let revisions = loadStateUnlocked(from: storeURL).revisionsByFilterID
+            let revisions = try loadStateUnlocked(from: storeURL).revisionsByFilterID
             let captured = revisions.reduce(into: [String: String]()) { result, item in
                 guard filterIDs.contains(item.key) else { return }
                 result[item.key] = item.value.token
@@ -283,7 +288,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            var state = loadStateUnlocked(from: storeURL)
+            var state = try loadStateUnlocked(from: storeURL)
             var captured: [String: String] = [:]
             var prunedLegacyRevision = false
             for filterID in filterIDs {
@@ -317,7 +322,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            var state = loadStateUnlocked(from: storeURL)
+            var state = try loadStateUnlocked(from: storeURL)
             guard let revision = state.revisionsByFilterID[filterID] else {
                 return false
             }
@@ -344,7 +349,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return try? withFileLock(for: storeURL) {
-            var state = loadStateUnlocked(from: storeURL)
+            var state = try loadStateUnlocked(from: storeURL)
             guard let revision = state.revisionsByFilterID[filterID] else { return nil }
             guard hasSourceIdentity(revision) else {
                 state.revisionsByFilterID.removeValue(forKey: filterID)
@@ -395,7 +400,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         return (try? withFileLock(for: storeURL) {
-            loadStateUnlocked(from: storeURL).revisionsByFilterID
+            try loadStateUnlocked(from: storeURL).revisionsByFilterID
         }) ?? [:]
     }
 
@@ -416,7 +421,7 @@ public enum PendingFilterUpdateRevisions {
         lock.lock()
         defer { lock.unlock() }
         try withFileLock(for: storeURL) {
-            var state = loadStateUnlocked(from: storeURL)
+            var state = try loadStateUnlocked(from: storeURL)
             update(&state)
             try saveStateUnlocked(state, to: storeURL)
         }
@@ -433,17 +438,31 @@ public enum PendingFilterUpdateRevisions {
         }
     }
 
-    private static func loadStateUnlocked(from url: URL) -> State {
-        guard let data = try? Data(contentsOf: url) else {
-            // A missing store is the normal empty state.
-            return State(revisionsByFilterID: [:])
+    /// A missing store is the normal empty state. Any other read or decode failure
+    /// throws, so callers never overwrite a store they could not read.
+    private static func loadStateUnlocked(from url: URL) throws -> State {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            if isMissingFile(error) { return State(revisionsByFilterID: [:]) }
+            log.error("Cannot read pending-revision store: \(error.localizedDescription, privacy: .public)")
+            throw error
         }
         do {
             return try JSONDecoder().decode(State.self, from: data)
         } catch {
-            log.error("Pending-revision store is unreadable, treating it as empty: \(error.localizedDescription, privacy: .public)")
-            return State(revisionsByFilterID: [:])
+            log.error("Pending-revision store is unreadable: \(error.localizedDescription, privacy: .public)")
+            throw error
         }
+    }
+
+    private static func isMissingFile(_ error: Error) -> Bool {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain {
+            return ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError
+        }
+        return ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT)
     }
 
     private static func saveStateUnlocked(_ state: State, to url: URL) throws {
@@ -464,7 +483,8 @@ public enum PendingFilterUpdateRevisions {
     /// read without the lock; a stale read only costs a cache miss.
     private static func prewarmDigests(for filterIDs: Set<String>, storeURL: URL) {
         let directory = storeURL.deletingLastPathComponent()
-        for revision in loadStateUnlocked(from: storeURL).revisionsByFilterID.values where filterIDs.contains(revision.filterID) {
+        guard let state = try? loadStateUnlocked(from: storeURL) else { return }
+        for revision in state.revisionsByFilterID.values where filterIDs.contains(revision.filterID) {
             for name in [revision.sourceFilename, revision.stagedFilename] {
                 guard let name = safeFilename(name) else { continue }
                 _ = sha256Hex(of: directory.appendingPathComponent(name, isDirectory: false))

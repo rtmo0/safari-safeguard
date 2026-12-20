@@ -958,6 +958,21 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
     }
     #endif
 
+    /// Removes the reload marker. A marker that is already gone is fine; any other
+    /// failure is logged because a stale marker can trigger a spurious reload.
+    private static func removeReloadMarker(at markerURL: URL) {
+        do {
+            try FileManager.default.removeItem(at: markerURL)
+        } catch let error as NSError {
+            let missing = (error.domain == NSCocoaErrorDomain
+                && (error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError))
+                || (error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT))
+            if !missing {
+                failureLog.error("Cannot remove reload marker: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     private static func writeReloadMarkerIfUnchanged(
         markerURL: URL,
         outputURL: URL,
@@ -969,7 +984,7 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
     ) throws -> ReloadMarkerWriteResult {
         try withContentBlockerOutputLock(at: appGroupURL, targetRulesFilename: outputURL.lastPathComponent) {
             if BlockingPauseStore.isContentBlockingPaused(groupIdentifier: groupIdentifier) {
-                try? FileManager.default.removeItem(at: markerURL)
+                removeReloadMarker(at: markerURL)
                 return .paused
             }
 
@@ -977,7 +992,7 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
                   FileStamp.capture(at: outputURL) == expectedIdentity,
                   currentReloadContext == expectedContext
             else {
-                try? FileManager.default.removeItem(at: markerURL)
+                removeReloadMarker(at: markerURL)
                 return .changed
             }
 
@@ -1149,7 +1164,7 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
                         knownSharedPrefix: output.data.count,
                         expectedSiblingStamp: output.identity
                     )
-                    try? FileManager.default.removeItem(at: markerURL)
+                    removeReloadMarker(at: markerURL)
                     return true
                 }) ?? false
             }
@@ -1674,7 +1689,7 @@ www.youtube.com#%#//scriptlet('trusted-youtube-backoff-recovery')
                 targetRulesFilename: targetRulesFilename,
                 lockURL: reloadLockURL
             ) {
-                try? FileManager.default.removeItem(at: markerURL)
+                removeReloadMarker(at: markerURL)
             }
         } catch {
             failureLog.error("Cannot invalidate reload marker for \(targetRulesFilename, privacy: .public): \(error.localizedDescription, privacy: .public)")

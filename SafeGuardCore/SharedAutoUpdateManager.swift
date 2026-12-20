@@ -101,7 +101,10 @@ public enum UpgradeStateStore {
 
     private static let storeLog = Logger(subsystem: "com.rtmo0.SafeGuard", category: "UpgradeStateStore")
 
-    private static func withStoreLock<T>(url: URL, _ body: () -> T) -> T {
+    /// Runs `body` under the store's file lock. Returns nil without running it when the
+    /// lock cannot be taken, so a write never happens unlocked.
+    @discardableResult
+    private static func withStoreLock<T>(url: URL, _ body: () -> T) -> T? {
         lock.lock(); defer { lock.unlock() }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -111,8 +114,8 @@ public enum UpgradeStateStore {
         do {
             return try FileLock.withLock(at: url.appendingPathExtension("lock"), timeout: fileLockTimeout, body)
         } catch {
-            storeLog.error("Upgrade-state file lock failed, continuing without it: \(error.localizedDescription, privacy: .public)")
-            return body()
+            storeLog.error("Upgrade-state file lock failed, skipping the update: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
     }
 
@@ -197,7 +200,7 @@ public enum UpgradeStateStore {
         }
         let defaults = legacyDefaults ?? (storeURL == nil ? defaultLegacyDefaults() : nil)
         guard let defaults, readLegacy(defaults, legacyKey) != nil else { return nil }
-        return withStoreLock(url: url) {
+        let result: T?? = withStoreLock(url: url) { () -> T? in
             let loaded = loadUnlocked(from: url)
             if case .loaded(let state) = loaded {
                 cachedStates[url.path] = (FileStamp.capture(at: url), state)
@@ -211,6 +214,7 @@ public enum UpgradeStateStore {
             if saveUnlocked(state, to: url) { defaults.removeObject(forKey: legacyKey) }
             return legacy
         }
+        return result ?? nil
     }
 
     private static func write(

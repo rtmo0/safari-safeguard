@@ -269,6 +269,15 @@ struct AutoUpdateAndLocksSuite {
 
         expect(await mA.resetToDefaultData() && !AutoUpdateStateStore.exists(in: mgrDir)
                && mA.autoUpdateLastSuccessfulTime == 0 && mA.getFilterEtag("f-new") == nil, "reset removes sidecar")
+
+        // UpgradeStateStore must not write unlocked when the file lock cannot be taken.
+        let upgradeURL = root.appendingPathComponent("upgrade-state.json")
+        try! FileManager.default.createDirectory(at: upgradeURL.appendingPathExtension("lock"), withIntermediateDirectories: true)
+        UpgradeStateStore.markUpgradeNoticeSeen(storeURL: upgradeURL)
+        expect(!FileManager.default.fileExists(atPath: upgradeURL.path), "upgrade state not written without its lock")
+        try! FileManager.default.removeItem(at: upgradeURL.appendingPathExtension("lock"))
+        UpgradeStateStore.markUpgradeNoticeSeen(storeURL: upgradeURL)
+        expect(FileManager.default.fileExists(atPath: upgradeURL.path), "upgrade state written under its lock")
     }
 
     // MARK: - 4. Auto-Update Rule Counts
@@ -467,6 +476,15 @@ struct AutoUpdateAndLocksSuite {
         expect(PendingFilterUpdateRevisions.markDownloaded(filterID: id1, token: "fail", storeURL: storeURL, publish: { throw CocoaError(.fileWriteNoPermission) }) == nil
                && PendingFilterUpdateRevisions.load(storeURL: storeURL) == beforeFail, "failed publish preserves previous")
 
+        // A store that exists but cannot be decoded must not be treated as empty and overwritten.
+        let rmStore = root.appendingPathComponent("corrupt-remove.json")
+        let rmBytes = Data("{not json".utf8)
+        try! rmBytes.write(to: rmStore)
+        PendingFilterUpdateRevisions.remove(filterIDs: [id1], storeURL: rmStore)
+        expect((try? Data(contentsOf: rmStore)) == rmBytes, "corrupt store is not overwritten on remove")
+        // An unreadable (non-missing) store must not look like an empty one.
+        expect(!PendingFilterUpdateRevisions.hasPendingRevisions(storeURL: badDir), "unreadable store reports no pending")
+
         let srcURL = root.appendingPathComponent("source.txt")
         let snapDone = DispatchSemaphore(value: 0)
         let pub = PendingFilterUpdateRevisions.markDownloaded(filterID: id1, token: "pub-token", storeURL: storeURL, publish: {
@@ -502,6 +520,17 @@ struct AutoUpdateAndLocksSuite {
         PendingFilterUpdateRevisions.markDownloaded(filterID: "orphan", sourceSHA256: String(repeating: "0", count: 64), sourceFilename: "missing.txt", stagedFilename: ".pending-missing.txt", token: "o", storeURL: crashStore)
         expect(PendingFilterUpdateRevisions.pendingFilterIDs(selectedFilterIDs: ["orphan"], storeURL: crashStore).isEmpty && !PendingFilterUpdateRevisions.contains(filterID: "orphan", storeURL: crashStore), "orphan pruned")
 
+        // A store that exists but cannot be decoded must never be overwritten by a write.
+        let garbageStore = root.appendingPathComponent("garbage.json")
+        let garbageBytes = Data("{not json".utf8)
+        try! garbageBytes.write(to: garbageStore)
+        expect(PendingFilterUpdateRevisions.markDownloaded(filterID: "c", token: "ct", storeURL: garbageStore) == nil
+               && (try? Data(contentsOf: garbageStore)) == garbageBytes, "corrupt store is not overwritten on mark")
+        expect(PendingFilterUpdateRevisions.load(storeURL: garbageStore).isEmpty
+               && !PendingFilterUpdateRevisions.hasPendingRevisions(storeURL: garbageStore), "corrupt store reads as unavailable")
+        let missingStore = root.appendingPathComponent("missing.json")
+        expect(PendingFilterUpdateRevisions.markDownloaded(filterID: "m", token: "mt", storeURL: missingStore) != nil, "missing store starts empty")
+
         // Digest cache invalidation
         let freshStore = root.appendingPathComponent("has-pending.json")
         expect(!PendingFilterUpdateRevisions.hasPendingRevisions(storeURL: freshStore), "empty store")
@@ -536,7 +565,10 @@ struct AutoUpdateAndLocksSuite {
 
     private static func testSharedAutoUpdateLease() async throws {
         let groupID = "9RPGMR27AY.com.rtmo0.SafeGuard"
-        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID)!
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
+            print("SKIP: SharedAutoUpdateLease (no app-group container)")
+            return
+        }
         // Unsigned builds (CI) may not reach the real app-group container; the lease
         // lives there, so the test can only run where it is writable.
         let probe = container.appendingPathComponent("lease-test.probe")
