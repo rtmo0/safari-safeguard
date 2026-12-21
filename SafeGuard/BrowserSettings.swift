@@ -9,18 +9,20 @@ enum BrowserSettings {
     private static let defaults = UserDefaults.standard
     private static var writing = false
 
-    static func handle(_ id: UUID) async {
+    static func handle(_ id: UUID, key: String? = nil) async {
         guard let directory = try? BrowserExchange.directory() else { return }
         let input = directory.appendingPathComponent(id.uuidString)
         let output = input.appendingPathExtension("reply")
         guard let timestamp = try? input.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
               abs(timestamp.timeIntervalSinceNow) < 60,
-              let data = try? Data(contentsOf: input), data.count < 65536,
-              let request = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let command = request["command"] as? String,
+              let data = try? Data(contentsOf: input),
               (try? FileManager.default.removeItem(at: input)) != nil else { return }
         let result: [String: Any]
         do {
+            guard data.count <= BrowserExchange.maxRequestBytes else { throw BrowserExchange.RequestTooLarge() }
+            guard let parsed = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let command = parsed["command"] as? String else { return }
+            let request = try BrowserExchange.open(parsed, key: key)
             await SafeGuardLaunchSetup.run()
             await manager.waitUntilReady()
             result = try await execute(command, request)
@@ -53,6 +55,7 @@ enum BrowserSettings {
             let data = try JSONEncoder().encode(media.jobs)
             return ["jobs": try JSONSerialization.jsonObject(with: data), "ready": media.tools.isReady,
                     "hasYouTubeFile": media.hasYouTubeFile,
+                    "autoYouTubeRetry": media.automaticYouTubeRetry,
                     "youtubeRetryIDs": media.jobs.filter(\.canRetryWithYouTubeSession).map(\.id),
                     "updating": media.isUpdatingTools, "serviceError": media.serviceError ?? ""]
         }
@@ -212,16 +215,22 @@ enum BrowserSettings {
         case "tools": media.updateTools()
         case "clear": media.clearFinished()
         case "forgetYouTubeFile": media.forgetYouTubeFile()
-        case "chooseYouTubeFile", "retrySavedYouTube":
+        case "autoYouTubeRetry": media.setAutomaticYouTubeRetry(enabled)
+        case "startMedia":
+            guard MediaDownloadLink.isDownloadablePage(value),
+                  let raw = request["kind"] as? String, let kind = MediaKind(rawValue: raw) else { throw invalid }
+            media.enqueue(url: value, kind: kind, format: request["format"] as? String, fromSafariButton: true)
+        case "retryYouTubeSession":
+            await media.refresh()
+            guard let job = media.jobs.first(where: { $0.id == value && $0.canRetryWithYouTubeSession }),
+                  let text = request["cookies"] as? String else { throw invalid }
+            guard text.utf8.count <= BrowserExchange.maxSessionBytes else { throw BrowserExchange.RequestTooLarge() }
+            guard await media.retryWithSession(job, data: Data(text.utf8)) else { throw invalid }
+        case "retrySavedYouTube":
             await media.refresh()
             guard let job = media.jobs.first(where: { $0.id == value && $0.canRetryWithYouTubeSession }) else { throw invalid }
-            if command == "chooseYouTubeFile" {
-                NSApp.activate()
-                media.retryWithYouTubeSession(job)
-            } else {
-                guard media.hasYouTubeFile else { throw invalid }
-                media.retryWithSavedFile(job)
-            }
+            guard media.hasYouTubeFile else { throw invalid }
+            media.retryWithSavedFile(job)
         case "reveal", "retry", "cancel", "remove":
             guard let job = media.jobs.first(where: { $0.id == value }) else { throw invalid }
             if command == "reveal" { media.reveal(job) }

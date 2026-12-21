@@ -172,8 +172,6 @@ private struct DownloadRow: View {
                         Button("Retry with saved file") { manager.retryWithSavedFile(job) }
                             .controlSize(.small)
                     }
-                    Button("Choose YouTube session and retry…") { manager.retryWithYouTubeSession(job) }
-                        .controlSize(.small)
                 }
                 if job.usedYouTubeSession == true {
                     Text("YouTube session selected for this attempt").font(.caption).foregroundStyle(.secondary)

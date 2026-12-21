@@ -22,7 +22,9 @@ enum MediaServiceTests {
             let status = await tools.refreshStatus()
             expect(status.ytDlpVersion != nil && status.ffmpegInstalled && status.denoInstalled,
                    "offline restore into empty directory and launch yt-dlp")
+            try await checkLocalReader(tools, root: root)
         }
+        try await checkTemporaryFiles()
         arguments()
         sessionChecks()
         ffmpegPicker()
@@ -33,6 +35,94 @@ enum MediaServiceTests {
             exit(1)
         }
         print("media-service: all checks passed")
+    }
+
+    static func checkTemporaryFiles() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let sample = Data(UUID().uuidString.utf8)
+        func empty() -> Bool { ((try? fm.contentsOfDirectory(atPath: TemporaryMediaFile.base(root).path)) ?? []).isEmpty }
+        try await TemporaryMediaFile.withFile(nil, root: root) { file in
+            expect(file == nil && empty(), "no temporary file for an ordinary request")
+        }
+        try await TemporaryMediaFile.withFile(sample, root: root) { file in
+            guard let file else { throw CocoaError(.fileNoSuchFile) }
+            let attrs = try fm.attributesOfItem(atPath: file.path)
+            let parent = try fm.attributesOfItem(atPath: file.deletingLastPathComponent().path)
+            expect(attrs[.posixPermissions] as? Int == 0o600 && parent[.posixPermissions] as? Int == 0o700,
+                   "file and directory are private to the current user")
+            let read = try Data(contentsOf: file)
+            expect(read == sample, "fixture bytes are unchanged")
+        }
+        expect(empty(), "cleanup after success")
+        enum Failure: Error { case intentional }
+        do {
+            try await TemporaryMediaFile.withFile(sample, root: root) { _ in throw Failure.intentional }
+        } catch Failure.intentional {}
+        expect(empty(), "cleanup after failure")
+        let task = Task {
+            try await TemporaryMediaFile.withFile(sample, root: root) { _ in
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
+        for _ in 0..<100 where empty() { try await Task.sleep(nanoseconds: 10_000_000) }
+        expect(!empty(), "temporary directory exists before cancellation")
+        task.cancel()
+        do { try await task.value; expect(false, "expected cancellation") } catch is CancellationError {}
+        expect(empty(), "cleanup after cancellation")
+        // A killed service skips its defer: simulate the leftovers with synthetic data.
+        let leftover = TemporaryMediaFile.base(root).appendingPathComponent("crashed", isDirectory: true)
+        try fm.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try sample.write(to: leftover.appendingPathComponent("session.txt"))
+        let fresh = TemporaryMediaFile.base(root).appendingPathComponent("running", isDirectory: true)
+        try fm.createDirectory(at: fresh, withIntermediateDirectories: true)
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-3600)], ofItemAtPath: leftover.path)
+        TemporaryMediaFile.sweep(root: root)
+        expect(!fm.fileExists(atPath: leftover.path) && fm.fileExists(atPath: fresh.path), "sweep removes stale leftovers only")
+        TemporaryMediaFile.sweep(root: root, olderThan: 0)
+        expect(empty(), "startup sweep removes every leftover")
+        // Two overlapping downloads: the second starts (and sweeps) while the aged first is still running.
+        try await TemporaryMediaFile.withFile(sample, root: root) { first in
+            guard let first else { throw CocoaError(.fileNoSuchFile) }
+            let dir = first.deletingLastPathComponent()
+            try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-3600)], ofItemAtPath: dir.path)
+            let aged = try fm.attributesOfItem(atPath: dir.path)[.modificationDate] as? Date
+            expect(aged.map { $0.timeIntervalSinceNow < -1800 } == true, "first session is aged past the stale limit")
+            try await TemporaryMediaFile.withFile(sample, root: root) { second in
+                expect(second != nil, "second download starts")
+            }
+            expect(fm.fileExists(atPath: first.path), "second download's sweep keeps the aged active first session")
+        }
+        expect(empty(), "both sessions are cleaned up at the end")
+    }
+
+    static func checkLocalReader(_ tools: MediaTools, root: URL) async throws {
+        let marker = UUID().uuidString
+        let fixture = Data("# Netscape HTTP Cookie File\n.example.invalid\tTRUE\t/\tTRUE\t4102444800\tfixture\t\(marker)\n".utf8)
+        let media = root.appendingPathComponent("sample.mp4")
+        try Data("local test".utf8).write(to: media)
+        let executable = await tools.ytDlp
+        let environment = await tools.environment()
+        let file = try await TemporaryMediaFile.withFile(fixture, root: root) { file -> URL in
+            guard let file else { throw CocoaError(.fileNoSuchFile) }
+            let result = try await ProcessRunner.run(executable, arguments: [
+                "--ignore-config", "--no-cache-dir", "--simulate", "--enable-file-urls",
+                "--cookies", file.path, "--", media.absoluteString
+            ], environment: environment)
+            let rewritten = try Data(contentsOf: file)
+            expect(result.status == 0 && rewritten != fixture && rewritten.range(of: Data(marker.utf8)) != nil,
+                   "bundled reader parsed and retained the synthetic record offline")
+            expect(!result.stdout.contains(marker) && !result.stderr.contains(marker), "no marker in tool output")
+            return file
+        }
+        expect(!FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path), "reader directory removed")
+        var job = MediaJob(request: MediaDownloadRequest(url: media.absoluteString, kind: .audio))
+        job.usedYouTubeSession = true
+        let history = try JSONEncoder().encode([job])
+        expect(history.range(of: Data(marker.utf8)) == nil && history.range(of: Data(file.path.utf8)) == nil,
+               "serialized job excludes fixture and temporary path")
     }
 
     static func value(after flag: String, in args: [String]) -> String? {
@@ -52,6 +142,15 @@ enum MediaServiceTests {
         job.state = .failed
         job.error = "[youtube] Sign in to confirm you’re not a bot."
         expect(job.canRetryWithYouTubeSession, "verification allows one-time retry")
+        expect(job.needsAutomaticYouTubeRetry, "verification matches automatic retry")
+        job.usedYouTubeSession = true
+        expect(!job.needsAutomaticYouTubeRetry, "never retry twice")
+        job.usedYouTubeSession = false
+        job.error = "Network timeout"
+        expect(!job.needsAutomaticYouTubeRetry, "unrelated errors stay unauthenticated")
+        job.error = "unable to download video data: HTTP Error 403: Forbidden"
+        expect(job.canRetryWithYouTubeSession && !job.needsAutomaticYouTubeRetry, "403 permits manual retry only")
+        job.error = "[youtube] Sign in to confirm you're not a bot."
         job.request.url = "https://www.youtube.com.example.org/watch?v=test"
         expect(!job.canRetryWithYouTubeSession, "reject lookalike domains")
     }

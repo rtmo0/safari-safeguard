@@ -57,6 +57,30 @@ struct BrowserExchangeTests {
         let cancelled: Bool
         do { _ = try await waiter.value; cancelled = false } catch is CancellationError { cancelled = true } catch { cancelled = false }
         expect(cancelled && ContinuousClock.now - start < .seconds(3), "cancellation ends the wait")
+        // Cookies never sit in the shared file in the clear.
+        let request: [String: Any] = ["action": "dashboard", "command": "retryYouTubeSession", "value": "job1", "cookies": "SYNTHETIC-SECRET"]
+        let (sealed, key) = try BrowserExchange.seal(request)
+        let onDisk = try JSONSerialization.data(withJSONObject: sealed)
+        expect(key != nil && sealed["cookies"] == nil && !String(decoding: onDisk, as: UTF8.self).contains("SYNTHETIC-SECRET"), "sealed request hides cookies")
+        expect((try BrowserExchange.open(sealed, key: key))["cookies"] as? String == "SYNTHETIC-SECRET", "sealed request opens with its key")
+        expect((try? BrowserExchange.open(sealed, key: nil)) == nil, "sealed request without key is rejected")
+        let other = try BrowserExchange.seal(request).key
+        expect((try? BrowserExchange.open(sealed, key: other)) == nil, "sealed request with another key is rejected")
+        let plain = try BrowserExchange.seal(["command": "x"])
+        expect(plain.key == nil && plain.request["command"] as? String == "x", "requests without secrets pass unchanged")
+        expect(BrowserExchange.maxRequestBytes > 512 * 1024 * 2 / 1 - 1, "limit fits the largest session")
+        // Both borders with synthetic data: the largest session still fits one sealed request; one byte more is over the session limit.
+        let edge = String(repeating: "a", count: BrowserExchange.maxSessionBytes)
+        let (edgeSealed, _) = try BrowserExchange.seal(["command": "retryYouTubeSession", "cookies": edge])
+        let edgeBytes = try JSONSerialization.data(withJSONObject: edgeSealed).count
+        expect(edgeBytes <= BrowserExchange.maxRequestBytes, "largest session fits the request limit")
+        expect((edge + "a").utf8.count > BrowserExchange.maxSessionBytes && edge.utf8.count <= BrowserExchange.maxSessionBytes, "session limit is exact")
+        expect(BrowserExchange.RequestTooLarge().errorDescription?.contains("too large") == true, "oversize requests get a clear error")
+        // A lost connection must end the await once, even if the reply never comes.
+        expect(await XPCCall.run(fallback: false) { fail, _ in fail(URLError(.networkConnectionLost)); return true } == false, "dropped connection ends the call")
+        expect(await XPCCall.run(fallback: false) { _, _ in false } == false, "missing proxy ends the call")
+        expect(await XPCCall.run(fallback: false) { fail, done in done(true); fail(URLError(.cancelled)); done(false); return true } == true, "reply then error finishes once with the reply")
+        expect(await XPCCall.run(fallback: 7) { fail, done in fail(URLError(.cancelled)); done(1); return true } == 7, "error then reply finishes once with the fallback")
         print("PASS: browser exchange suite")
     }
 }

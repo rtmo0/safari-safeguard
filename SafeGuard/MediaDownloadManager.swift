@@ -42,9 +42,21 @@ final class MediaDownloadManager: ObservableObject {
     @Published private(set) var serviceError: String?
     @Published private(set) var isUpdatingTools = false
     private static let sessionKey = "media.youtube.readOnlyBookmark"
+    private static let autoKey = "media.youtube.retryOnce"
+    private var eligibleRetries = Set<String>()
+    private var pendingRetries = Set<String>()
+    var automaticYouTubeRetry: Bool {
+        hasYouTubeFile && UserDefaults.standard.bool(forKey: Self.autoKey)
+    }
+
+    func setAutomaticYouTubeRetry(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled && hasYouTubeFile, forKey: Self.autoKey)
+        if !enabled { eligibleRetries.removeAll() }
+    }
     @Published private(set) var hasYouTubeFile = UserDefaults.standard.data(forKey: MediaDownloadManager.sessionKey) != nil
 
     func forgetYouTubeFile() {
+        setAutomaticYouTubeRetry(false)
         UserDefaults.standard.removeObject(forKey: Self.sessionKey)
         hasYouTubeFile = false
     }
@@ -61,8 +73,24 @@ final class MediaDownloadManager: ObservableObject {
             submitYouTubeFile(file, job: job, remember: stale)
         } catch {
             forgetYouTubeFile()
-            serviceError = String(localized: "The saved YouTube file is unavailable. Choose it again.")
+            serviceError = String(localized: "The saved YouTube session is unavailable.")
         }
+    }
+
+    /// Cookies read from Safari by the extension: sent to the service for one
+    /// attempt, never saved by the app.
+    func retryWithSession(_ job: MediaJob, data: Data) async -> Bool {
+        guard job.canRetryWithYouTubeSession else { return false }
+        pendingRetries.insert(job.id)
+        let accepted = await XPCCall.run(fallback: false) { fail, done in
+            guard let service = proxy(onError: fail) else { return false }
+            service.retryYouTube(job.id, session: data, reply: done)
+            return true
+        }
+        pendingRetries.remove(job.id)
+        // The board must show the queued retry before the popup reads it again.
+        if accepted { serviceError = nil; await refresh(); startPolling() }
+        return accepted
     }
 
     private var connection: NSXPCConnection?
@@ -83,7 +111,7 @@ final class MediaDownloadManager: ObservableObject {
     // MARK: Actions
 
     /// `format`, from Safari's popup, overrides the audio format or video quality in Settings.
-    func enqueue(url: String, kind: MediaKind, format: String? = nil) {
+    func enqueue(url: String, kind: MediaKind, format: String? = nil, fromSafariButton: Bool = false) {
         let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
         var request = MediaSettings.request(for: trimmed, kind: kind)
         if let format {
@@ -102,10 +130,12 @@ final class MediaDownloadManager: ObservableObject {
         recentEnqueues = recentEnqueues.filter { Date().timeIntervalSince($0.value) < 5 }
         recentEnqueues[key] = Date()
         requestNotificationPermissionIfNeeded()
+        let allowRetry = fromSafariButton && automaticYouTubeRetry
         proxy()?.enqueue(data) { [weak self] id in
             Task { @MainActor in
                 guard let self else { return }
                 if id.isEmpty { self.serviceError = String(localized: "Safe Guard could not queue this link.") }
+                else if allowRetry && self.automaticYouTubeRetry { self.eligibleRetries.insert(id) }
                 await self.refresh()
                 self.startPolling()
             }
@@ -113,41 +143,27 @@ final class MediaDownloadManager: ObservableObject {
     }
 
     func cancel(_ job: MediaJob) { cancel(id: job.id) }
-    func cancel(id: String) { proxy()?.cancel(id); refreshSoon() }
+    func cancel(id: String) { eligibleRetries.remove(id); proxy()?.cancel(id); refreshSoon() }
     func retry(_ job: MediaJob) { proxy()?.retry(job.id); refreshSoon(); startPolling() }
-    func retryWithYouTubeSession(_ job: MediaJob) {
-        guard job.canRetryWithYouTubeSession else { return }
-        let panel = NSOpenPanel()
-        panel.title = String(localized: "YouTube session")
-        let remember = NSButton(checkboxWithTitle: String(localized: "Remember this file for future YouTube retries"), target: nil, action: nil)
-        remember.state = .off
-        remember.sizeToFit()
-        panel.accessoryView = remember
-        panel.isAccessoryViewDisclosed = true
-        panel.message = String(localized: "Choose your YouTube-only cookies.txt (Netscape format). SafeGuard will retry this download once and delete the temporary copy.")
-        panel.prompt = String(localized: "Retry")
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let file = panel.url else { return }
-        let scoped = file.startAccessingSecurityScopedResource()
-        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
-        submitYouTubeFile(file, job: job, remember: remember.state == .on)
-    }
 
     private func submitYouTubeFile(_ file: URL, job: MediaJob, remember: Bool) {
         guard job.canRetryWithYouTubeSession else { return }
-        let invalid = String(localized: "Choose an unexpired YouTube-only cookies.txt file up to 512 KB.")
+        let invalid = String(localized: "The saved YouTube session is unavailable.")
         guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
               info.isRegularFile == true, let size = info.fileSize, size > 0, size <= 512 * 1024,
               let data = try? Data(contentsOf: file) else { serviceError = invalid; return }
         let bookmark = remember ? try? file.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
                                                          includingResourceValuesForKeys: nil, relativeTo: nil) : nil
-        proxy()?.retryYouTube(job.id, session: data) { [weak self] accepted in
+        guard let service = proxy() else { return }
+        pendingRetries.insert(job.id)
+        service.retryYouTube(job.id, session: data) { [weak self] accepted in
             Task { @MainActor in
                 guard let self else { return }
-                guard accepted else { self.serviceError = invalid; return }
+                self.pendingRetries.remove(job.id)
+                guard accepted else { self.serviceError = invalid; self.refreshSoon(); return }
                 self.serviceError = nil
                 if let bookmark {
+                    if !self.hasYouTubeFile { self.setAutomaticYouTubeRetry(false) }
                     UserDefaults.standard.set(bookmark, forKey: Self.sessionKey)
                     self.hasYouTubeFile = true
                 } else if remember {
@@ -158,7 +174,7 @@ final class MediaDownloadManager: ObservableObject {
             }
         }
     }
-    func remove(_ job: MediaJob) { proxy()?.remove(job.id); refreshSoon() }
+    func remove(_ job: MediaJob) { eligibleRetries.remove(job.id); proxy()?.remove(job.id); refreshSoon() }
     func clearFinished() { proxy()?.clearFinished(); refreshSoon() }
     func reveal(_ job: MediaJob) { proxy()?.reveal(job.id) }
 
@@ -187,12 +203,12 @@ final class MediaDownloadManager: ObservableObject {
 
     // MARK: Connection
 
-    private func proxy() -> MediaServiceProtocol? {
+    private func proxy(onError: (@Sendable (Error) -> Void)? = nil) -> MediaServiceProtocol? {
         if connection == nil {
             let connection = NSXPCConnection(serviceName: MediaServiceName.value)
             connection.remoteObjectInterface = NSXPCInterface(with: MediaServiceProtocol.self)
             connection.invalidationHandler = { [weak self] in
-                Task { @MainActor in self?.connection = nil }
+                Task { @MainActor in self?.connection = nil; self?.pendingRetries.removeAll() }
             }
             connection.interruptionHandler = { [weak self] in
                 Task { @MainActor in self?.serviceError = String(localized: "The download service stopped. Running downloads were interrupted.") }
@@ -201,20 +217,35 @@ final class MediaDownloadManager: ObservableObject {
             self.connection = connection
         }
         return connection?.remoteObjectProxyWithErrorHandler { [weak self] error in
-            Task { @MainActor in self?.serviceError = error.localizedDescription }
+            onError?(error)
+            Task { @MainActor in self?.pendingRetries.removeAll(); self?.serviceError = error.localizedDescription }
         } as? MediaServiceProtocol
     }
 
     func refresh() async {
-        guard let proxy = proxy() else { return }
-        let data: Data = await withCheckedContinuation { continuation in
-            proxy.snapshot { continuation.resume(returning: $0) }
+        let data = await XPCCall.run(fallback: Data()) { fail, done in
+            guard let proxy = proxy(onError: fail) else { return false }
+            proxy.snapshot(done)
+            return true
         }
-        guard let snapshot = try? JSONDecoder().decode(MediaServiceSnapshot.self, from: data) else { return }
-        notifyTransitions(snapshot.jobs)
-        if snapshot.jobs != jobs || !hasLoaded {
-            jobs = snapshot.jobs
-            MediaDownloadBoard.publish(snapshot.jobs)
+        guard !data.isEmpty, let snapshot = try? JSONDecoder().decode(MediaServiceSnapshot.self, from: data) else { return }
+        var visible = snapshot.jobs
+        for index in visible.indices {
+            let job = visible[index]
+            guard !job.state.isActive else { continue }
+            if eligibleRetries.remove(job.id) != nil, automaticYouTubeRetry, job.needsAutomaticYouTubeRetry {
+                retryWithSavedFile(job)
+            }
+            if pendingRetries.contains(job.id) && job.state == .failed {
+                visible[index].state = .queued
+                visible[index].error = nil
+                visible[index].usedYouTubeSession = true
+            }
+        }
+        notifyTransitions(visible)
+        if visible != jobs || !hasLoaded {
+            jobs = visible
+            MediaDownloadBoard.publish(visible)
         }
         if snapshot.tools != tools { tools = snapshot.tools }
         hasLoaded = true

@@ -1358,6 +1358,8 @@ html, body { font-size: 13px; }
 .label, .media .label, .media-row .label { font-size: 13px; }
 .media-row { grid-template-columns: 1fr 96px 76px; gap: 6px; align-items: center; }
 .media-row select { width: 96px; height: 22px; font-size: 12px; }
+#media-direct[hidden] { display: none; }
+#media-direct-save { min-width: 0; padding: 0 3px; }
 .btn-compact { height: 22px; padding: 0 8px; font-size: 12px; border-radius: 5px; }
 .media-hint { padding: 4px 12px 6px; font-size: 11px; line-height: 14px; }
 

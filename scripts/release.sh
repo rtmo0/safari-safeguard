@@ -62,7 +62,12 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
 fi
 
 # Sparkle compares CFBundleVersion, so it must grow with every release.
-BUILD_NUMBER="$(git rev-list --count HEAD)"
+# The build number is the commit count plus a fixed correction: 1.0.12 shipped as
+# build 3397 when the count was 3394, so the bare count would fall below the
+# installed build. Never lower or drop this offset; the number stays monotonic
+# as long as commits only get added.
+BUILD_OFFSET=3
+BUILD_NUMBER="$(( $(git rev-list --count HEAD) + BUILD_OFFSET ))"
 OUT="$ROOT/build/release/$VERSION"
 DERIVED_DATA="$ROOT/build/release/DerivedData"
 APP="$DERIVED_DATA/Build/Products/Release/SafeGuard.app"

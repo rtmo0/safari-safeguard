@@ -1,10 +1,52 @@
 import Darwin
 import notify
 import Foundation
+import CryptoKit
 
 /// Only a random identifier crosses the URL scheme. Commands and responses
 /// stay inside the app group shared with the signed extension.
 public enum BrowserExchange {
+    /// Largest request the exchange accepts; session cookies can be a few hundred KiB.
+    public static let maxRequestBytes = 1_048_576
+
+    /// Largest cookie file the media service accepts.
+    public static let maxSessionBytes = 512 * 1024
+
+    public struct RequestTooLarge: LocalizedError {
+        public init() {}
+        public var errorDescription: String? { "The request is too large (limit 1 MiB)." }
+    }
+
+    /// Secrets never reach the shared folder in the clear. The extension seals
+    /// `cookies` with a one-time key that travels only in the launch URL; the
+    /// file holds ciphertext, so a copy left after a crash is unreadable.
+    public static func seal(_ request: [String: Any]) throws -> (request: [String: Any], key: String?) {
+        guard let secret = request["cookies"] as? String else { return (request, nil) }
+        var rest = request
+        rest["cookies"] = nil
+        let key = SymmetricKey(size: .bits256)
+        let box = try AES.GCM.seal(Data(secret.utf8), using: key)
+        guard let combined = box.combined else { throw CocoaError(.coderInvalidValue) }
+        rest["sealed"] = combined.base64EncodedString()
+        let keyText = key.withUnsafeBytes { Data($0) }.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        return (rest, keyText)
+    }
+
+    public static func open(_ request: [String: Any], key: String?) throws -> [String: Any] {
+        guard let sealed = request["sealed"] as? String else { return request }
+        guard let key, let blob = Data(base64Encoded: sealed) else { throw CocoaError(.coderReadCorrupt) }
+        var text = key.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        text += String(repeating: "=", count: (4 - text.count % 4) % 4)
+        guard let raw = Data(base64Encoded: text), raw.count == 32 else { throw CocoaError(.coderReadCorrupt) }
+        let plain = try AES.GCM.open(try AES.GCM.SealedBox(combined: blob), using: SymmetricKey(data: raw))
+        var out = request
+        out["sealed"] = nil
+        out["cookies"] = String(decoding: plain, as: UTF8.self)
+        return out
+    }
+
     public static func directory() throws -> URL {
         guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: GroupIdentifier.shared.value)
         else { throw CocoaError(.fileNoSuchFile) }

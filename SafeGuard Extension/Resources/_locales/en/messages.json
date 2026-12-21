@@ -740,12 +740,22 @@
   "popup_media_state_finished": {
     "message": "Done"
   },
-  "popup_media_youtube_login": { "message": "Open YouTube" },
   "popup_media_retry": { "message": "Retry" },
-  "popup_media_youtube_check": { "message": "YouTube requires verification. Choose a YouTube-only cookies.txt in Downloads to retry once. Safari sign-in is separate." },
-  "popup_media_session": { "message": "Choose session…" },
-  "popup_media_session_failed": { "message": "Download failed with the selected session. Choose another file in Downloads or retry without a session." },
+  "popup_media_youtube_check": { "message": "YouTube requires verification." },
+  "popup_media_session_failed": { "message": "Download failed with the saved session." },
+  "popup_media_session_none": { "message": "No YouTube session found in Safari. Sign in to YouTube and try again." },
+  "popup_media_session_consent": { "message": "Retrying sends your signed-in YouTube cookies from Safari to the downloader for this one attempt. They are kept in a private temporary file only while it runs and deleted afterwards, and any leftovers after a crash are removed on the next start." },
+  "popup_media_retry_session": { "message": "Retry with my Safari session" },
+  "popup_media_session_large": { "message": "The YouTube session in Safari is too large to send." },
   "popup_media_session_active": { "message": "Using the selected YouTube session for this attempt." },
+  "popup_direct_original": { "message": "Original" },
+  "popup_direct_save": { "message": "Save" },
+  "popup_direct_file": { "message": "Media file" },
+  "popup_direct_stream": { "message": "This player has no downloadable original file." },
+  "popup_direct_remote": { "message": "Safari cannot save the original directly from another origin." },
+  "popup_direct_sent": { "message": "Request sent. Check Downloads in Safari." },
+  "popup_direct_changed": { "message": "File unavailable. Reopen the popup to refresh." },
+  "popup_media_youtube_forbidden": { "message": "YouTube refused the file request (403)." },
   "popup_media_state_failed": {
     "message": "Download failed"
   },

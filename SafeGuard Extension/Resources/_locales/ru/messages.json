@@ -725,12 +725,22 @@
   "popup_media_state_finished": {
     "message": "Готово"
   },
-  "popup_media_youtube_login": { "message": "Открыть YouTube" },
   "popup_media_retry": { "message": "Повторить" },
-  "popup_media_youtube_check": { "message": "YouTube требует подтверждения. Для разовой попытки выберите в «Загрузках» файл cookies.txt только для YouTube. Вход в Safari не передаётся." },
-  "popup_media_session": { "message": "Выбрать сессию…" },
-  "popup_media_session_failed": { "message": "С выбранной сессией загрузка не удалась. Выберите другой файл в «Загрузках» или повторите без сессии." },
+  "popup_media_youtube_check": { "message": "YouTube требует подтверждения." },
+  "popup_media_session_failed": { "message": "Загрузка с сохранённой сессией не удалась." },
+  "popup_media_session_none": { "message": "В Safari не найдена сессия YouTube. Войдите в YouTube и повторите." },
+  "popup_media_session_consent": { "message": "Повтор передаст загрузчику cookies вашей сессии YouTube из Safari на одну попытку. Они лежат в приватном временном файле только пока идёт загрузка и удаляются после неё; остатки после сбоя удаляются при следующем запуске." },
+  "popup_media_retry_session": { "message": "Повторить с моей сессией Safari" },
+  "popup_media_session_large": { "message": "Сессия YouTube в Safari слишком велика для передачи." },
   "popup_media_session_active": { "message": "Для этой попытки выбрана сессия YouTube." },
+  "popup_direct_original": { "message": "Оригинал" },
+  "popup_direct_save": { "message": "Сохранить" },
+  "popup_direct_file": { "message": "Медиафайл" },
+  "popup_direct_stream": { "message": "Плеер не предоставляет отдельный файл для прямой загрузки." },
+  "popup_direct_remote": { "message": "Прямое сохранение недоступно для файла с другого источника." },
+  "popup_direct_sent": { "message": "Запрос отправлен. Проверьте загрузки Safari." },
+  "popup_direct_changed": { "message": "Файл недоступен. Откройте плагин заново." },
+  "popup_media_youtube_forbidden": { "message": "YouTube отказал в доступе к файлу (403)." },
   "popup_media_state_failed": {
     "message": "Не удалось скачать"
   },

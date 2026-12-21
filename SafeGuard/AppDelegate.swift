@@ -507,7 +507,8 @@ extension AppDelegate: NSApplicationDelegate {
         switch url.host?.lowercased() {
         case "browser-request":
             guard let id = UUID(uuidString: url.lastPathComponent) else { return }
-            Task { await BrowserSettings.handle(id) }
+            let key = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "k" }?.value
+            Task { await BrowserSettings.handle(id, key: key) }
         case "update-filters":
             // The popup wakes the app only so it can run the queued update;
             // pulling focus away from Safari for that is what users complain about.

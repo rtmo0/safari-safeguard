@@ -177,20 +177,14 @@ actor MediaQueue {
         let errors = ErrorCollector()
         let status: Int32
         do {
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            defer { if session != nil { try? FileManager.default.removeItem(at: directory) } }
-            if let session {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
-                                                        attributes: [.posixPermissions: 0o700])
-                let file = directory.appendingPathComponent("session.txt")
-                try session.write(to: file, options: .withoutOverwriting)
-                arguments.insert(contentsOf: ["--cookies", file.path], at: 0)
+            status = try await TemporaryMediaFile.withFile(session) { file in
+                if let file { arguments.insert(contentsOf: ["--cookies", file.path], at: 0) }
+                return try await ProcessRunner.stream(
+                    ytDlp, arguments: arguments, environment: environment, handle: handle,
+                    onStdout: { line in Task { await self.handleOutput(line, for: id, isVideo: isVideo) } },
+                    onStderr: { line in errors.append(line) }
+                )
             }
-            status = try await ProcessRunner.stream(
-                ytDlp, arguments: arguments, environment: environment, handle: handle,
-                onStdout: { line in Task { await self.handleOutput(line, for: id, isVideo: isVideo) } },
-                onStderr: { line in errors.append(line) }
-            )
         } catch {
             streams[id] = nil
             if error is CancellationError || handle.isCancelled { return await cancelled(id) }
@@ -313,6 +307,8 @@ actor MediaQueue {
     private func loadIfNeeded() async {
         guard !loaded else { return }
         loaded = true
+        // A fresh service has no download running: whatever is here is left from a crash.
+        TemporaryMediaFile.sweep(olderThan: 0)
         _ = await MediaTools.shared.refreshStatus()
         guard let data = try? Data(contentsOf: historyURL),
               let saved = try? JSONDecoder().decode([MediaJob].self, from: data) else { return }
@@ -356,6 +352,59 @@ private final class ErrorCollector: @unchecked Sendable {
             return String(error.dropFirst("ERROR:".count)).trimmingCharacters(in: .whitespaces)
         }
         return lines.last
+    }
+}
+
+enum TemporaryMediaFile {
+    /// Folders older than this are leftovers of a crash; no download needs its file that long.
+    static let staleAfter: TimeInterval = 15 * 60
+
+    static func base(_ root: URL) -> URL { root.appendingPathComponent("SafeGuardSessions", isDirectory: true) }
+
+    /// Folders of downloads running now. Their modification date does not move while yt-dlp works,
+    /// so age alone would let a second download's sweep delete a long first one.
+    private static let activeLock = NSLock()
+    nonisolated(unsafe) private static var active = Set<String>()
+
+    private static func setActive(_ directory: URL, _ on: Bool) {
+        activeLock.lock(); defer { activeLock.unlock() }
+        let path = directory.standardizedFileURL.path
+        if on { active.insert(path) } else { active.remove(path) }
+    }
+
+    private static func isActive(_ directory: URL) -> Bool {
+        activeLock.lock(); defer { activeLock.unlock() }
+        return active.contains(directory.standardizedFileURL.path)
+    }
+
+    /// Removes session folders a crashed or killed service left behind.
+    static func sweep(root: URL = FileManager.default.temporaryDirectory, olderThan age: TimeInterval = staleAfter) {
+        let fm = FileManager.default
+        let entries = (try? fm.contentsOfDirectory(at: base(root), includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for entry in entries where !isActive(entry) {
+            let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            if Date().timeIntervalSince(modified) >= age { try? fm.removeItem(at: entry) }
+        }
+    }
+
+    static func withFile<T>(_ data: Data?, root: URL = FileManager.default.temporaryDirectory,
+                            operation: (URL?) async throws -> T) async throws -> T {
+        guard let data else { return try await operation(nil) }
+        let fm = FileManager.default
+        sweep(root: root)
+        try fm.createDirectory(at: base(root), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let directory = base(root).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: false,
+                               attributes: [.posixPermissions: 0o700])
+        setActive(directory, true)
+        defer {
+            try? fm.removeItem(at: directory)
+            setActive(directory, false)
+        }
+        let file = directory.appendingPathComponent("session.txt")
+        try data.write(to: file, options: .withoutOverwriting)
+        try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        return try await operation(file)
     }
 }
 

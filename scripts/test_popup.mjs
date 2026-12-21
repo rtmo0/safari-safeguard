@@ -18,6 +18,31 @@ const suite = createSuite("popup checks");
 const { check } = suite;
 
 const rawPopupSource = readRepo("SafeGuard Extension", "Resources", "pages", "popup", "popup.js");
+{
+  const source = rawPopupSource.slice(rawPopupSource.indexOf("function directMediaInPage("), rawPopupSource.indexOf("async function setupDirectMedia("));
+  const location = new URL("https://media.example/watch");
+  const player = (currentSrc, extra = {}) => ({ currentSrc, ...extra });
+  const players = [player("/video.mp4?token=private"), player("/video.mp4?token=private"),
+    player("blob:https://media.example/123"), player("https://other.example/song.mp3"),
+    player("/live.m3u8"), player("/movie.mpd"), player("/protected.mp4", { mediaKeys: {} }),
+    player("/blocked.mp4", { controlsList: { contains: () => true } }), player("/track.m4a")];
+  const clicks = [];
+  const run = vm.runInNewContext(`(${source})`, { location, URL, document: {
+    baseURI: location.href, querySelectorAll: () => players,
+    createElement: () => ({ click() { clicks.push([this.href, this.download]); } }),
+  } });
+  const found = run(location.href, null);
+  assert.deepEqual(Array.from(found.files, f => f.format), ["MP4", "M4A"]);
+  assert.equal(found.stream && found.remote, true);
+  assert.equal(JSON.stringify(found).includes("private"), false);
+  assert.equal(clicks.length, 0);
+  assert.equal(run(location.href, found.files[0]).requested, true);
+  assert.deepEqual(clicks, [["https://media.example/video.mp4?token=private", ""]]);
+  run("https://media.example/old", found.files[0]);
+  players.splice(0, 2);
+  run(location.href, found.files[0]);
+  assert.equal(clicks.length, 1);
+}
 // Run the imported privacy helpers in the same browser sandbox as popup.js.
 const privacySource = readRepo("SafeGuard Extension", "Resources", "privacy-core.js");
 const instrumentedPopup = rawPopupSource.replace(
@@ -162,38 +187,80 @@ async function createPopup({
 {
   const media = rawPopupSource.slice(rawPopupSource.indexOf("const MEDIA_STATE_TEXT"), rawPopupSource.indexOf("function setupListeners()"));
   const elements = {};
-  for (const id of ["media-audio", "media-video", "media-youtube-actions", "media-youtube-login", "media-session", "media-retry"]) {
+  for (const id of ["media-audio", "media-video", "media-youtube-actions", "media-retry"]) {
     elements[id] = makeElement("button", id);
     elements[id].style.removeProperty = () => {};
   }
   const url = "https://www.youtube.com/watch?v=DtVBCG6ThDk";
   const error = "[youtube] DtVBCG6ThDk: Sign in to confirm you’re not a bot.";
-  let request, status, opened;
+  const sent = [];
+  let status, retried = false, staleReads = 0, tooLarge = false, huge = false, now = 0;
+  const timers = [];
+  const createdAt = Date.now() - 1000;
+  const cookies = [
+    { domain: ".youtube.com", name: "SID", value: "synthetic-secret", path: "/", secure: true, httpOnly: true, expirationDate: 4102444800 },
+    { domain: ".example.org", name: "other", value: "must-not-leave", path: "/", secure: false },
+    { domain: ".youtube.com", name: "bad", value: "tab\there", path: "/" },
+  ];
   const { verify, setup } = vm.runInNewContext(media + "\n({verify: needsYouTubeVerification, setup: setupMediaDownloads})", {
-    URL, clearTimeout, setTimeout: () => 0,
+    URL, clearTimeout, setTimeout: fn => { timers.push(fn); return timers.length; },
     document: { getElementById: id => elements[id] },
     t: (key, args, fallback) => fallback,
-    browser: { runtime: { sendNativeMessage: async (_, message) => {
-      if (message.action === "openApp") { opened = message; return { ok: true }; }
-      return { jobs: [
-      { url, kind: "video", state: "failed", error, createdAt: Date.now() - 1000 }
-      ] };
+    browser: { cookies: { getAll: async () => huge ? [{ domain: ".youtube.com", name: "big", value: "x".repeat(600 * 1024), path: "/" }] : cookies }, runtime: { sendNativeMessage: async (_, message) => {
+      sent.push(message);
+      if (message.command === "retryYouTubeSession") {
+        if (tooLarge) return { error: "The request is too large (limit 1 MiB)." };
+        retried = true; return { ok: true };
+      }
+      // The app keeps publishing the old failure for two reads after it accepts the retry.
+      const stale = retried && staleReads++ < 2;
+      return { jobs: [{ id: "job1", url, kind: "video", state: retried && !stale ? "finished" : "failed",
+        error: retried && !stale ? undefined : error, usedYouTubeSession: retried && !stale, createdAt }] };
     } } },
-    sendNativeMessage: async message => { request = message; return { ok: true }; }
   });
   setup({ url }, text => { status = text; });
   await settle();
   assert.match(status, /YouTube requires verification/);
+  assert.match(status, /sends your signed-in YouTube cookies/);
   assert.equal(elements["media-youtube-actions"].hidden, false);
-  await elements["media-session"].onclick();
-  assert.deepEqual({ ...opened }, { action: "openApp", destination: "downloads" });
+  // Opening the popup never sends the session; only the click does, once.
+  assert.equal(sent.some(m => m.command === "retryYouTubeSession"), false);
+  const first = elements["media-retry"].onclick();
+  const second = elements["media-retry"].onclick();
+  await Promise.all([first, second]);
+  await settle();
+  const sessions = sent.filter(m => m.command === "retryYouTubeSession");
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].value, "job1");
+  assert.match(sessions[0].cookies, /^# Netscape HTTP Cookie File\n#HttpOnly_\.youtube\.com\tTRUE\t\/\tTRUE\t4102444800\tSID\tsynthetic-secret\n$/);
+  assert.doesNotMatch(sessions[0].cookies, /must-not-leave|here/);
+  // A stale failure after the accepted retry does not end polling; the final state arrives.
+  for (let i = 0; i < 6 && timers.length && !elements["media-video"].classList.contains("is-done"); i++) { await timers.shift()(); await settle(); }
+  assert.ok(staleReads >= 3);
+  assert.equal(elements["media-video"].classList.contains("is-done"), true);
+  assert.equal(status, "");
+  // Over the 512 KiB session limit nothing is sent; the user sees the localized message.
+  huge = true; retried = false;
+  const before = sent.length;
+  elements["media-retry"].onclick = null;
+  await setup({ url }, text => { status = text; });
+  await settle();
   await elements["media-retry"].onclick();
-  assert.deepEqual({ ...request }, { action: "downloadMedia", url, kind: "video", format: "p1080" });
-  assert.equal(elements["media-youtube-actions"].hidden, true);
+  assert.equal(sent.slice(before).some(m => m.command === "retryYouTubeSession"), false);
+  assert.match(status, /too large/i);
+  // The app's own "too large" reply gets the same message, not the generic one.
+  huge = false; tooLarge = true;
+  await setup({ url }, text => { status = text; });
+  await settle();
+  await elements["media-retry"].onclick();
+  assert.match(status, /too large/i);
+  assert.doesNotMatch(status, /could not start/i);
   assert.equal(verify("https://www.youtube.com/watch?v=DtVBCG6ThDk", error), true);
   assert.equal(verify("https://youtu.be/DtVBCG6ThDk", error.replace("’", "'")), true);
   assert.equal(verify("https://notyoutube.com/watch", error), false);
   assert.equal(verify("https://youtube.com/watch", "Video unavailable"), false);
+  assert.equal(verify(url, "unable to download video data: HTTP Error 403: Forbidden"), true);
+  assert.equal(verify("https://example.org/", "HTTP Error 403: Forbidden"), false);
 }
 
 // ---------------------------------------------------------------------------

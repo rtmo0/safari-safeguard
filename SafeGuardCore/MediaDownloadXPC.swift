@@ -106,12 +106,20 @@ public struct MediaDownloadRequest: Codable, Sendable {
 
 public struct MediaJob: Codable, Sendable, Identifiable, Equatable {
     public var usedYouTubeSession: Bool?
+    public var needsAutomaticYouTubeRetry: Bool {
+        guard canRetryWithYouTubeSession, usedYouTubeSession != true,
+              let url = URL(string: request.url), url.port == nil,
+              let message = error?.lowercased().replacingOccurrences(of: "’", with: "'") else { return false }
+        return message.contains("sign in to confirm you're not a bot") ||
+            message.contains("sign in to confirm you are not a bot")
+    }
     public var canRetryWithYouTubeSession: Bool {
         guard state == .failed, let url = URL(string: request.url), url.scheme == "https",
               let host = url.host?.lowercased(), url.user == nil, url.password == nil,
               ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].contains(host)
         else { return false }
         return usedYouTubeSession == true || error?.localizedCaseInsensitiveContains("sign in to confirm") == true
+            || error?.localizedCaseInsensitiveContains("HTTP Error 403: Forbidden") == true
     }
     public var id: String
     public var request: MediaDownloadRequest
@@ -233,5 +241,28 @@ public enum MediaDownloadLink {
         guard let url = URL(string: string), let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https", url.host?.isEmpty == false else { return false }
         return true
+    }
+}
+
+
+/// Turns a callback-style XPC call into an await that always finishes once:
+/// with the reply, or with `fallback` when the connection fails first.
+public enum XPCCall {
+    public static func run<T: Sendable>(
+        fallback: T,
+        start: (_ fail: @escaping @Sendable (Error) -> Void, _ done: @escaping @Sendable (T) -> Void) -> Bool
+    ) async -> T {
+        await withCheckedContinuation { continuation in
+            let lock = NSLock()
+            nonisolated(unsafe) var finished = false
+            let finish: @Sendable (T) -> Void = { value in
+                lock.lock()
+                let first = !finished
+                finished = true
+                lock.unlock()
+                if first { continuation.resume(returning: value) }
+            }
+            if !start({ _ in finish(fallback) }, finish) { finish(fallback) }
+        }
     }
 }

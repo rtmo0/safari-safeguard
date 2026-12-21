@@ -68,6 +68,12 @@
         <div id="media-section" hidden>
             <div class="group-title" data-i18n="popup_group_media">Media</div>
             <div class="section media">
+                <div id="media-direct" class="row media-row" hidden>
+                    <span class="label" data-i18n="popup_direct_original">Original</span>
+                    <select id="media-direct-source" aria-label="Media file"></select>
+                    <button id="media-direct-save" class="btn btn-primary btn-compact" type="button" data-i18n="popup_direct_save">Save</button>
+                </div>
+                <div id="media-direct-status" class="hint media-hint" role="status" hidden></div>
                 <div class="row media-row">
                     <span class="label" data-i18n="popup_media_audio">Audio</span>
                     <select id="media-audio-format" aria-label="Audio format"></select>
@@ -80,8 +86,6 @@
                 </div>
                 <div id="media-status" class="hint media-hint" role="status" aria-live="polite" hidden></div>
                 <div id="media-youtube-actions" class="media-hint" hidden>
-                    <button id="media-youtube-login" class="btn btn-compact" type="button">Open YouTube</button>
-                    <button id="media-session" class="btn btn-compact" type="button">Choose session…</button>
                     <button id="media-retry" class="btn btn-primary btn-compact" type="button">Retry</button>
                 </div>
             </div>

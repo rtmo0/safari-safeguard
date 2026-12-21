@@ -2728,11 +2728,98 @@ async function setupMediaSection() {
 
     // Download shows only where there is something to download: a known
     // video site, or a page playing audio or video.
-    parts.web = isWebPage && (isVideoPageURL(tab.url) || await pageHasMedia(tab));
+    const direct = isWebPage && await setupDirectMedia(tab);
+    parts.web = isWebPage && (direct || isVideoPageURL(tab.url) || await pageHasMedia(tab));
     if (parts.web) {
         setupMediaDownloads(tab, showStatus);
     }
     refreshVisibility();
+}
+
+// Runs in the tab's isolated world. Keep signed URLs in the tab and let
+// WebKit handle the transfer, even after the popup has closed.
+function directMediaInPage(page, selected) {
+    if (location.href !== page || !/^https?:$/.test(location.protocol)) return { files: [] };
+    const files = [];
+    const urls = new Set();
+    let stream = false, remote = false;
+    for (const player of document.querySelectorAll('video,audio')) {
+        if (player.mediaKeys || player.srcObject || player.controlsList?.contains('nodownload')) {
+            stream = true;
+            continue;
+        }
+        const source = player.currentSrc || player.getAttribute('src') || player.querySelector('source[src]')?.getAttribute('src');
+        if (!source) continue;
+        let url;
+        try { url = new URL(source, document.baseURI); } catch { continue; }
+        if (!/^https?:$/.test(url.protocol) || /\.(m3u8?|mpd|ism|m4s|ts)$/i.test(url.pathname)) {
+            stream = true;
+            continue;
+        }
+        if (url.username || url.password || urls.has(url.href)) continue;
+        if (url.origin !== location.origin) { remote = true; continue; }
+        const extension = url.pathname.match(/\.(mp4|m4v|mov|webm|ogv|mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i)?.[1];
+        if (!extension) continue;
+        urls.add(url.href);
+        const name = url.pathname.split('/').pop();
+        const index = files.length;
+        if (selected && selected.index === index && selected.name === name) {
+            const link = document.createElement('a');
+            link.href = url.href;
+            link.download = '';
+            link.click();
+            return { requested: true };
+        }
+        files.push({ index, name, format: extension.toUpperCase() });
+        if (files.length === 30) break;
+    }
+    return { files, stream, remote };
+}
+
+async function setupDirectMedia(tab) {
+    const row = document.getElementById('media-direct');
+    const select = document.getElementById('media-direct-source');
+    const save = document.getElementById('media-direct-save');
+    const hint = document.getElementById('media-direct-status');
+    if (!row || !select || !save || !hint || !browser.scripting?.executeScript) return false;
+    row.hidden = hint.hidden = true;
+    const run = async selection => {
+        const [response] = await browser.scripting.executeScript({
+            target: { tabId: tab.id }, func: directMediaInPage, args: [tab.url, selection],
+        });
+        return response?.result;
+    };
+    const result = await run(null).catch(() => null);
+    if (!result?.files?.length) {
+        if (result?.stream || result?.remote) {
+            hint.textContent = result.stream
+                ? t('popup_direct_stream', undefined, 'This player has no downloadable original file.')
+                : t('popup_direct_remote', undefined, 'Safari cannot save the original directly from another origin.');
+            hint.hidden = false;
+            return true;
+        }
+        return false;
+    }
+    select.setAttribute('aria-label', t('popup_direct_file', undefined, 'Media file'));
+    select.replaceChildren(...result.files.map(file => {
+        const option = document.createElement('option');
+        option.textContent = result.files.length === 1 ? file.format : `${file.index + 1} · ${file.name}`;
+        option.title = file.name;
+        option.value = String(file.index);
+        return option;
+    }));
+    save.onclick = async () => {
+        save.disabled = true;
+        const file = result.files[Number(select.value)];
+        const reply = file && await run(file).catch(() => null);
+        hint.textContent = reply?.requested
+            ? t('popup_direct_sent', undefined, 'Request sent. Check Downloads in Safari.')
+            : t('popup_direct_changed', undefined, 'File unavailable. Reopen the popup to refresh.');
+        hint.hidden = false;
+        save.disabled = false;
+    };
+    row.hidden = false;
+    return true;
 }
 
 const VIDEO_PAGE_PATTERNS = [
@@ -2811,11 +2898,30 @@ function saveMediaFormats(formats) {
 
 // Media: an Audio row and a Video row, each with its format and a Download
 // button; a download under way shows its progress and Cancel below them.
+const YOUTUBE_COOKIE_HOSTS = ['.youtube.com', 'youtube.com', 'www.youtube.com', 'music.youtube.com', 'm.youtube.com'];
+
+// The signed-in Safari session as a Netscape cookie file; it goes to the app
+// in memory only and is never stored by the extension.
+async function youtubeCookieFile() {
+    if (!browser.cookies?.getAll) return null;
+    const found = await browser.cookies.getAll({ domain: 'youtube.com' });
+    const rows = [];
+    for (const c of found || []) {
+        const domain = String(c.domain || '').toLowerCase();
+        if (!YOUTUBE_COOKIE_HOSTS.includes(domain) || !c.name || !c.value || /[\t\r\n]/.test(c.name + c.value)) continue;
+        const expiry = c.session || !c.expirationDate ? 0 : Math.floor(c.expirationDate);
+        rows.push([(c.httpOnly ? '#HttpOnly_' : '') + domain, domain.startsWith('.') ? 'TRUE' : 'FALSE', c.path || '/',
+            c.secure ? 'TRUE' : 'FALSE', expiry, c.name, c.value].join('\t'));
+    }
+    return rows.length ? `# Netscape HTTP Cookie File\n${rows.join('\n')}\n` : null;
+}
+
 function needsYouTubeVerification(url, error) {
     try {
-        const host = new URL(url).hostname;
-        return /^(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)$/i.test(host)
-            && /sign in to confirm (?:you(?:['’]re| are) )?not a bot/i.test(error || '');
+        const page = new URL(url);
+        return page.protocol === 'https:' && !page.username && !page.password
+            && /^(?:(?:www\.|m\.|music\.)?youtube\.com|youtu\.be)$/i.test(page.hostname)
+            && /sign in to confirm (?:you(?:['’]re| are) )?not a bot|HTTP Error 403: Forbidden/i.test(error || '');
     } catch { return false; }
 }
 
@@ -2825,22 +2931,8 @@ function setupMediaDownloads(tab, showMessage) {
         actions.hidden = true;
         showMessage(text);
     };
-    const login = document.getElementById('media-youtube-login');
     const retry = document.getElementById('media-retry');
-    const session = document.getElementById('media-session');
-    session.textContent = t('popup_media_session', undefined, 'Choose session…');
-    session.onclick = async () => {
-        try {
-            const result = await browser.runtime.sendNativeMessage('application.id', { action: 'openApp', destination: 'downloads' });
-            if (!result?.ok) throw new Error();
-        } catch {
-            showStatus(t('popup_media_failed', undefined, 'Safe Guard could not start the download.'));
-            actions.hidden = false;
-        }
-    };
-    login.textContent = t('popup_media_youtube_login', undefined, 'Open YouTube');
     retry.textContent = t('popup_media_retry', undefined, 'Retry');
-    login.onclick = () => browser.tabs.create({ url: 'https://www.youtube.com/signin' });
     const rows = {
         audio: { select: document.getElementById('media-audio-format'), button: document.getElementById('media-audio') },
         video: { select: document.getElementById('media-video-format'), button: document.getElementById('media-video') },
@@ -2922,10 +3014,16 @@ function setupMediaDownloads(tab, showMessage) {
             } else {
                 setText(button, startLabel);
                 if (job.state === 'failed' && (needsYouTubeVerification(tab.url, job.error) || job.usedYouTubeSession)) {
-                    showStatus(job.usedYouTubeSession
-                        ? t('popup_media_session_failed', undefined, 'Download failed with the selected session. Choose another file in Downloads or retry without a session.')
-                        : t('popup_media_youtube_check', undefined, 'YouTube requires verification. Choose a YouTube-only cookies.txt in Downloads to retry once. Safari sign-in is separate.'));
-                    retry.onclick = () => start(kind);
+                    const reason = /HTTP Error 403: Forbidden/i.test(job.error || '')
+                        ? t('popup_media_youtube_forbidden', undefined, 'YouTube refused the file request (403).')
+                        : job.usedYouTubeSession
+                        ? t('popup_media_session_failed', undefined, 'YouTube rejected the download with the saved session.')
+                        : t('popup_media_youtube_check', undefined, 'YouTube requires verification.');
+                    // The retry sends the Safari session; say so in every case, and only then.
+                    const sends = !job.usedYouTubeSession;
+                    showStatus(sends ? `${reason} ${t('popup_media_session_consent', undefined, 'Retrying sends your signed-in YouTube cookies from Safari to the downloader for this one attempt. They are kept in a private temporary file only while it runs and deleted afterwards.')}` : reason);
+                    setText(retry, sends ? t('popup_media_retry_session', undefined, 'Retry with my Safari session') : t('popup_media_retry', undefined, 'Retry'));
+                    retry.onclick = () => (sends ? useSession(job) : start(kind));
                     actions.hidden = false;
                 } else if (job.state === 'failed') {
                     showStatus(`${t('popup_media_state_failed', undefined, 'Download failed')}${job.error ? `: ${job.error}` : ''}`);
@@ -2948,7 +3046,7 @@ function setupMediaDownloads(tab, showMessage) {
         const mine = jobs
             .filter((job) => !cancelledIDs.has(job.id))
             .filter((job) => job.url === tab.url
-                && ((startedAt && job.createdAt >= startedAt) || MEDIA_ACTIVE_STATES.has(job.state)
+                && (job.id === trackedID || (startedAt && job.createdAt >= startedAt) || MEDIA_ACTIVE_STATES.has(job.state)
                     || (!startedAt && !sawJob && job.createdAt >= Date.now() - 600000)))
             .sort((a, b) => b.createdAt - a.createdAt)[0];
         if (!startedAt && mine && !MEDIA_ACTIVE_STATES.has(mine.state)
@@ -2957,6 +3055,12 @@ function setupMediaDownloads(tab, showMessage) {
             cancelPending = false;
             cancel(mine);
             return;
+        }
+        // Right after an accepted retry the app may still publish the old failure.
+        if (mine && awaitingSession && mine.id === trackedID) {
+            if (mine.usedYouTubeSession || MEDIA_ACTIVE_STATES.has(mine.state) || mine.state === 'finished'
+                || Date.now() - awaitingSince > 10000) awaitingSession = false;
+            else { clearTimeout(timer); timer = setTimeout(poll, 400); return; }
         }
         if (mine && !cancelPending) {
             if (!startedAt && MEDIA_ACTIVE_STATES.has(mine.state)) startedAt = mine.createdAt;
@@ -2977,14 +3081,49 @@ function setupMediaDownloads(tab, showMessage) {
         else if (!mine && startedAt && !sawJob) { startedAt = 0; render(null); }
     };
 
+    let trackedID = '';
+    let awaitingSession = false;
+    let awaitingSince = 0;
+    let sessionPending = false;
+    // Runs only from the user's click: the Safari session leaves the page for
+    // one attempt on one job and is not kept anywhere.
+    const useSession = async (job) => {
+        if (sessionPending || !job?.id) return;
+        sessionPending = true;
+        try {
+            const cookies = await youtubeCookieFile();
+            if (!cookies) { showStatus(t('popup_media_session_none', undefined, 'No YouTube session found in Safari. Sign in to YouTube and try again.')); return; }
+            if (cookies.length > 512 * 1024) { showStatus(t('popup_media_session_large', undefined, 'The YouTube session in Safari is too large to send.')); return; }
+            const reply = await browser.runtime.sendNativeMessage('application.id', {
+                action: 'dashboard', command: 'retryYouTubeSession', value: job.id, cookies
+            });
+            if (!reply || reply.ok !== true) throw new Error((reply && reply.error) || 'failed');
+            trackedID = job.id;
+            awaitingSession = true;
+            awaitingSince = Date.now();
+            startedAt = job.createdAt || Date.now();
+            sawJob = true;
+            showStatus(t('popup_media_session_active', undefined, 'Using the selected YouTube session for this attempt.'));
+            poll();
+        } catch (error) {
+            console.error('[SafeGuard] YouTube session retry failed:', error);
+            showStatus(/too large/i.test(String(error?.message))
+                ? t('popup_media_session_large', undefined, 'The YouTube session in Safari is too large to send.')
+                : t('popup_media_failed', undefined, 'Safe Guard could not start the download.'));
+        } finally { sessionPending = false; }
+    };
     const start = async (kind) => {
+        trackedID = '';
+        awaitingSession = false;
         startedAt = Date.now();
         sawJob = false;
         cancelPending = false;
         showStatus('');
         render({ state: 'queued', kind, progress: -1, title: '' });
         try {
-            const response = await sendNativeMessage({ action: 'downloadMedia', url: tab.url, kind, format: formats[kind] });
+            const response = await browser.runtime.sendNativeMessage('application.id', {
+                action: 'dashboard', command: 'startMedia', value: tab.url, kind, format: formats[kind]
+            });
             if (!response || response.ok !== true) throw new Error((response && response.error) || 'failed');
             poll();
         } catch (error) {
