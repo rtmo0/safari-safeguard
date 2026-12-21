@@ -21,6 +21,7 @@ public enum MediaServiceName {
     func snapshot(_ reply: @escaping (Data) -> Void)
     func cancel(_ jobID: String)
     func retry(_ jobID: String)
+    func retryYouTube(_ jobID: String, session: Data, reply: @escaping (Bool) -> Void)
     func remove(_ jobID: String)
     func clearFinished()
     func reveal(_ jobID: String)
@@ -104,6 +105,14 @@ public struct MediaDownloadRequest: Codable, Sendable {
 }
 
 public struct MediaJob: Codable, Sendable, Identifiable, Equatable {
+    public var usedYouTubeSession: Bool?
+    public var canRetryWithYouTubeSession: Bool {
+        guard state == .failed, let url = URL(string: request.url), url.scheme == "https",
+              let host = url.host?.lowercased(), url.user == nil, url.password == nil,
+              ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].contains(host)
+        else { return false }
+        return usedYouTubeSession == true || error?.localizedCaseInsensitiveContains("sign in to confirm") == true
+    }
     public var id: String
     public var request: MediaDownloadRequest
     public var title: String?
@@ -127,6 +136,7 @@ public struct MediaJob: Codable, Sendable, Identifiable, Equatable {
 
     public static func == (lhs: MediaJob, rhs: MediaJob) -> Bool {
         lhs.id == rhs.id && lhs.title == rhs.title && lhs.state == rhs.state
+            && lhs.usedYouTubeSession == rhs.usedYouTubeSession
             && lhs.progress == rhs.progress && lhs.speedBytesPerSecond == rhs.speedBytesPerSecond
             && lhs.outputPath == rhs.outputPath && lhs.addedToMusic == rhs.addedToMusic
             && lhs.error == rhs.error && lhs.finishedAt == rhs.finishedAt

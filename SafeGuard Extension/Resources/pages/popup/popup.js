@@ -2811,7 +2811,36 @@ function saveMediaFormats(formats) {
 
 // Media: an Audio row and a Video row, each with its format and a Download
 // button; a download under way shows its progress and Cancel below them.
-function setupMediaDownloads(tab, showStatus) {
+function needsYouTubeVerification(url, error) {
+    try {
+        const host = new URL(url).hostname;
+        return /^(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)$/i.test(host)
+            && /sign in to confirm (?:you(?:['’]re| are) )?not a bot/i.test(error || '');
+    } catch { return false; }
+}
+
+function setupMediaDownloads(tab, showMessage) {
+    const actions = document.getElementById('media-youtube-actions');
+    const showStatus = (text) => {
+        actions.hidden = true;
+        showMessage(text);
+    };
+    const login = document.getElementById('media-youtube-login');
+    const retry = document.getElementById('media-retry');
+    const session = document.getElementById('media-session');
+    session.textContent = t('popup_media_session', undefined, 'Choose session…');
+    session.onclick = async () => {
+        try {
+            const result = await browser.runtime.sendNativeMessage('application.id', { action: 'openApp', destination: 'downloads' });
+            if (!result?.ok) throw new Error();
+        } catch {
+            showStatus(t('popup_media_failed', undefined, 'Safe Guard could not start the download.'));
+            actions.hidden = false;
+        }
+    };
+    login.textContent = t('popup_media_youtube_login', undefined, 'Open YouTube');
+    retry.textContent = t('popup_media_retry', undefined, 'Retry');
+    login.onclick = () => browser.tabs.create({ url: 'https://www.youtube.com/signin' });
     const rows = {
         audio: { select: document.getElementById('media-audio-format'), button: document.getElementById('media-audio') },
         video: { select: document.getElementById('media-video-format'), button: document.getElementById('media-video') },
@@ -2892,7 +2921,13 @@ function setupMediaDownloads(tab, showStatus) {
                 doneTimer = setTimeout(() => { startedAt = 0; render(null); }, 3000);
             } else {
                 setText(button, startLabel);
-                if (job.state === 'failed') {
+                if (job.state === 'failed' && (needsYouTubeVerification(tab.url, job.error) || job.usedYouTubeSession)) {
+                    showStatus(job.usedYouTubeSession
+                        ? t('popup_media_session_failed', undefined, 'Download failed with the selected session. Choose another file in Downloads or retry without a session.')
+                        : t('popup_media_youtube_check', undefined, 'YouTube requires verification. Choose a YouTube-only cookies.txt in Downloads to retry once. Safari sign-in is separate.'));
+                    retry.onclick = () => start(kind);
+                    actions.hidden = false;
+                } else if (job.state === 'failed') {
                     showStatus(`${t('popup_media_state_failed', undefined, 'Download failed')}${job.error ? `: ${job.error}` : ''}`);
                 }
                 startedAt = 0;
@@ -2913,16 +2948,21 @@ function setupMediaDownloads(tab, showStatus) {
         const mine = jobs
             .filter((job) => !cancelledIDs.has(job.id))
             .filter((job) => job.url === tab.url
-                && ((startedAt && job.createdAt >= startedAt - 5000) || MEDIA_ACTIVE_STATES.has(job.state)))
+                && ((startedAt && job.createdAt >= startedAt) || MEDIA_ACTIVE_STATES.has(job.state)
+                    || (!startedAt && !sawJob && job.createdAt >= Date.now() - 600000)))
             .sort((a, b) => b.createdAt - a.createdAt)[0];
+        if (!startedAt && mine && !MEDIA_ACTIVE_STATES.has(mine.state)
+            && !(mine.state === 'failed' && (needsYouTubeVerification(tab.url, mine.error) || mine.usedYouTubeSession))) return;
         if (mine && cancelPending && MEDIA_ACTIVE_STATES.has(mine.state) && mine.id) {
             cancelPending = false;
             cancel(mine);
             return;
         }
         if (mine && !cancelPending) {
+            if (!startedAt && MEDIA_ACTIVE_STATES.has(mine.state)) startedAt = mine.createdAt;
             sawJob = true;
-            showStatus('');
+            showStatus(mine.usedYouTubeSession && MEDIA_ACTIVE_STATES.has(mine.state)
+                ? t('popup_media_session_active', undefined, 'Using the selected YouTube session for this attempt.') : '');
             render(mine);
         }
         const waited = Date.now() - startedAt;

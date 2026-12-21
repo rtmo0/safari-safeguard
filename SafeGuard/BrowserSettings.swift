@@ -52,6 +52,8 @@ enum BrowserSettings {
             await media.refresh()
             let data = try JSONEncoder().encode(media.jobs)
             return ["jobs": try JSONSerialization.jsonObject(with: data), "ready": media.tools.isReady,
+                    "hasYouTubeFile": media.hasYouTubeFile,
+                    "youtubeRetryIDs": media.jobs.filter(\.canRetryWithYouTubeSession).map(\.id),
                     "updating": media.isUpdatingTools, "serviceError": media.serviceError ?? ""]
         }
         if command == "network" {
@@ -209,6 +211,17 @@ enum BrowserSettings {
             if panel.runModal() == .OK, let url = panel.url { try data.write(to: url, options: .atomic) }
         case "tools": media.updateTools()
         case "clear": media.clearFinished()
+        case "forgetYouTubeFile": media.forgetYouTubeFile()
+        case "chooseYouTubeFile", "retrySavedYouTube":
+            await media.refresh()
+            guard let job = media.jobs.first(where: { $0.id == value && $0.canRetryWithYouTubeSession }) else { throw invalid }
+            if command == "chooseYouTubeFile" {
+                NSApp.activate()
+                media.retryWithYouTubeSession(job)
+            } else {
+                guard media.hasYouTubeFile else { throw invalid }
+                media.retryWithSavedFile(job)
+            }
         case "reveal", "retry", "cancel", "remove":
             guard let job = media.jobs.first(where: { $0.id == value }) else { throw invalid }
             if command == "reveal" { media.reveal(job) }

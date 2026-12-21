@@ -159,6 +159,43 @@ async function createPopup({
   return { sandbox, elements, storage, docListeners, tabListeners, reloads, timers, advance, refresh };
 }
 
+{
+  const media = rawPopupSource.slice(rawPopupSource.indexOf("const MEDIA_STATE_TEXT"), rawPopupSource.indexOf("function setupListeners()"));
+  const elements = {};
+  for (const id of ["media-audio", "media-video", "media-youtube-actions", "media-youtube-login", "media-session", "media-retry"]) {
+    elements[id] = makeElement("button", id);
+    elements[id].style.removeProperty = () => {};
+  }
+  const url = "https://www.youtube.com/watch?v=DtVBCG6ThDk";
+  const error = "[youtube] DtVBCG6ThDk: Sign in to confirm you’re not a bot.";
+  let request, status, opened;
+  const { verify, setup } = vm.runInNewContext(media + "\n({verify: needsYouTubeVerification, setup: setupMediaDownloads})", {
+    URL, clearTimeout, setTimeout: () => 0,
+    document: { getElementById: id => elements[id] },
+    t: (key, args, fallback) => fallback,
+    browser: { runtime: { sendNativeMessage: async (_, message) => {
+      if (message.action === "openApp") { opened = message; return { ok: true }; }
+      return { jobs: [
+      { url, kind: "video", state: "failed", error, createdAt: Date.now() - 1000 }
+      ] };
+    } } },
+    sendNativeMessage: async message => { request = message; return { ok: true }; }
+  });
+  setup({ url }, text => { status = text; });
+  await settle();
+  assert.match(status, /YouTube requires verification/);
+  assert.equal(elements["media-youtube-actions"].hidden, false);
+  await elements["media-session"].onclick();
+  assert.deepEqual({ ...opened }, { action: "openApp", destination: "downloads" });
+  await elements["media-retry"].onclick();
+  assert.deepEqual({ ...request }, { action: "downloadMedia", url, kind: "video", format: "p1080" });
+  assert.equal(elements["media-youtube-actions"].hidden, true);
+  assert.equal(verify("https://www.youtube.com/watch?v=DtVBCG6ThDk", error), true);
+  assert.equal(verify("https://youtu.be/DtVBCG6ThDk", error.replace("’", "'")), true);
+  assert.equal(verify("https://notyoutube.com/watch", error), false);
+  assert.equal(verify("https://youtube.com/watch", "Video unavailable"), false);
+}
+
 // ---------------------------------------------------------------------------
 // 1. Tab targeting across Safari profiles & Private Browsing windows (#1113)
 // ---------------------------------------------------------------------------

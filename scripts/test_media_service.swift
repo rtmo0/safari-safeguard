@@ -12,8 +12,19 @@ enum MediaServiceTests {
         if condition() { print("ok   \(message)") } else { failures += 1; print("FAIL \(message)") }
     }
 
-    static func main() throws {
+    static func main() async throws {
+        if let archive = ProcessInfo.processInfo.environment["MEDIA_TOOLS_ARCHIVE"] {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let tools = MediaTools(stagingDirectory: root)
+            try FileManager.default.createDirectory(at: tools.binDirectory, withIntermediateDirectories: true)
+            try await tools.restoreBundledTools(from: URL(fileURLWithPath: archive))
+            let status = await tools.refreshStatus()
+            expect(status.ytDlpVersion != nil && status.ffmpegInstalled && status.denoInstalled,
+                   "offline restore into empty directory and launch yt-dlp")
+        }
         arguments()
+        sessionChecks()
         ffmpegPicker()
         checksums()
         try hashing()
@@ -29,6 +40,22 @@ enum MediaServiceTests {
         return args[i + 1]
     }
 
+    static func sessionChecks() {
+        let header = "# Netscape HTTP Cookie File\n"
+        let row = ".youtube.com\tTRUE\t/\tTRUE\t0\ttest\tplaceholder\n"
+        expect(YouTubeSession.isValid(Data((header + row).utf8)), "YouTube-only test file accepted")
+        expect(!YouTubeSession.isValid(Data((header + row + row.replacingOccurrences(of: ".youtube.com", with: ".example.com")).utf8)), "reject mixed domains")
+        expect(!YouTubeSession.isValid(Data((header + row.replacingOccurrences(of: "\t0\t", with: "\t1\t")).utf8)), "reject expired file")
+        expect(!YouTubeSession.isValid(Data(row.utf8)), "reject missing header")
+        expect(!YouTubeSession.isValid(Data(repeating: 65, count: 524289)), "reject large file")
+        var job = MediaJob(request: MediaDownloadRequest(url: "https://www.youtube.com/watch?v=test", kind: .audio))
+        job.state = .failed
+        job.error = "[youtube] Sign in to confirm you’re not a bot."
+        expect(job.canRetryWithYouTubeSession, "verification allows one-time retry")
+        job.request.url = "https://www.youtube.com.example.org/watch?v=test"
+        expect(!job.canRetryWithYouTubeSession, "reject lookalike domains")
+    }
+
     static func arguments() {
         let out = URL(fileURLWithPath: "/tmp/out"), bin = URL(fileURLWithPath: "/tmp/bin"), tmp = URL(fileURLWithPath: "/tmp/t")
         let hostile = "--exec=rm -rf ~"
@@ -37,10 +64,17 @@ enum MediaServiceTests {
             outputFolder: out, toolsFolder: bin, tempFolder: tmp)
         expect(audio.suffix(2) == ["--", hostile], "URL comes after -- so it is never read as an option")
         expect(audio.contains("--extract-audio"), "audio extracts sound")
+        expect(audio.contains("--ignore-config"), "external yt-dlp settings cannot silently enable cookie access")
         expect(value(after: "--audio-format", in: audio) == "mp3", "audio format is passed through")
         expect(value(after: "--ffmpeg-location", in: audio) == "/tmp/bin", "ffmpeg comes from the tools folder")
         expect(audio.contains("temp:/tmp/t"), "temp folder is set")
         expect(!audio.contains("--merge-output-format"), "audio does not merge video")
+        let m4a = YtDlpArguments.make(for: MediaDownloadRequest(url: "u", kind: .audio, audioFormat: .m4a),
+            outputFolder: out, toolsFolder: bin, tempFolder: tmp)
+        expect(value(after: "--audio-format", in: m4a) == "m4a", "M4A audio conversion")
+        let fullHD = YtDlpArguments.make(for: MediaDownloadRequest(url: "u", kind: .video, videoQuality: .p1080),
+            outputFolder: out, toolsFolder: bin, tempFolder: tmp)
+        expect(fullHD.contains(where: { $0.hasPrefix("res:1080") }), "1080p video preference")
 
         let best = YtDlpArguments.make(for: MediaDownloadRequest(url: "u", kind: .video, videoQuality: .best),
                                        outputFolder: out, toolsFolder: bin, tempFolder: tmp)

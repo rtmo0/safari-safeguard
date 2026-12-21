@@ -460,6 +460,7 @@
 				5AFE00000000000000000006 /* Sources */,
 				5AFE00000000000000000007 /* Frameworks */,
 				5AFE00000000000000000008 /* Resources */,
+				5AFE00000000000000000020 /* Embed Media Tools */,
 			);
 			buildRules = (
 			);
@@ -772,6 +773,18 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		5AFE00000000000000000020 /* Embed Media Tools */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/build/MediaTools.zip",);
+			name = "Embed Media Tools";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MediaTools.zip",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\narchive=\"$SRCROOT/build/MediaTools.zip\"\nif test -f \"$archive\"; then\n  mkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\n  cp \"$archive\" \"$SCRIPT_OUTPUT_FILE_0\"\nelse\n  rm -f \"$SCRIPT_OUTPUT_FILE_0\"\n  echo 'warning: Run bash scripts/package-media-tools.sh to include offline media tools'\nfi\n";
+		};
 		C1D5F0022F7A000000000002 /* Stamp Manifest Version */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;

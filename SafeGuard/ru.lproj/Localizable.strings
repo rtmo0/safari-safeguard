@@ -1679,3 +1679,16 @@ To re-enable these filters, disable other large filters and apply changes again.
 "Choose…" = "Выбрать…";
 "Choose" = "Выбрать";
 "Use Default" = "По умолчанию";
+"YouTube session" = "Сессия YouTube";
+"Remember this file for future YouTube retries" = "Запомнить файл для повторных загрузок с YouTube";
+"The saved YouTube file is unavailable. Choose it again." = "Файл сессии YouTube недоступен. Выберите его заново.";
+"Retry started, but access to the file could not be saved." = "Загрузка началась, но запомнить файл не удалось.";
+"YouTube file remembered" = "Файл YouTube запомнен";
+"Forget file" = "Забыть файл";
+"Retry with saved file" = "Повторить с сохранённым файлом";
+"YouTube still requires verification. Check the session file." = "YouTube снова требует подтверждения. Проверьте файл сессии.";
+"YouTube requires verification. Safari sign-in is separate." = "YouTube требует подтверждения. Вход в Safari не передаётся загрузчику.";
+"Choose your YouTube-only cookies.txt (Netscape format). SafeGuard will retry this download once and delete the temporary copy." = "Выберите свой файл cookies.txt только для YouTube в формате Netscape. SafeGuard повторит загрузку один раз и удалит временную копию.";
+"Choose an unexpired YouTube-only cookies.txt file up to 512 KB." = "Выберите действующий файл cookies.txt только для YouTube размером до 512 КБ.";
+"Choose YouTube session and retry…" = "Выбрать сессию YouTube и повторить…";
+"YouTube session selected for this attempt" = "Для этой попытки выбрана сессия YouTube";

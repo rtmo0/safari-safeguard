@@ -243,13 +243,19 @@ async function render(value,query,epoch) {
             const result = await call('jobs');
             if (epoch !== generation || saving) return;
             const names = {queued:'В очереди',preparingTools:'Подготовка',downloading:'Загружается',converting:'Конвертация',addingToMusic:'Добавление в Музыку',finished:'Готово',failed:'Ошибка',cancelled:'Отменено'};
+            const retryIDs = new Set(result.youtubeRetryIDs || []);
             const rows = result.jobs.map(job=>{
                 const key = job.state === 'finished'?'reveal':['failed','cancelled'].includes(job.state)?'retry':'cancel';
                 const action = {reveal:t('Показать','Show in Finder'),retry:t('Повторить','Retry'),cancel:t('Отменить','Cancel')}[key];
                 const status = (ru?names[job.state]:job.state) + (job.progress!=null?' · '+Math.round(job.progress*100)+'%':'');
+                if (retryIDs.has(job.id)) return youtubeRetryRow(job, result.hasYouTubeFile);
                 return row(job.title || job.request.url,job.error || status,button(action,()=>call(key,job.id)));
             });
-            jobs.replaceChildren(card(...(rows.length?rows:[row(t('Пока нет загрузок','No downloads yet'),result.serviceError)])));
+            if (!rows.length) rows.push(row(t('Пока нет загрузок','No downloads yet'),''));
+            if (result.hasYouTubeFile) rows.unshift(row('YouTube',t('Файл сессии запомнен','Session file remembered'),
+                button(t('Забыть файл','Forget file'),()=>call('forgetYouTubeFile'))));
+            if (result.serviceError) rows.unshift(row(t('Ошибка','Error'), result.serviceError));
+            jobs.replaceChildren(card(...rows));
             timer = setTimeout(()=>refresh().catch(e=>notice(e.message,true)),2500);
         }
         await refresh();
@@ -303,6 +309,16 @@ async function load(preserve = false) {
         notice(error.message,true);
         content.replaceChildren(button(t('Повторить','Retry'),()=>{}));
     } finally { if (epoch === generation) content.setAttribute('aria-busy','false'); }
+}
+function youtubeRetryRow(job, saved) {
+    const controls = [];
+    if (saved) controls.push(button(t('Повторить с файлом','Retry with saved file'),()=>call('retrySavedYouTube',job.id),true));
+    controls.push(button(t('Выбрать файл…','Choose file…'),()=>call('chooseYouTubeFile',job.id),!saved),
+        button(t('Без сессии','Without session'),()=>call('retry',job.id)));
+    const detail = job.usedYouTubeSession
+        ? t('Загрузка с выбранной сессией не удалась. Проверьте файл или выберите другой.','Download failed with the selected session. Check the file or choose another.')
+        : t('YouTube требует подтверждения. Выберите cookies.txt только для YouTube. Вход в Safari не передаётся.','YouTube requires verification. Choose a YouTube-only cookies.txt. Safari sign-in is separate.');
+    return row(job.title || job.request.url, detail, ...controls);
 }
 window.addEventListener('hashchange',()=>load());
 document.addEventListener('visibilitychange',()=>{

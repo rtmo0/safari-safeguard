@@ -16,6 +16,10 @@ struct DownloadsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                if manager.hasYouTubeFile {
+                    Text("YouTube file remembered").font(.caption)
+                    Button("Forget file") { manager.forgetYouTubeFile() }.controlSize(.small)
+                }
                 Spacer()
                 Button("Clear") { manager.clearFinished() }
                     .controlSize(.small)
@@ -163,6 +167,17 @@ private struct DownloadRow: View {
                     .foregroundStyle(job.state == .failed ? Color.red : Color.secondary)
                     .lineLimit(2)
                     .help(job.error ?? "")
+                if job.canRetryWithYouTubeSession {
+                    if manager.hasYouTubeFile {
+                        Button("Retry with saved file") { manager.retryWithSavedFile(job) }
+                            .controlSize(.small)
+                    }
+                    Button("Choose YouTube session and retry…") { manager.retryWithYouTubeSession(job) }
+                        .controlSize(.small)
+                }
+                if job.usedYouTubeSession == true {
+                    Text("YouTube session selected for this attempt").font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             Spacer(minLength: 4)
@@ -238,7 +253,13 @@ private struct DownloadRow: View {
             if let path = job.outputPath { line += " · " + (path as NSString).abbreviatingWithTildeInPath }
             if let note = job.error { line += "\n" + note }
             return line
-        case .failed: return job.error ?? String(localized: "Download failed.")
+        case .failed:
+            if job.canRetryWithYouTubeSession, job.error?.localizedCaseInsensitiveContains("sign in to confirm") == true {
+                return job.usedYouTubeSession == true
+                    ? String(localized: "YouTube still requires verification. Check the session file.")
+                    : String(localized: "YouTube requires verification. Safari sign-in is separate.")
+            }
+            return job.error ?? String(localized: "Download failed.")
         case .cancelled: return String(localized: "Cancelled")
         }
     }

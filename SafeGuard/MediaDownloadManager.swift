@@ -41,6 +41,29 @@ final class MediaDownloadManager: ObservableObject {
     @Published private(set) var tools = MediaToolsStatus()
     @Published private(set) var serviceError: String?
     @Published private(set) var isUpdatingTools = false
+    private static let sessionKey = "media.youtube.readOnlyBookmark"
+    @Published private(set) var hasYouTubeFile = UserDefaults.standard.data(forKey: MediaDownloadManager.sessionKey) != nil
+
+    func forgetYouTubeFile() {
+        UserDefaults.standard.removeObject(forKey: Self.sessionKey)
+        hasYouTubeFile = false
+    }
+
+    func retryWithSavedFile(_ job: MediaJob) {
+        guard job.canRetryWithYouTubeSession,
+              let bookmark = UserDefaults.standard.data(forKey: Self.sessionKey) else { return }
+        do {
+            var stale = false
+            let file = try URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI, .withoutMounting],
+                               relativeTo: nil, bookmarkDataIsStale: &stale)
+            guard file.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
+            defer { file.stopAccessingSecurityScopedResource() }
+            submitYouTubeFile(file, job: job, remember: stale)
+        } catch {
+            forgetYouTubeFile()
+            serviceError = String(localized: "The saved YouTube file is unavailable. Choose it again.")
+        }
+    }
 
     private var connection: NSXPCConnection?
     private var pollTask: Task<Void, Never>?
@@ -92,6 +115,49 @@ final class MediaDownloadManager: ObservableObject {
     func cancel(_ job: MediaJob) { cancel(id: job.id) }
     func cancel(id: String) { proxy()?.cancel(id); refreshSoon() }
     func retry(_ job: MediaJob) { proxy()?.retry(job.id); refreshSoon(); startPolling() }
+    func retryWithYouTubeSession(_ job: MediaJob) {
+        guard job.canRetryWithYouTubeSession else { return }
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "YouTube session")
+        let remember = NSButton(checkboxWithTitle: String(localized: "Remember this file for future YouTube retries"), target: nil, action: nil)
+        remember.state = .off
+        remember.sizeToFit()
+        panel.accessoryView = remember
+        panel.isAccessoryViewDisclosed = true
+        panel.message = String(localized: "Choose your YouTube-only cookies.txt (Netscape format). SafeGuard will retry this download once and delete the temporary copy.")
+        panel.prompt = String(localized: "Retry")
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        let scoped = file.startAccessingSecurityScopedResource()
+        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+        submitYouTubeFile(file, job: job, remember: remember.state == .on)
+    }
+
+    private func submitYouTubeFile(_ file: URL, job: MediaJob, remember: Bool) {
+        guard job.canRetryWithYouTubeSession else { return }
+        let invalid = String(localized: "Choose an unexpired YouTube-only cookies.txt file up to 512 KB.")
+        guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              info.isRegularFile == true, let size = info.fileSize, size > 0, size <= 512 * 1024,
+              let data = try? Data(contentsOf: file) else { serviceError = invalid; return }
+        let bookmark = remember ? try? file.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+                                                         includingResourceValuesForKeys: nil, relativeTo: nil) : nil
+        proxy()?.retryYouTube(job.id, session: data) { [weak self] accepted in
+            Task { @MainActor in
+                guard let self else { return }
+                guard accepted else { self.serviceError = invalid; return }
+                self.serviceError = nil
+                if let bookmark {
+                    UserDefaults.standard.set(bookmark, forKey: Self.sessionKey)
+                    self.hasYouTubeFile = true
+                } else if remember {
+                    self.serviceError = String(localized: "Retry started, but access to the file could not be saved.")
+                }
+                self.refreshSoon()
+                self.startPolling()
+            }
+        }
+    }
     func remove(_ job: MediaJob) { proxy()?.remove(job.id); refreshSoon() }
     func clearFinished() { proxy()?.clearFinished(); refreshSoon() }
     func reveal(_ job: MediaJob) { proxy()?.reveal(job.id) }

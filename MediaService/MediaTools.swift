@@ -70,9 +70,9 @@ actor MediaTools {
     private let ytDlpUpdateInterval: TimeInterval = 24 * 60 * 60
     private var stampURL: URL { supportDirectory.appendingPathComponent("tools-updated") }
 
-    private init() {
+    init(stagingDirectory: URL? = nil) {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        supportDirectory = base.appendingPathComponent("SafeGuard", isDirectory: true)
+        supportDirectory = stagingDirectory ?? base.appendingPathComponent("SafeGuard", isDirectory: true)
         binDirectory = supportDirectory.appendingPathComponent("MediaTools", isDirectory: true)
     }
 
@@ -153,8 +153,32 @@ actor MediaTools {
         }
     }
 
+    func restoreBundledTools(from archive: URL) async throws {
+        let stage = supportDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fileManager.removeItem(at: stage) }
+        let result = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/ditto"),
+            arguments: ["-x", "-k", archive.path, stage.path], environment: environment())
+        let tools = [ytDlp, ffmpeg, ffprobe, deno]
+        guard result.status == 0, tools.allSatisfy({ tool in
+            isExecutable(stage.appendingPathComponent(tool == ytDlp ? "yt-dlp.dist/yt-dlp_macos" : tool.lastPathComponent))
+        }) else { throw MediaToolError.unpack("MediaTools") }
+        for tool in tools where !isExecutable(tool) {
+            let destination = tool == ytDlp ? ytDlpFolder : tool
+            let source = stage.appendingPathComponent(destination.lastPathComponent)
+            if fileManager.fileExists(atPath: destination.path) {
+                _ = try fileManager.replaceItemAt(destination, withItemAt: source)
+            } else {
+                try fileManager.moveItem(at: source, to: destination)
+            }
+        }
+    }
+
     private func performInstall(force: Bool) async throws {
         try fileManager.createDirectory(at: binDirectory, withIntermediateDirectories: true)
+        if !force, let archive = Bundle.main.url(forResource: "MediaTools", withExtension: "zip") {
+            try await restoreBundledTools(from: archive)
+            return
+        }
 
         if force || !isExecutable(ytDlp) {
             try await installYtDlp()

@@ -725,6 +725,12 @@
   "popup_media_state_finished": {
     "message": "Готово"
   },
+  "popup_media_youtube_login": { "message": "Открыть YouTube" },
+  "popup_media_retry": { "message": "Повторить" },
+  "popup_media_youtube_check": { "message": "YouTube требует подтверждения. Для разовой попытки выберите в «Загрузках» файл cookies.txt только для YouTube. Вход в Safari не передаётся." },
+  "popup_media_session": { "message": "Выбрать сессию…" },
+  "popup_media_session_failed": { "message": "С выбранной сессией загрузка не удалась. Выберите другой файл в «Загрузках» или повторите без сессии." },
+  "popup_media_session_active": { "message": "Для этой попытки выбрана сессия YouTube." },
   "popup_media_state_failed": {
     "message": "Не удалось скачать"
   },

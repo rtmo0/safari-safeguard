@@ -12,6 +12,8 @@ struct BrowserSettingsTests {
         let privacy = try read("privacy-core.js").replacingOccurrences(of: "export ", with: "")
         let js = try read("pages/settings/settings.js").split(separator: "\n", omittingEmptySubsequences: false).dropFirst().joined(separator: "\n")
         let source = """
+        // The offscreen test view must exercise the visible tab's polling path.
+        Object.defineProperty(document, 'hidden', {get: () => false});
         window.browser = {
           i18n: {getUILanguage: () => 'ru'},
           storage: {local: {get: async () => ({})}},
@@ -19,7 +21,8 @@ struct BrowserSettingsTests {
             window.requests.push(r);
             return {filters:[{id:'one',name:'Example <b>safe</b>',group:'Ads',enabled:true}],
               scripts:[{id:'two',name:'Script'}], sites:['example.com'], engines:[], customBangs:[],
-              redirects:[], jobs:[], providers:[], version:'test'};
+              redirects:[], jobs:[{id:'video1',state:'failed',request:{url:'https://www.youtube.com/watch?v=test'}}],
+              youtubeRetryIDs:['video1'],hasYouTubeFile:true,providers:[],version:'test'};
           }}
         };
         window.requests = [];
@@ -49,6 +52,13 @@ struct BrowserSettingsTests {
                 !!document.querySelector('#content[aria-busy=false] .row') &&
                 !document.querySelector('#notice.error') && document.documentElement.scrollWidth <= innerWidth
                 """)
+            if id == "downloads" {
+                for (title, command) in [("Выбрать файл…","chooseYouTubeFile"),("Повторить с файлом","retrySavedYouTube"),("Забыть файл","forgetYouTubeFile")] {
+                    try await wait("!!document.querySelector('#content[aria-busy=false]:not([inert])') && [...document.querySelectorAll('button')].some(b=>b.textContent==='\(title)')")
+                    _ = try await view.evaluateJavaScript("[...document.querySelectorAll('button')].find(b=>b.textContent==='\(title)').click()")
+                    try await wait("requests.some(r=>r.command==='\(command)' && r.value==='\(command == "forgetYouTubeFile" ? "" : "video1")')")
+                }
+            }
         }
         print("PASS: browser settings navigation, filter toggle and layout")
     }

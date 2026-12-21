@@ -740,6 +740,12 @@
   "popup_media_state_finished": {
     "message": "Done"
   },
+  "popup_media_youtube_login": { "message": "Open YouTube" },
+  "popup_media_retry": { "message": "Retry" },
+  "popup_media_youtube_check": { "message": "YouTube requires verification. Choose a YouTube-only cookies.txt in Downloads to retry once. Safari sign-in is separate." },
+  "popup_media_session": { "message": "Choose session…" },
+  "popup_media_session_failed": { "message": "Download failed with the selected session. Choose another file in Downloads or retry without a session." },
+  "popup_media_session_active": { "message": "Using the selected YouTube session for this attempt." },
   "popup_media_state_failed": {
     "message": "Download failed"
   },

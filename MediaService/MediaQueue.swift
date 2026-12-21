@@ -20,6 +20,7 @@ actor MediaQueue {
 
     private var jobs: [MediaJob] = []
     private var running: [String: ProcessHandle] = [:]
+    private var sessions: [String: Data] = [:]
     /// Per job: which of its streams is downloading (a video comes as picture,
     /// then sound) and how far the current one had got.
     private var streams: [String: (index: Int, last: Double)] = [:]
@@ -55,6 +56,7 @@ actor MediaQueue {
     }
 
     func cancel(_ id: String) async {
+        sessions[id] = nil
         if let handle = running[id] {
             handle.cancel()
             // Shown as cancelled at once, whatever step it was at (getting the
@@ -77,9 +79,21 @@ actor MediaQueue {
         }
     }
 
+    func retryYouTube(_ id: String, session: Data) async -> Bool {
+        await loadIfNeeded()
+        guard running[id] == nil, let job = jobs.first(where: { $0.id == id }),
+              job.canRetryWithYouTubeSession, YouTubeSession.isValid(session) else { return false }
+        sessions[id] = session
+        await retry(id)
+        return true
+    }
+
     func retry(_ id: String) async {
+        let authenticated = sessions[id] != nil
         update(id) { job in
             guard !job.state.isActive else { return }
+            job.usedYouTubeSession = authenticated
+            job.createdAt = Date()
             job.state = .queued
             job.progress = nil
             job.error = nil
@@ -90,6 +104,7 @@ actor MediaQueue {
     }
 
     func remove(_ id: String) async {
+        sessions[id] = nil
         running[id]?.cancel()
         jobs.removeAll { $0.id == id }
         await save()
@@ -127,6 +142,7 @@ actor MediaQueue {
     // MARK: One job
 
     private func run(_ id: String, handle: ProcessHandle) async {
+        let session = sessions.removeValue(forKey: id)
         guard let job = jobs.first(where: { $0.id == id }) else { return await finish(id) }
         let tools = MediaTools.shared
 
@@ -148,7 +164,7 @@ actor MediaQueue {
         }
 
         let ytDlp = await tools.ytDlp
-        let arguments = YtDlpArguments.make(for: job.request, outputFolder: outputFolder,
+        var arguments = YtDlpArguments.make(for: job.request, outputFolder: outputFolder,
                                              toolsFolder: tools.binDirectory,
                                              tempFolder: tools.supportDirectory.appendingPathComponent("MediaTemp"))
         let environment = await tools.environment()
@@ -161,6 +177,15 @@ actor MediaQueue {
         let errors = ErrorCollector()
         let status: Int32
         do {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { if session != nil { try? FileManager.default.removeItem(at: directory) } }
+            if let session {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
+                                                        attributes: [.posixPermissions: 0o700])
+                let file = directory.appendingPathComponent("session.txt")
+                try session.write(to: file, options: .withoutOverwriting)
+                arguments.insert(contentsOf: ["--cookies", file.path], at: 0)
+            }
             status = try await ProcessRunner.stream(
                 ytDlp, arguments: arguments, environment: environment, handle: handle,
                 onStdout: { line in Task { await self.handleOutput(line, for: id, isVideo: isVideo) } },
@@ -169,7 +194,7 @@ actor MediaQueue {
         } catch {
             streams[id] = nil
             if error is CancellationError || handle.isCancelled { return await cancelled(id) }
-            fail(id, error.localizedDescription)
+            fail(id, session == nil ? error.localizedDescription : "YouTube session unavailable.")
             return await finish(id)
         }
         // Output lines are delivered through tasks; let them land before reading the job.
@@ -179,7 +204,9 @@ actor MediaQueue {
 
         guard status == 0, let path = jobs.first(where: { $0.id == id })?.outputPath,
               FileManager.default.fileExists(atPath: path) else {
-            fail(id, errors.summary ?? "yt-dlp stopped with code \(status).")
+            fail(id, session == nil ? (errors.summary ?? "yt-dlp stopped with code \(status).") :
+                (errors.summary?.localizedCaseInsensitiveContains("sign in to confirm") == true
+                 ? "YouTube: Sign in to confirm you’re not a bot." : "YouTube download failed with the selected session."))
             return await finish(id)
         }
 
@@ -265,7 +292,7 @@ actor MediaQueue {
     }
 
     private func fail(_ id: String, _ message: String) {
-        log.error("Job \(id, privacy: .public) failed: \(message, privacy: .public)")
+        log.error("Job \(id, privacy: .public) failed: \(message, privacy: .private)")
         update(id) { job in
             job.state = .failed
             job.error = message
@@ -332,9 +359,28 @@ private final class ErrorCollector: @unchecked Sendable {
     }
 }
 
+enum YouTubeSession {
+    static func isValid(_ data: Data) -> Bool {
+        guard data.count <= 512 * 1024, let text = String(data: data, encoding: .utf8),
+              text.hasPrefix("# Netscape HTTP Cookie File") || text.hasPrefix("# HTTP Cookie File") else { return false }
+        var found = false
+        for line in text.split(whereSeparator: \.isNewline) {
+            let row = line.hasPrefix("#HttpOnly_") ? line.dropFirst(10) : line[...]
+            if row.hasPrefix("#") { continue }
+            let fields = row.split(separator: "\t", omittingEmptySubsequences: false)
+            guard fields.count == 7, let expiry = Int64(fields[4]),
+                  [".youtube.com", "youtube.com", "www.youtube.com", "music.youtube.com", "m.youtube.com"].contains(String(fields[0]).lowercased())
+            else { return false }
+            if !fields[6].isEmpty && (expiry == 0 || Double(expiry) > Date().timeIntervalSince1970) { found = true }
+        }
+        return found
+    }
+}
+
 enum YtDlpArguments {
     static func make(for request: MediaDownloadRequest, outputFolder: URL, toolsFolder: URL, tempFolder: URL) -> [String] {
         var args = [
+            "--ignore-config",
             "--no-playlist",
             "--newline",
             "--progress",

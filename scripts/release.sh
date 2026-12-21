@@ -103,6 +103,8 @@ xcodebuild -project "$ROOT/SafeGuard.xcodeproj" -scheme SafeGuardCore -configura
   CODE_SIGNING_ALLOWED=NO -derivedDataPath "$CORE_DERIVED_DATA" \
   build > "$OUT/core.log" 2>&1 || die "core build failed; see $OUT/core.log"
 "$ROOT/scripts/build-dnr-rulesets.sh" "$CORE_DERIVED_DATA/Build/Products/Debug"
+step "Preparing verified offline media tools"
+bash "$ROOT/scripts/package-media-tools.sh" "$CORE_DERIVED_DATA/Build/Products/Debug"
 rm -rf "$CORE_DERIVED_DATA"
 
 step "Building SafeGuard $VERSION ($BUILD_NUMBER)"
@@ -124,6 +126,7 @@ xcodebuild \
     die "build failed; see $OUT/xcodebuild.log"
   }
 [[ -d "$APP" ]] || die "build produced no app; see $OUT/xcodebuild.log"
+[[ -s "$APP/Contents/XPCServices/MediaService.xpc/Contents/Resources/MediaTools.zip" ]] || die "missing offline media tools"
 restore_rulesets
 trap - EXIT
 ruleset_count="$(find "$APP/Contents/PlugIns" -path '*/rulesets/list-*.json' | wc -l | tr -d ' ')"

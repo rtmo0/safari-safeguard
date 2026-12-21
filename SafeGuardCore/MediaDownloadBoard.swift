@@ -18,7 +18,7 @@ public enum MediaDownloadBoard {
         let cutoff = Date().addingTimeInterval(-600)
         let items: [[String: Any]] = jobs
             .filter { $0.state.isActive || ($0.finishedAt ?? $0.createdAt) > cutoff }
-            .suffix(10)
+            .prefix(10)
             .map { job in
                 [
                     "id": job.id,
@@ -29,6 +29,7 @@ public enum MediaDownloadBoard {
                     "progress": job.progress ?? -1,
                     "error": job.error ?? "",
                     "addedToMusic": job.addedToMusic,
+                    "usedYouTubeSession": job.usedYouTubeSession == true,
                     "createdAt": job.createdAt.timeIntervalSince1970 * 1000,
                 ]
             }

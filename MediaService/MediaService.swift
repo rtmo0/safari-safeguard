@@ -28,6 +28,9 @@ final class MediaService: NSObject, MediaServiceProtocol {
 
     func cancel(_ jobID: String) { Task { await queue.cancel(jobID) } }
     func retry(_ jobID: String) { Task { await queue.retry(jobID) } }
+    func retryYouTube(_ jobID: String, session: Data, reply: @escaping (Bool) -> Void) {
+        Task { reply(await queue.retryYouTube(jobID, session: session)) }
+    }
     func remove(_ jobID: String) { Task { await queue.remove(jobID) } }
     func clearFinished() { Task { await queue.clearFinished() } }
 
